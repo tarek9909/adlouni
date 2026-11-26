@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+apps/api/uploads/
+*.log
+# holds the local MCP test token (npm run mcp:setup)
+.mcp.json
+# test output and local tool state
+test-results/
+playwright-report/
+.claude/settings.local.json
+.claude/worktrees/

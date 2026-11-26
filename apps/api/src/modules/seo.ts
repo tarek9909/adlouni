@@ -1,0 +1,157 @@
+/**
+ * SEO and link previews for the React single-page store (TRD section 16).
+ * WhatsApp/Instagram/Facebook previews do not run JavaScript, so each store URL is
+ * served by this handler with its title, description, canonical URL, Open Graph tags
+ * and Product JSON-LD written into the HTML <head>.
+ */
+import { readFileSync } from 'node:fs';
+import { Router, type Request } from 'express';
+import { isPromotionRunning, priceLine } from '@adlouni/pricing';
+import { config } from '../config.ts';
+import { db } from '../db/index.ts';
+import { cache, TAGS } from '../lib/cache.ts';
+import { imageUrls } from '../lib/images.ts';
+import { getSettings } from '../lib/settings.ts';
+import { loadPromotions } from '../services/promotions-data.ts';
+
+const FALLBACK_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--app-head--></head><body><div id="root"></div></body></html>`;
+
+let template: string | null = null;
+function storeHtml(): string {
+  if (template) return template;
+  try {
+    template = config.STORE_INDEX_HTML ? readFileSync(config.STORE_INDEX_HTML, 'utf8') : FALLBACK_HTML;
+  } catch {
+    template = FALLBACK_HTML;
+  }
+  if (!template.includes('<!--app-head-->')) template = template.replace('</head>', '<!--app-head--></head>');
+  return template;
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const abs = (url: string) => (/^https?:/.test(url) ? url : `${config.PUBLIC_STORE_URL.replace(/\/$/, '')}${url.startsWith('/') ? '' : '/'}${url}`);
+
+interface Meta {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+  type?: string;
+  jsonLd?: unknown;
+  status?: number;
+}
+
+function head(m: Meta): string {
+  const url = `${config.PUBLIC_STORE_URL.replace(/\/$/, '')}${m.path}`;
+  const tags = [
+    `<title>${esc(m.title)}</title>`,
+    `<meta name="description" content="${esc(m.description)}">`,
+    `<link rel="canonical" href="${esc(url)}">`,
+    `<meta property="og:type" content="${m.type ?? 'website'}">`,
+    `<meta property="og:title" content="${esc(m.title)}">`,
+    `<meta property="og:description" content="${esc(m.description)}">`,
+    `<meta property="og:url" content="${esc(url)}">`,
+    `<meta name="twitter:card" content="${m.image ? 'summary_large_image' : 'summary'}">`,
+  ];
+  if (m.image) tags.push(`<meta property="og:image" content="${esc(abs(m.image))}">`, `<meta name="twitter:image" content="${esc(abs(m.image))}">`);
+  if (m.jsonLd) tags.push(`<script type="application/ld+json">${JSON.stringify(m.jsonLd).replace(/</g, '\\u003c')}</script>`);
+  return tags.join('\n');
+}
+
+async function metaFor(req: Request): Promise<Meta> {
+  const s = await getSettings();
+  const store = s.store.name;
+  const path = req.path;
+  const product = /^\/p\/([^/]+)$/.exec(path);
+  if (product) {
+    const p = await db
+      .selectFrom('products as p')
+      .innerJoin('categories as c', 'c.id', 'p.category_id')
+      .select(['p.id', 'p.title', 'p.slug', 'p.description', 'p.price_cents', 'p.category_id', 'c.name as category'])
+      .where('p.slug', '=', decodeURIComponent(product[1]!))
+      .where('p.status', '=', 'published')
+      .executeTakeFirst();
+    if (!p) return { title: `Not found · ${store}`, description: 'This page does not exist.', path, status: 404 };
+    const [cover, stock] = await Promise.all([
+      db.selectFrom('photos').select('storage_key').where('product_id', '=', p.id).orderBy('is_cover', 'desc').orderBy('sort_order').limit(1).executeTakeFirst(),
+      db.selectFrom('stock').select('id').where('product_id', '=', p.id).where('available', '>', 0).limit(1).executeTakeFirst(),
+    ]);
+    const { promotions } = await loadPromotions();
+    const now = new Date();
+    const price = priceLine({ key: '0', productId: p.id, categoryId: p.category_id, qty: 1, unitPriceCents: p.price_cents }, promotions.filter((x) => isPromotionRunning(x, now))).unitCents;
+    const image = cover ? imageUrls(cover.storage_key).large : undefined;
+    const description = (p.description ?? `${p.title} — ${p.category}. Pay cash on delivery.`).replace(/\s+/g, ' ').slice(0, 160);
+    return {
+      title: `${p.title} · $${(price / 100).toFixed(2)} · ${store}`,
+      description,
+      path: `/p/${p.slug}`,
+      ...(image ? { image } : {}),
+      type: 'product',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: p.title,
+        description,
+        ...(image ? { image: abs(image) } : {}),
+        category: p.category,
+        offers: {
+          '@type': 'Offer',
+          price: (price / 100).toFixed(2),
+          priceCurrency: s.store.currency,
+          availability: stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+          url: `${config.PUBLIC_STORE_URL.replace(/\/$/, '')}/p/${p.slug}`,
+        },
+      },
+    };
+  }
+  const category = /^\/c\/([^/]+)$/.exec(path);
+  if (category) {
+    const c = await db.selectFrom('categories').select(['name', 'slug', 'image_key']).where('slug', '=', decodeURIComponent(category[1]!)).where('is_visible', '=', 1).executeTakeFirst();
+    if (!c) return { title: `Not found · ${store}`, description: 'This page does not exist.', path, status: 404 };
+    return { title: `${c.name} · ${store}`, description: `Shop ${c.name} at ${store}. Cash on delivery, no account needed.`, path: `/c/${c.slug}`, ...(c.image_key ? { image: imageUrls(c.image_key).large } : {}) };
+  }
+  const page = /^\/pages\/([^/]+)$/.exec(path);
+  if (page) {
+    const pg = await db.selectFrom('pages').select(['title', 'slug', 'body_markdown']).where('slug', '=', decodeURIComponent(page[1]!)).executeTakeFirst();
+    if (!pg) return { title: `Not found · ${store}`, description: 'This page does not exist.', path, status: 404 };
+    return { title: `${pg.title} · ${store}`, description: pg.body_markdown.replace(/[#*_>`\-\n]+/g, ' ').trim().slice(0, 160), path: `/pages/${pg.slug}` };
+  }
+  if (path === '/sale') return { title: `Sale · ${store}`, description: `Everything on sale at ${store}.`, path };
+  return { title: store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path: path === '/' ? '/' : path };
+}
+
+export const seoRouter = Router();
+
+seoRouter.get('/robots.txt', (_req, res) => {
+  res.type('text/plain').send(`User-agent: *\nDisallow: /checkout\nDisallow: /cart\nDisallow: /order/\nDisallow: /api/\nSitemap: ${config.PUBLIC_STORE_URL.replace(/\/$/, '')}/sitemap.xml\n`);
+});
+
+seoRouter.get('/sitemap.xml', async (_req, res) => {
+  const xml = await cache.wrap('seo:sitemap', 3600_000, [TAGS.catalog, TAGS.content], async () => {
+    const base = config.PUBLIC_STORE_URL.replace(/\/$/, '');
+    const [products, categories, pages] = await Promise.all([
+      db.selectFrom('products').select(['slug', 'updated_at']).where('status', '=', 'published').execute(),
+      db.selectFrom('categories').select(['slug', 'updated_at']).where('is_visible', '=', 1).execute(),
+      db.selectFrom('pages').select(['slug', 'updated_at']).execute(),
+    ]);
+    const url = (loc: string, lastmod?: Date) => `<url><loc>${esc(base + loc)}</loc>${lastmod ? `<lastmod>${lastmod.toISOString().slice(0, 10)}</lastmod>` : ''}</url>`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[
+      url('/'),
+      url('/sale'),
+      ...categories.map((c) => url(`/c/${c.slug}`, c.updated_at)),
+      ...products.map((p) => url(`/p/${p.slug}`, p.updated_at)),
+      ...pages.map((p) => url(`/pages/${p.slug}`, p.updated_at)),
+    ].join('')}</urlset>`;
+  });
+  res.type('application/xml').send(xml);
+});
+
+/** Every other GET that is not an API call: the store's HTML with this page's head tags. */
+seoRouter.get(/^\/(?!api\/|media\/).*/, async (req, res) => {
+  const m = await metaFor(req);
+  res.status(m.status ?? 200).type('html').set('Cache-Control', 'public, max-age=60').send(storeHtml().replace('<!--app-head-->', head(m)));
+});
+
+export const _resetTemplate = () => {
+  template = null;
+};

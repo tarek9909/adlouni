@@ -1,0 +1,77 @@
+x-mysql-flags: &mysql-flags
+  - --default-time-zone=+00:00
+  - --character-set-server=utf8mb4
+  - --collation-server=utf8mb4_0900_ai_ci
+  - --innodb-ft-min-token-size=2
+  - --innodb-buffer-pool-size=256M
+  - --max-connections=100
+  - --slow-query-log=ON
+  - --long-query-time=0.3
+  - --skip-name-resolve
+  - --wait-timeout=600
+  - --interactive-timeout=600
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: adlouni-mysql
+    command: *mysql-flags
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-devroot}
+      MYSQL_DATABASE: adlouni
+    ports:
+      - "33061:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  # Throwaway database for automated tests; data lives in memory only
+  mysql-test:
+    image: mysql:8.4
+    container_name: adlouni-mysql-test
+    command: *mysql-flags
+    environment:
+      MYSQL_ROOT_PASSWORD: testroot
+      MYSQL_DATABASE: adlouni
+    ports:
+      - "33062:3306"
+    tmpfs:
+      - /var/lib/mysql
+
+  # Spare throwaway database (TEST_DB_PORT=33063) for API test runs alongside the default 33062
+  mysql-e2e:
+    image: mysql:8.4
+    container_name: adlouni-mysql-e2e
+    command: *mysql-flags
+    environment:
+      MYSQL_ROOT_PASSWORD: e2eroot
+      MYSQL_DATABASE: adlouni
+    ports:
+      - "33063:3306"
+    tmpfs:
+      - /var/lib/mysql
+
+  # Throwaway database owned by `npm run test:all` (its API tests and browser tests, one after the
+  # other); no other run uses it, so a parallel test run elsewhere can never wipe it mid-run
+  mysql-testall:
+    image: mysql:8.4
+    container_name: adlouni-mysql-testall
+    command: *mysql-flags
+    environment:
+      MYSQL_ROOT_PASSWORD: e2eroot
+      MYSQL_DATABASE: adlouni
+    ports:
+      - "33064:3306"
+    tmpfs:
+      - /var/lib/mysql
+
+  # S3-compatible storage for photos and backups in development and tests
+  s3:
+    image: adobe/s3mock:latest
+    container_name: adlouni-s3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: adlouni-media
+    ports:
+      - "9090:9090"
+
+volumes:
+  mysql-data:

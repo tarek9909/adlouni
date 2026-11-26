@@ -1,0 +1,14 @@
+{
+  "name": "@adlouni/tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "reset": "node reset.mjs",
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "lighthouse": "^13.6.0"
+  }
+}

@@ -1,0 +1,190 @@
+import { Router, type Response } from 'express';
+import { sql } from 'kysely';
+import { z } from 'zod';
+import { dbRo } from '../db/index.ts';
+import { parse, unprocessable } from '../lib/errors.ts';
+import { getSettings } from '../lib/settings.ts';
+import { addDays, localDay, localDayStart } from '../lib/time.ts';
+import { requirePermission } from '../middleware/core.ts';
+import { defaultRange, groupBy, itemRows, salesByDay, sumTotals, type Range } from '../services/reports.ts';
+
+const RangeQuery = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), // inclusive in the query, like the date picker
+  format: z.enum(['json', 'csv']).default('json'),
+});
+
+async function rangeFrom(q: unknown): Promise<Range & { tz: string; format: 'json' | 'csv' }> {
+  const f = parse(RangeQuery, q);
+  const d = await defaultRange(7);
+  const from = f.from ?? d.from;
+  const to = f.to ? addDays(f.to, 1) : d.to;
+  if (to <= from) throw unprocessable('bad_range', 'The end date must be on or after the start date.');
+  if (addDays(from, 366) < to) throw unprocessable('bad_range', 'Choose a range of one year or less.');
+  return { from, to, tz: d.tz, format: f.format };
+}
+
+function csv(rows: Array<Record<string, unknown>>): string {
+  if (!rows.length) return '';
+  const cols = Object.keys(rows[0]!);
+  const esc = (v: unknown) => {
+    const s = v instanceof Date ? v.toISOString() : String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n');
+}
+
+function send(res: Response, format: 'json' | 'csv', name: string, rows: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}) {
+  if (format === 'csv') {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${name}.csv"`);
+    res.send(csv(rows));
+    return;
+  }
+  res.json({ ...extra, rows });
+}
+
+export const reportsRouter = Router();
+reportsRouter.use(requirePermission('reports', 'view'));
+
+/** Overview page (frontend 10.2) */
+reportsRouter.get('/overview', async (req, res) => {
+  const r = await rangeFrom(req.query);
+  const s = await getSettings();
+  const [days, items, waiting, lowStock, rewards] = await Promise.all([
+    salesByDay(r, r.tz),
+    itemRows(r, r.tz),
+    dbRo.selectFrom('orders').select((eb) => eb.fn.countAll<number>().as('n')).where('status', '=', 'new').executeTakeFirstOrThrow(),
+    dbRo
+      .selectFrom('stock as s')
+      .innerJoin('products as p', 'p.id', 's.product_id')
+      .innerJoin('colours as c', 'c.id', 's.colour_id')
+      .innerJoin('sizes as z', 'z.id', 's.size_id')
+      .select(['p.id as product_id', 'p.title', 'c.name as colour', 'z.label as size', 's.available'])
+      .where('s.available', '<=', s.lowStockThreshold)
+      .where('p.status', '=', 'published')
+      .orderBy('s.available')
+      .limit(10)
+      .execute(),
+    dbRo
+      .selectFrom('promo_codes')
+      .select([sql<number>`COUNT(*)`.as('issued'), sql<number>`SUM(used_count > 0)`.as('used')])
+      .where('source', 'in', ['loyalty', 'campaign'])
+      .where('created_at', '>=', localDayStart(r.from, r.tz))
+      .where('created_at', '<', localDayStart(r.to, r.tz))
+      .executeTakeFirstOrThrow(),
+  ]);
+  const totals = sumTotals(days);
+  const titles = new Map((await dbRo.selectFrom('products').select(['id', 'title']).where('id', 'in', items.length ? [...new Set(items.map((i) => i.product_id))] : [0]).execute()).map((p) => [p.id, p.title]));
+  res.json({
+    range: { from: r.from, to: addDays(r.to, -1) },
+    salesCents: totals.net,
+    orders: totals.orders,
+    averageOrderCents: totals.averageOrderCents,
+    waitingConfirmation: Number(waiting.n),
+    salesByDay: days.map((d) => ({ day: d.day, salesCents: d.net_cents, orders: d.orders_placed })),
+    topProducts: groupBy(items, (i) => i.product_id, (i) => ({ productId: i.product_id, title: titles.get(i.product_id) ?? '' })).slice(0, 5),
+    lowStock,
+    loyalty: { issued: Number(rewards.issued ?? 0), used: Number(rewards.used ?? 0) },
+  });
+});
+
+reportsRouter.get('/:name', async (req, res) => {
+  const name = parse(z.enum(['sales', 'by-category', 'by-product', 'sizes-colours', 'promotions', 'codes', 'refusals', 'returning-customers', 'loyalty']), req.params.name);
+  const r = await rangeFrom(req.query);
+  const start = localDayStart(r.from, r.tz);
+  const end = localDayStart(r.to, r.tz);
+  switch (name) {
+    case 'sales': {
+      const days = await salesByDay(r, r.tz);
+      return send(res, r.format, name, days as unknown as Array<Record<string, unknown>>, { totals: sumTotals(days) });
+    }
+    case 'by-category': {
+      const items = await itemRows(r, r.tz);
+      const cats = new Map((await dbRo.selectFrom('categories').select(['id', 'name']).execute()).map((c) => [c.id, c.name]));
+      return send(res, r.format, name, groupBy(items, (i) => i.category_id, (i) => ({ category: cats.get(i.category_id) ?? '' })));
+    }
+    case 'by-product': {
+      const items = await itemRows(r, r.tz);
+      const ids = [...new Set(items.map((i) => i.product_id))];
+      const titles = new Map((ids.length ? await dbRo.selectFrom('products').select(['id', 'title']).where('id', 'in', ids).execute() : []).map((p) => [p.id, p.title]));
+      return send(res, r.format, name, groupBy(items, (i) => i.product_id, (i) => ({ productId: i.product_id, title: titles.get(i.product_id) ?? '' })));
+    }
+    case 'sizes-colours': {
+      const items = await itemRows(r, r.tz);
+      return send(res, r.format, name, groupBy(items, (i) => `${i.size_label}|${i.colour_name}`, (i) => ({ size: i.size_label, colour: i.colour_name })));
+    }
+    case 'promotions': {
+      // item promotions: the discounted lines
+      const items = await dbRo
+        .selectFrom('order_items as i')
+        .innerJoin('orders as o', 'o.id', 'i.order_id')
+        .innerJoin('promotions as p', 'p.id', 'i.promotion_id')
+        .select(['p.id', 'p.name', sql<number>`COUNT(DISTINCT o.id)`.as('orders'), sql<number>`SUM(i.qty)`.as('units'), sql<number>`SUM(i.line_total_cents)`.as('sales_cents'), sql<number>`SUM((i.original_price_cents - i.unit_price_cents) * i.qty)`.as('discount_cents')])
+        .where('o.placed_at', '>=', start)
+        .where('o.placed_at', '<', end)
+        .where('o.status', 'not in', ['cancelled', 'refused'])
+        .groupBy(['p.id', 'p.name'])
+        .execute();
+      // order offers (spend X, save Y): the goods of each order the offer applied to, after the offer
+      const offers = await dbRo
+        .selectFrom('orders as o')
+        .innerJoin('promotions as p', 'p.id', 'o.order_offer_id')
+        .select([
+          'p.id',
+          'p.name',
+          sql<number>`COUNT(*)`.as('orders'),
+          sql<number>`SUM((SELECT SUM(i.qty) FROM order_items i WHERE i.order_id = o.id))`.as('units'),
+          sql<number>`SUM(o.subtotal_cents - o.order_offer_cents)`.as('sales_cents'),
+          sql<number>`SUM(o.order_offer_cents)`.as('discount_cents'),
+        ])
+        .where('o.placed_at', '>=', start)
+        .where('o.placed_at', '<', end)
+        .where('o.status', 'not in', ['cancelled', 'refused'])
+        .groupBy(['p.id', 'p.name'])
+        .execute();
+      const rows = [...items, ...offers]
+        .map((x) => ({ ...x, orders: Number(x.orders), units: Number(x.units), sales_cents: Number(x.sales_cents), discount_cents: Number(x.discount_cents) }))
+        .sort((a, b) => b.sales_cents - a.sales_cents);
+      return send(res, r.format, name, rows);
+    }
+    case 'codes': {
+      const rows = await dbRo
+        .selectFrom('code_redemptions as cr')
+        .innerJoin('promo_codes as pc', 'pc.id', 'cr.code_id')
+        .innerJoin('orders as o', 'o.id', 'cr.order_id')
+        .select(['pc.source', sql<number>`COUNT(*)`.as('uses'), sql<number>`SUM(o.code_discount_cents)`.as('discount_cents'), sql<number>`SUM(o.total_cents)`.as('sales_cents')])
+        .where('cr.voided_at', 'is', null)
+        .where('cr.created_at', '>=', start)
+        .where('cr.created_at', '<', end)
+        .groupBy('pc.source')
+        .execute();
+      return send(res, r.format, name, rows.map((x) => ({ ...x, uses: Number(x.uses), discount_cents: Number(x.discount_cents), sales_cents: Number(x.sales_cents) })));
+    }
+    case 'refusals': {
+      const days = await salesByDay(r, r.tz);
+      const t = sumTotals(days);
+      return send(res, r.format, name, days.map((d) => ({ day: d.day, placed: d.orders_placed, cancelled: d.orders_cancelled, refused: d.orders_refused })), {
+        cancelledRate: t.orders ? t.cancelled / t.orders : 0,
+        refusedRate: t.orders ? t.refused / t.orders : 0,
+      });
+    }
+    case 'returning-customers': {
+      const days = await salesByDay(r, r.tz);
+      return send(res, r.format, name, days.map((d) => ({ day: d.day, new: d.new_customers, returning: d.returning_customers })));
+    }
+    case 'loyalty': {
+      const rows = await dbRo
+        .selectFrom('promo_codes')
+        .select(['source', sql<number>`COUNT(*)`.as('issued'), sql<number>`SUM(sent_at IS NOT NULL)`.as('sent'), sql<number>`SUM(used_count > 0)`.as('used')])
+        .where('source', 'in', ['loyalty', 'campaign'])
+        .where('created_at', '>=', start)
+        .where('created_at', '<', end)
+        .groupBy('source')
+        .execute();
+      return send(res, r.format, name, rows.map((x) => ({ source: x.source, issued: Number(x.issued), sent: Number(x.sent), used: Number(x.used) })));
+    }
+  }
+});
+
+export { localDay };

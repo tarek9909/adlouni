@@ -1,0 +1,27 @@
+{
+  "name": "adlouni",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tests"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d mysql mysql-test mysql-e2e mysql-testall s3",
+    "db:setup": "npm run db:setup --workspace @adlouni/api",
+    "db:types": "npm run db:types --workspace @adlouni/api",
+    "dev": "npm run dev --workspace @adlouni/api",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test:all": "node tests/run-all.mjs",
+    "e2e:reset": "npm run reset --workspace @adlouni/tests",
+    "e2e:servers": "node tests/run-all.mjs --servers-only",
+    "mcp:setup": "node apps/api/scripts/mcp-dev-setup.mjs",
+    "mcp:setup:codex": "node apps/api/scripts/mcp-dev-setup.mjs --codex"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

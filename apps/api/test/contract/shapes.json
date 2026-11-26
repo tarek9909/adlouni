@@ -1,0 +1,12595 @@
+{
+ "DELETE /api/v1/admin/products/:id/colours/:colourId": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ]
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "DELETE /api/v1/admin/products/:id/photos/:photoId": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "storage_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "width": {
+       "t": [
+        "number"
+       ]
+      },
+      "height": {
+       "t": [
+        "number"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_cover": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "urls": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "colour_id",
+      "height",
+      "id",
+      "is_cover",
+      "sort_order",
+      "storage_key",
+      "urls",
+      "width"
+     ]
+    }
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/admin/activity": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "actor_type": {
+       "t": [
+        "string"
+       ]
+      },
+      "actor_staff_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "actor_name": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "on_behalf_of_staff_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "entity": {
+       "t": [
+        "string"
+       ]
+      },
+      "entity_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "action": {
+       "t": [
+        "string"
+       ]
+      },
+      "before_json": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "status": {
+         "t": [
+          "string"
+         ]
+        },
+        "price_cents": {
+         "t": [
+          "number"
+         ]
+        }
+       },
+       "req": [
+        "price_cents",
+        "status",
+        "title"
+       ]
+      },
+      "after_json": {
+       "t": [
+        "array",
+        "object"
+       ],
+       "keys": {
+        "status": {
+         "t": [
+          "string"
+         ]
+        },
+        "isFeatured": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "count": {
+         "t": [
+          "number"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "colours": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "hex": {
+            "t": [
+             "string"
+            ]
+           },
+           "name": {
+            "t": [
+             "string"
+            ]
+           }
+          },
+          "req": [
+           "hex",
+           "name"
+          ]
+         }
+        },
+        "sizeIds": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "number"
+          ]
+         }
+        },
+        "sizeSetId": {
+         "t": [
+          "number"
+         ]
+        },
+        "categoryId": {
+         "t": [
+          "number"
+         ]
+        },
+        "priceCents": {
+         "t": [
+          "number"
+         ]
+        },
+        "description": {
+         "t": [
+          "string"
+         ]
+        },
+        "sizeGuideOn": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "refusalLimit": {
+         "t": [
+          "number"
+         ]
+        }
+       },
+       "req": [],
+       "items": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "to": {
+          "t": [
+           "number"
+          ]
+         },
+         "from": {
+          "t": [
+           "number"
+          ]
+         },
+         "sizeId": {
+          "t": [
+           "number"
+          ]
+         },
+         "colourId": {
+          "t": [
+           "number"
+          ]
+         }
+        },
+        "req": [
+         "colourId",
+         "from",
+         "sizeId",
+         "to"
+        ]
+       }
+      },
+      "request_id": {
+       "t": [
+        "string"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "action",
+      "actor_name",
+      "actor_staff_id",
+      "actor_type",
+      "after_json",
+      "before_json",
+      "created_at",
+      "entity",
+      "entity_id",
+      "id",
+      "on_behalf_of_staff_id",
+      "request_id"
+     ]
+    }
+   },
+   "nextCursor": {
+    "t": [
+     "null"
+    ]
+   }
+  },
+  "req": [
+   "items",
+   "nextCursor"
+  ]
+ },
+ "GET /api/v1/admin/auth/me": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "email": {
+    "t": [
+     "string"
+    ]
+   },
+   "role": {
+    "t": [
+     "string"
+    ]
+   },
+   "permissions": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "products": {
+      "t": [
+       "string"
+      ]
+     },
+     "assistant": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": []
+   },
+   "flags": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "assistant": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "assistant"
+    ]
+   },
+   "store": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "timeZone": {
+      "t": [
+       "string"
+      ]
+     },
+     "lowStockThreshold": {
+      "t": [
+       "number"
+      ]
+     },
+     "defaultCountryCode": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "defaultCountryCode",
+     "lowStockThreshold",
+     "name",
+     "timeZone"
+    ]
+   }
+  },
+  "req": [
+   "email",
+   "flags",
+   "id",
+   "name",
+   "permissions",
+   "role",
+   "store"
+  ]
+ },
+ "GET /api/v1/admin/categories": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "parent_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "image_key": {
+       "t": [
+        "null"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_visible": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "product_count": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "image_key",
+      "is_visible",
+      "name",
+      "parent_id",
+      "product_count",
+      "slug",
+      "sort_order",
+      "updated_at"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/codes": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "code": {
+       "t": [
+        "string"
+       ]
+      },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "value": {
+       "t": [
+        "number"
+       ]
+      },
+      "min_order_cents": {
+       "t": [
+        "null"
+       ]
+      },
+      "used_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "max_uses": {
+       "t": [
+        "number"
+       ]
+      },
+      "expires_at": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "phone": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "source": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "sent_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "customer_name": {
+       "t": [
+        "null",
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "code",
+      "created_at",
+      "customer_name",
+      "expires_at",
+      "id",
+      "kind",
+      "max_uses",
+      "min_order_cents",
+      "phone",
+      "sent_at",
+      "source",
+      "status",
+      "used_count",
+      "value"
+     ]
+    }
+   },
+   "nextCursor": {
+    "t": [
+     "null"
+    ]
+   }
+  },
+  "req": [
+   "items",
+   "nextCursor"
+  ]
+ },
+ "GET /api/v1/admin/customers": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "phone": {
+       "t": [
+        "string"
+       ]
+      },
+      "order_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "delivered_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "refused_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "total_spent_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "last_order_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "is_blocked": {
+       "t": [
+        "boolean"
+       ]
+      }
+     },
+     "req": [
+      "delivered_count",
+      "id",
+      "is_blocked",
+      "last_order_at",
+      "name",
+      "order_count",
+      "phone",
+      "refused_count",
+      "total_spent_cents"
+     ]
+    }
+   },
+   "nextCursor": {
+    "t": [
+     "null"
+    ]
+   }
+  },
+  "req": [
+   "items",
+   "nextCursor"
+  ]
+ },
+ "GET /api/v1/admin/customers/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "phone": {
+    "t": [
+     "string"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "order_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "delivered_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "refused_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "total_spent_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "first_order_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "last_order_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "is_blocked": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "block_reason": {
+    "t": [
+     "null"
+    ]
+   },
+   "blocked_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "addresses": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "address": {
+       "t": [
+        "string"
+       ]
+      },
+      "note": {
+       "t": [
+        "null"
+       ]
+      },
+      "area": {
+       "t": [
+        "string"
+       ]
+      },
+      "last_used_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "address",
+      "area",
+      "id",
+      "last_used_at",
+      "note"
+     ]
+    }
+   },
+   "orders": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "number": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "total_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "placed_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "id",
+      "number",
+      "placed_at",
+      "status",
+      "total_cents"
+     ]
+    }
+   },
+   "codes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "code": {
+       "t": [
+        "string"
+       ]
+      },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "value": {
+       "t": [
+        "number"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "used_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "expires_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "sent_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "source": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "code",
+      "expires_at",
+      "id",
+      "kind",
+      "sent_at",
+      "source",
+      "status",
+      "used_count",
+      "value"
+     ]
+    }
+   }
+  },
+  "req": [
+   "addresses",
+   "block_reason",
+   "blocked_at",
+   "codes",
+   "created_at",
+   "delivered_count",
+   "first_order_at",
+   "id",
+   "is_blocked",
+   "last_order_at",
+   "name",
+   "order_count",
+   "orders",
+   "phone",
+   "refused_count",
+   "total_spent_cents",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/admin/delivery-areas": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "fee_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_active": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "created_at",
+      "fee_cents",
+      "id",
+      "is_active",
+      "name",
+      "sort_order",
+      "updated_at"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/home-slides": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "image_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "null"
+       ]
+      },
+      "button_text": {
+       "t": [
+        "null"
+       ]
+      },
+      "link_url": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "promotion_id": {
+       "t": [
+        "null"
+       ]
+      },
+      "starts_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "ends_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_active": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "image": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "button_text",
+      "created_at",
+      "ends_at",
+      "id",
+      "image",
+      "image_key",
+      "is_active",
+      "link_url",
+      "promotion_id",
+      "sort_order",
+      "starts_at",
+      "text",
+      "title",
+      "updated_at"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/loyalty/campaigns": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "filter_json": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "minSpentCents": {
+         "t": [
+          "number"
+         ]
+        },
+        "minDeliveredOrders": {
+         "t": [
+          "number"
+         ]
+        }
+       },
+       "req": [
+        "minDeliveredOrders",
+        "minSpentCents"
+       ]
+      },
+      "reward_kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "reward_value": {
+       "t": [
+        "number"
+       ]
+      },
+      "min_order_cents": {
+       "t": [
+        "null"
+       ]
+      },
+      "valid_days": {
+       "t": [
+        "number"
+       ]
+      },
+      "issued_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "created_by_staff_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "created_at",
+      "created_by_staff_id",
+      "filter_json",
+      "id",
+      "issued_count",
+      "min_order_cents",
+      "name",
+      "reward_kind",
+      "reward_value",
+      "updated_at",
+      "valid_days"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/loyalty/rules": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "order_number": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "reward_kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "reward_value": {
+       "t": [
+        "number"
+       ]
+      },
+      "min_order_cents": {
+       "t": [
+        "null"
+       ]
+      },
+      "valid_days": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_active": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "created_at",
+      "id",
+      "is_active",
+      "kind",
+      "min_order_cents",
+      "name",
+      "order_number",
+      "reward_kind",
+      "reward_value",
+      "updated_at",
+      "valid_days"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/orders": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "number": {
+       "t": [
+        "string"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "phone": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "total_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "placed_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "item_count": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "item_count",
+      "name",
+      "number",
+      "phone",
+      "placed_at",
+      "status",
+      "total_cents"
+     ]
+    }
+   },
+   "nextCursor": {
+    "t": [
+     "null",
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "items",
+   "nextCursor"
+  ]
+ },
+ "GET /api/v1/admin/orders/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "number": {
+    "t": [
+     "string"
+    ]
+   },
+   "tracking_token": {
+    "t": [
+     "string"
+    ]
+   },
+   "idempotency_key": {
+    "t": [
+     "string"
+    ]
+   },
+   "customer_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "phone": {
+    "t": [
+     "string"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "area_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "address": {
+    "t": [
+     "string"
+    ]
+   },
+   "note": {
+    "t": [
+     "null"
+    ]
+   },
+   "subtotal_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "promo_savings_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "order_offer_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "order_offer_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "code_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "code_discount_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "delivery_fee_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "total_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "placed_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "confirmed_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "shipped_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "delivered_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "closed_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "courier_name": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "courier_note": {
+    "t": [
+     "null"
+    ]
+   },
+   "exchange_of_order_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "area_name": {
+    "t": [
+     "string"
+    ]
+   },
+   "code": {
+    "t": [
+     "null"
+    ]
+   },
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "order_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "product_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title_snapshot": {
+       "t": [
+        "string"
+       ]
+      },
+      "colour_snapshot": {
+       "t": [
+        "string"
+       ]
+      },
+      "size_snapshot": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "unit_price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "original_price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "line_total_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "promotion_id": {
+       "t": [
+        "null"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "colour_id",
+      "colour_snapshot",
+      "created_at",
+      "id",
+      "line_total_cents",
+      "order_id",
+      "original_price_cents",
+      "product_id",
+      "promotion_id",
+      "qty",
+      "size_id",
+      "size_snapshot",
+      "title_snapshot",
+      "unit_price_cents"
+     ]
+    }
+   },
+   "history": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "from_status": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "to_status": {
+       "t": [
+        "string"
+       ]
+      },
+      "reason": {
+       "t": [
+        "null"
+       ]
+      },
+      "actor_type": {
+       "t": [
+        "string"
+       ]
+      },
+      "actor_name": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "actor_name",
+      "actor_type",
+      "created_at",
+      "from_status",
+      "reason",
+      "to_status"
+     ]
+    }
+   },
+   "customer": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "id": {
+      "t": [
+       "number"
+      ]
+     },
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "phone": {
+      "t": [
+       "string"
+      ]
+     },
+     "order_count": {
+      "t": [
+       "number"
+      ]
+     },
+     "delivered_count": {
+      "t": [
+       "number"
+      ]
+     },
+     "refused_count": {
+      "t": [
+       "number"
+      ]
+     },
+     "is_blocked": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "delivered_count",
+     "id",
+     "is_blocked",
+     "name",
+     "order_count",
+     "phone",
+     "refused_count"
+    ]
+   },
+   "rewardCodes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "code": {
+       "t": [
+        "string"
+       ]
+      },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "value": {
+       "t": [
+        "number"
+       ]
+      },
+      "expires_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "sent_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "used_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "code",
+      "expires_at",
+      "id",
+      "kind",
+      "sent_at",
+      "status",
+      "used_count",
+      "value"
+     ]
+    }
+   },
+   "returns": {
+    "t": [
+     "array"
+    ]
+   },
+   "allowedMoves": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "req": [
+   "address",
+   "allowedMoves",
+   "area_id",
+   "area_name",
+   "closed_at",
+   "code",
+   "code_discount_cents",
+   "code_id",
+   "confirmed_at",
+   "courier_name",
+   "courier_note",
+   "created_at",
+   "customer",
+   "customer_id",
+   "delivered_at",
+   "delivery_fee_cents",
+   "exchange_of_order_id",
+   "history",
+   "id",
+   "idempotency_key",
+   "items",
+   "name",
+   "note",
+   "number",
+   "order_offer_cents",
+   "order_offer_id",
+   "phone",
+   "placed_at",
+   "promo_savings_cents",
+   "returns",
+   "rewardCodes",
+   "shipped_at",
+   "status",
+   "subtotal_cents",
+   "total_cents",
+   "tracking_token",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/admin/orders/:id/whatsapp": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "url": {
+    "t": [
+     "string"
+    ]
+   },
+   "message": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "message",
+   "url"
+  ]
+ },
+ "GET /api/v1/admin/orders/count": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "count": {
+    "t": [
+     "number"
+    ]
+   }
+  },
+  "req": [
+   "count",
+   "status"
+  ]
+ },
+ "GET /api/v1/admin/orders/counts": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "new": {
+    "t": [
+     "number"
+    ]
+   },
+   "confirmed": {
+    "t": [
+     "number"
+    ]
+   },
+   "shipped": {
+    "t": [
+     "number"
+    ]
+   },
+   "delivered": {
+    "t": [
+     "number"
+    ]
+   },
+   "cancelled": {
+    "t": [
+     "number"
+    ]
+   },
+   "refused": {
+    "t": [
+     "number"
+    ]
+   },
+   "returned": {
+    "t": [
+     "number"
+    ]
+   }
+  },
+  "req": [
+   "cancelled",
+   "confirmed",
+   "delivered",
+   "new",
+   "refused",
+   "returned",
+   "shipped"
+  ]
+ },
+ "GET /api/v1/admin/orders/slips/print": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "store": {
+    "t": [
+     "string"
+    ]
+   },
+   "slips": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "number": {
+       "t": [
+        "string"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "phone": {
+       "t": [
+        "string"
+       ]
+      },
+      "address": {
+       "t": [
+        "string"
+       ]
+      },
+      "note": {
+       "t": [
+        "null"
+       ]
+      },
+      "total_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "placed_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "area": {
+       "t": [
+        "string"
+       ]
+      },
+      "cashToCollect": {
+       "t": [
+        "string"
+       ]
+      },
+      "items": {
+       "t": [
+        "array"
+       ],
+       "items": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "order_id": {
+          "t": [
+           "number"
+          ]
+         },
+         "title_snapshot": {
+          "t": [
+           "string"
+          ]
+         },
+         "colour_snapshot": {
+          "t": [
+           "string"
+          ]
+         },
+         "size_snapshot": {
+          "t": [
+           "string"
+          ]
+         },
+         "qty": {
+          "t": [
+           "number"
+          ]
+         }
+        },
+        "req": [
+         "colour_snapshot",
+         "order_id",
+         "qty",
+         "size_snapshot",
+         "title_snapshot"
+        ]
+       }
+      }
+     },
+     "req": [
+      "address",
+      "area",
+      "cashToCollect",
+      "id",
+      "items",
+      "name",
+      "note",
+      "number",
+      "phone",
+      "placed_at",
+      "total_cents"
+     ]
+    }
+   }
+  },
+  "req": [
+   "slips",
+   "store"
+  ]
+ },
+ "GET /api/v1/admin/pages": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "id",
+      "slug",
+      "title",
+      "updated_at"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/pages/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "body_markdown": {
+    "t": [
+     "string"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "body_markdown",
+   "created_at",
+   "id",
+   "slug",
+   "title",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/admin/products": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "is_featured": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "category": {
+       "t": [
+        "string"
+       ]
+      },
+      "stock_available": {
+       "t": [
+        "number"
+       ]
+      },
+      "cover_key": {
+       "t": [
+        "null"
+       ]
+      },
+      "cover": {
+       "t": [
+        "null"
+       ]
+      }
+     },
+     "req": [
+      "category",
+      "cover",
+      "cover_key",
+      "id",
+      "is_featured",
+      "price_cents",
+      "slug",
+      "status",
+      "stock_available",
+      "title",
+      "updated_at"
+     ]
+    }
+   },
+   "nextCursor": {
+    "t": [
+     "null",
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "items",
+   "nextCursor"
+  ]
+ },
+ "GET /api/v1/admin/products/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "null"
+       ]
+      },
+      "storage_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "width": {
+       "t": [
+        "number"
+       ]
+      },
+      "height": {
+       "t": [
+        "number"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_cover": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "urls": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "colour_id",
+      "height",
+      "id",
+      "is_cover",
+      "sort_order",
+      "storage_key",
+      "urls",
+      "width"
+     ]
+    }
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/admin/promotions": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "value": {
+       "t": [
+        "number"
+       ]
+      },
+      "min_order_cents": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "target": {
+       "t": [
+        "string"
+       ]
+      },
+      "starts_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "ends_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "is_paused": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "created_by_staff_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "orders": {
+       "t": [
+        "number"
+       ]
+      },
+      "sales_cents": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "created_at",
+      "created_by_staff_id",
+      "ends_at",
+      "id",
+      "is_paused",
+      "kind",
+      "min_order_cents",
+      "name",
+      "orders",
+      "sales_cents",
+      "starts_at",
+      "status",
+      "target",
+      "updated_at",
+      "value"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/promotions/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "target": {
+    "t": [
+     "string"
+    ]
+   },
+   "starts_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "ends_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "is_paused": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "products": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "title"
+     ]
+    }
+   },
+   "categories": {
+    "t": [
+     "array"
+    ]
+   }
+  },
+  "req": [
+   "categories",
+   "created_at",
+   "created_by_staff_id",
+   "ends_at",
+   "id",
+   "is_paused",
+   "kind",
+   "min_order_cents",
+   "name",
+   "products",
+   "starts_at",
+   "status",
+   "target",
+   "updated_at",
+   "value"
+  ]
+ },
+ "GET /api/v1/admin/reports/:name": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "rows": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "productId": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "revenue": {
+       "t": [
+        "number"
+       ]
+      },
+      "day": {
+       "t": [
+        "string"
+       ]
+      },
+      "orders_placed": {
+       "t": [
+        "number"
+       ]
+      },
+      "orders_delivered": {
+       "t": [
+        "number"
+       ]
+      },
+      "orders_cancelled": {
+       "t": [
+        "number"
+       ]
+      },
+      "orders_refused": {
+       "t": [
+        "number"
+       ]
+      },
+      "orders_returned": {
+       "t": [
+        "number"
+       ]
+      },
+      "gross_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "promo_savings_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "code_discount_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "delivery_fee_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "net_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "new_customers": {
+       "t": [
+        "number"
+       ]
+      },
+      "returning_customers": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": []
+    }
+   },
+   "totals": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "orders": {
+      "t": [
+       "number"
+      ]
+     },
+     "delivered": {
+      "t": [
+       "number"
+      ]
+     },
+     "cancelled": {
+      "t": [
+       "number"
+      ]
+     },
+     "refused": {
+      "t": [
+       "number"
+      ]
+     },
+     "returned": {
+      "t": [
+       "number"
+      ]
+     },
+     "gross": {
+      "t": [
+       "number"
+      ]
+     },
+     "savings": {
+      "t": [
+       "number"
+      ]
+     },
+     "codes": {
+      "t": [
+       "number"
+      ]
+     },
+     "delivery": {
+      "t": [
+       "number"
+      ]
+     },
+     "net": {
+      "t": [
+       "number"
+      ]
+     },
+     "newCustomers": {
+      "t": [
+       "number"
+      ]
+     },
+     "returningCustomers": {
+      "t": [
+       "number"
+      ]
+     },
+     "averageOrderCents": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "averageOrderCents",
+     "cancelled",
+     "codes",
+     "delivered",
+     "delivery",
+     "gross",
+     "net",
+     "newCustomers",
+     "orders",
+     "refused",
+     "returned",
+     "returningCustomers",
+     "savings"
+    ]
+   }
+  },
+  "req": [
+   "rows"
+  ]
+ },
+ "GET /api/v1/admin/reports/overview": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "range": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "from": {
+      "t": [
+       "string"
+      ]
+     },
+     "to": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "from",
+     "to"
+    ]
+   },
+   "salesCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "orders": {
+    "t": [
+     "number"
+    ]
+   },
+   "averageOrderCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "waitingConfirmation": {
+    "t": [
+     "number"
+    ]
+   },
+   "salesByDay": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "day": {
+       "t": [
+        "string"
+       ]
+      },
+      "salesCents": {
+       "t": [
+        "number"
+       ]
+      },
+      "orders": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "day",
+      "orders",
+      "salesCents"
+     ]
+    }
+   },
+   "topProducts": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "productId": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "revenue": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "productId",
+      "qty",
+      "revenue",
+      "title"
+     ]
+    }
+   },
+   "lowStock": {
+    "t": [
+     "array"
+    ]
+   },
+   "loyalty": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "issued": {
+      "t": [
+       "number"
+      ]
+     },
+     "used": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "issued",
+     "used"
+    ]
+   }
+  },
+  "req": [
+   "averageOrderCents",
+   "lowStock",
+   "loyalty",
+   "orders",
+   "range",
+   "salesByDay",
+   "salesCents",
+   "topProducts",
+   "waitingConfirmation"
+  ]
+ },
+ "GET /api/v1/admin/settings": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "store": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "contactEmail": {
+      "t": [
+       "string"
+      ]
+     },
+     "whatsappNumber": {
+      "t": [
+       "string"
+      ]
+     },
+     "currency": {
+      "t": [
+       "string"
+      ]
+     },
+     "timeZone": {
+      "t": [
+       "string"
+      ]
+     },
+     "defaultCountryCode": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "contactEmail",
+     "currency",
+     "defaultCountryCode",
+     "name",
+     "timeZone",
+     "whatsappNumber"
+    ]
+   },
+   "topBarText": {
+    "t": [
+     "string"
+    ]
+   },
+   "lowStockThreshold": {
+    "t": [
+     "number"
+    ]
+   },
+   "refusalLimit": {
+    "t": [
+     "number"
+    ]
+   },
+   "freeDeliveryThresholdCents": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "ownerNotifyEmail": {
+    "t": [
+     "string"
+    ]
+   },
+   "templates": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "confirmOrder": {
+      "t": [
+       "string"
+      ]
+     },
+     "shipped": {
+      "t": [
+       "string"
+      ]
+     },
+     "loyaltyCode": {
+      "t": [
+       "string"
+      ]
+     },
+     "campaignCode": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "campaignCode",
+     "confirmOrder",
+     "loyaltyCode",
+     "shipped"
+    ]
+   }
+  },
+  "req": [
+   "freeDeliveryThresholdCents",
+   "lowStockThreshold",
+   "ownerNotifyEmail",
+   "refusalLimit",
+   "store",
+   "templates",
+   "topBarText"
+  ]
+ },
+ "GET /api/v1/admin/size-charts": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "table_json": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "rows": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "size": {
+            "t": [
+             "string"
+            ]
+           },
+           "values": {
+            "t": [
+             "array"
+            ],
+            "items": {
+             "t": [
+              "string"
+             ]
+            }
+           }
+          },
+          "req": [
+           "size",
+           "values"
+          ]
+         }
+        },
+        "columns": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "req": [
+        "columns",
+        "rows"
+       ]
+      },
+      "notes": {
+       "t": [
+        "string"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "created_at",
+      "id",
+      "name",
+      "notes",
+      "table_json",
+      "updated_at"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/size-sets": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "updated_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "sizes": {
+       "t": [
+        "array"
+       ],
+       "items": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "id": {
+          "t": [
+           "number"
+          ]
+         },
+         "size_set_id": {
+          "t": [
+           "number"
+          ]
+         },
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "sort_order": {
+          "t": [
+           "number"
+          ]
+         }
+        },
+        "req": [
+         "id",
+         "label",
+         "size_set_id",
+         "sort_order"
+        ]
+       }
+      }
+     },
+     "req": [
+      "id",
+      "name",
+      "sizes",
+      "updated_at"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/staff/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "email": {
+    "t": [
+     "string"
+    ]
+   },
+   "role": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "last_login_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "permissions": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "email",
+   "id",
+   "is_active",
+   "last_login_at",
+   "name",
+   "permissions",
+   "role",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/orders/track/:token": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "number": {
+    "t": [
+     "string"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "placed_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "subtotal_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "promo_savings_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "order_offer_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "code_discount_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "delivery_fee_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "total_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "area": {
+    "t": [
+     "string"
+    ]
+   },
+   "firstName": {
+    "t": [
+     "string"
+    ]
+   },
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "colour": {
+       "t": [
+        "string"
+       ]
+      },
+      "size": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "unit_price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "line_total_cents": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "colour",
+      "line_total_cents",
+      "qty",
+      "size",
+      "title",
+      "unit_price_cents"
+     ]
+    }
+   },
+   "history": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "at",
+      "status"
+     ]
+    }
+   }
+  },
+  "req": [
+   "area",
+   "code_discount_cents",
+   "delivery_fee_cents",
+   "firstName",
+   "history",
+   "items",
+   "number",
+   "order_offer_cents",
+   "placed_at",
+   "promo_savings_cents",
+   "status",
+   "subtotal_cents",
+   "total_cents"
+  ]
+ },
+ "GET /api/v1/pages/:slug": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "body_markdown": {
+    "t": [
+     "string"
+    ]
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "body_markdown",
+   "slug",
+   "title",
+   "updated_at"
+  ]
+ },
+ "GET /api/v1/products": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "category": {
+       "t": [
+        "string"
+       ]
+      },
+      "priceCents": {
+       "t": [
+        "number"
+       ]
+      },
+      "originalPriceCents": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "badge": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "promotionEndsAt": {
+       "t": [
+        "null"
+       ]
+      },
+      "soldOut": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "image": {
+       "t": [
+        "null"
+       ]
+      }
+     },
+     "req": [
+      "badge",
+      "category",
+      "id",
+      "image",
+      "originalPriceCents",
+      "priceCents",
+      "promotionEndsAt",
+      "slug",
+      "soldOut",
+      "title"
+     ]
+    }
+   },
+   "nextCursor": {
+    "t": [
+     "null",
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "items",
+   "nextCursor"
+  ]
+ },
+ "GET /api/v1/products/:slug": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabricCare": {
+    "t": [
+     "null"
+    ]
+   },
+   "category": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "slug": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "name",
+     "slug"
+    ]
+   },
+   "priceCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "originalPriceCents": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "badge": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "promotionEndsAt": {
+    "t": [
+     "null"
+    ]
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name"
+     ]
+    }
+   },
+   "availability": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "colourId": {
+       "t": [
+        "number"
+       ]
+      },
+      "sizeId": {
+       "t": [
+        "number"
+       ]
+      },
+      "inStock": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "left": {
+       "t": [
+        "null",
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "colourId",
+      "inStock",
+      "left",
+      "sizeId"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colourId": {
+       "t": [
+        "number"
+       ]
+      },
+      "width": {
+       "t": [
+        "number"
+       ]
+      },
+      "height": {
+       "t": [
+        "number"
+       ]
+      },
+      "urls": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "colourId",
+      "height",
+      "id",
+      "urls",
+      "width"
+     ]
+    }
+   },
+   "sizeGuide": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "table": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "rows": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "size": {
+           "t": [
+            "string"
+           ]
+          },
+          "values": {
+           "t": [
+            "array"
+           ],
+           "items": {
+            "t": [
+             "string"
+            ]
+           }
+          }
+         },
+         "req": [
+          "size",
+          "values"
+         ]
+        }
+       },
+       "columns": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "req": [
+       "columns",
+       "rows"
+      ]
+     },
+     "notes": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "name",
+     "notes",
+     "table"
+    ]
+   },
+   "related": {
+    "t": [
+     "array"
+    ]
+   }
+  },
+  "req": [
+   "availability",
+   "badge",
+   "category",
+   "colours",
+   "description",
+   "fabricCare",
+   "id",
+   "originalPriceCents",
+   "photos",
+   "priceCents",
+   "promotionEndsAt",
+   "related",
+   "sizeGuide",
+   "sizes",
+   "slug",
+   "title"
+  ]
+ },
+ "GET /api/v1/search": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "category": {
+       "t": [
+        "string"
+       ]
+      },
+      "priceCents": {
+       "t": [
+        "number"
+       ]
+      },
+      "originalPriceCents": {
+       "t": [
+        "null"
+       ]
+      },
+      "badge": {
+       "t": [
+        "null"
+       ]
+      },
+      "promotionEndsAt": {
+       "t": [
+        "null"
+       ]
+      },
+      "soldOut": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "image": {
+       "t": [
+        "null"
+       ]
+      }
+     },
+     "req": [
+      "badge",
+      "category",
+      "id",
+      "image",
+      "originalPriceCents",
+      "priceCents",
+      "promotionEndsAt",
+      "slug",
+      "soldOut",
+      "title"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/store/config": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "store": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "whatsappNumber": {
+      "t": [
+       "string"
+      ]
+     },
+     "currency": {
+      "t": [
+       "string"
+      ]
+     },
+     "contactEmail": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "contactEmail",
+     "currency",
+     "name",
+     "whatsappNumber"
+    ]
+   },
+   "topBarText": {
+    "t": [
+     "string"
+    ]
+   },
+   "freeDeliveryThresholdCents": {
+    "t": [
+     "null"
+    ]
+   },
+   "categories": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "parent_id": {
+       "t": [
+        "null"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "name",
+      "parent_id",
+      "slug"
+     ]
+    }
+   },
+   "deliveryAreas": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "fee_cents": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "fee_cents",
+      "id",
+      "name"
+     ]
+    }
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "size_set_id": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "size_set_id"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "name"
+     ]
+    }
+   }
+  },
+  "req": [
+   "categories",
+   "colours",
+   "deliveryAreas",
+   "freeDeliveryThresholdCents",
+   "sizes",
+   "store",
+   "topBarText"
+  ]
+ },
+ "GET /api/v1/store/home": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "slides": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "image_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "null"
+       ]
+      },
+      "button_text": {
+       "t": [
+        "string"
+       ]
+      },
+      "link_url": {
+       "t": [
+        "null"
+       ]
+      },
+      "countdown_to": {
+       "t": [
+        "null"
+       ]
+      },
+      "image": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "button_text",
+      "countdown_to",
+      "id",
+      "image",
+      "image_key",
+      "link_url",
+      "text",
+      "title"
+     ]
+    }
+   },
+   "featured": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "category": {
+       "t": [
+        "string"
+       ]
+      },
+      "priceCents": {
+       "t": [
+        "number"
+       ]
+      },
+      "originalPriceCents": {
+       "t": [
+        "null"
+       ]
+      },
+      "badge": {
+       "t": [
+        "null"
+       ]
+      },
+      "promotionEndsAt": {
+       "t": [
+        "null"
+       ]
+      },
+      "soldOut": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "image": {
+       "t": [
+        "null"
+       ]
+      }
+     },
+     "req": [
+      "badge",
+      "category",
+      "id",
+      "image",
+      "originalPriceCents",
+      "priceCents",
+      "promotionEndsAt",
+      "slug",
+      "soldOut",
+      "title"
+     ]
+    }
+   },
+   "promotions": {
+    "t": [
+     "array"
+    ]
+   },
+   "categories": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "image_key": {
+       "t": [
+        "null"
+       ]
+      },
+      "product_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "image": {
+       "t": [
+        "null"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "image",
+      "image_key",
+      "name",
+      "product_count",
+      "slug"
+     ]
+    }
+   }
+  },
+  "req": [
+   "categories",
+   "featured",
+   "promotions",
+   "slides"
+  ]
+ },
+ "PATCH /api/v1/admin/categories/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "parent_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "image_key": {
+    "t": [
+     "null"
+    ]
+   },
+   "sort_order": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_visible": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "id",
+   "image_key",
+   "is_visible",
+   "name",
+   "parent_id",
+   "slug",
+   "sort_order",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/codes/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "code": {
+    "t": [
+     "string"
+    ]
+   },
+   "kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "applies_to": {
+    "t": [
+     "string"
+    ]
+   },
+   "starts_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "expires_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "max_uses": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "max_uses_per_phone": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "phone": {
+    "t": [
+     "null"
+    ]
+   },
+   "customer_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "source": {
+    "t": [
+     "string"
+    ]
+   },
+   "loyalty_rule_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "campaign_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "source_order_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "used_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "sent_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "applies_to",
+   "campaign_id",
+   "code",
+   "created_at",
+   "created_by_staff_id",
+   "customer_id",
+   "expires_at",
+   "id",
+   "kind",
+   "loyalty_rule_id",
+   "max_uses",
+   "max_uses_per_phone",
+   "min_order_cents",
+   "phone",
+   "sent_at",
+   "source",
+   "source_order_id",
+   "starts_at",
+   "status",
+   "updated_at",
+   "used_count",
+   "value"
+  ]
+ },
+ "PATCH /api/v1/admin/delivery-areas/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "fee_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "number"
+    ]
+   },
+   "sort_order": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "fee_cents",
+   "id",
+   "is_active",
+   "name",
+   "sort_order",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/home-slides/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "image_key": {
+    "t": [
+     "string"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "text": {
+    "t": [
+     "null"
+    ]
+   },
+   "button_text": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "link_url": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "promotion_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "starts_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "ends_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sort_order": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "button_text",
+   "created_at",
+   "ends_at",
+   "id",
+   "image_key",
+   "is_active",
+   "link_url",
+   "promotion_id",
+   "sort_order",
+   "starts_at",
+   "text",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/orders/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "number": {
+    "t": [
+     "string"
+    ]
+   },
+   "tracking_token": {
+    "t": [
+     "string"
+    ]
+   },
+   "idempotency_key": {
+    "t": [
+     "string"
+    ]
+   },
+   "customer_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "phone": {
+    "t": [
+     "string"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "area_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "address": {
+    "t": [
+     "string"
+    ]
+   },
+   "note": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "subtotal_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "promo_savings_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "order_offer_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "order_offer_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "code_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "code_discount_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "delivery_fee_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "total_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "placed_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "confirmed_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "shipped_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "delivered_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "closed_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "courier_name": {
+    "t": [
+     "null"
+    ]
+   },
+   "courier_note": {
+    "t": [
+     "null"
+    ]
+   },
+   "exchange_of_order_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "area_name": {
+    "t": [
+     "string"
+    ]
+   },
+   "code": {
+    "t": [
+     "null"
+    ]
+   },
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "order_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "product_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title_snapshot": {
+       "t": [
+        "string"
+       ]
+      },
+      "colour_snapshot": {
+       "t": [
+        "string"
+       ]
+      },
+      "size_snapshot": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "unit_price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "original_price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "line_total_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "promotion_id": {
+       "t": [
+        "null"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "colour_id",
+      "colour_snapshot",
+      "created_at",
+      "id",
+      "line_total_cents",
+      "order_id",
+      "original_price_cents",
+      "product_id",
+      "promotion_id",
+      "qty",
+      "size_id",
+      "size_snapshot",
+      "title_snapshot",
+      "unit_price_cents"
+     ]
+    }
+   },
+   "history": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "from_status": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "to_status": {
+       "t": [
+        "string"
+       ]
+      },
+      "reason": {
+       "t": [
+        "null"
+       ]
+      },
+      "actor_type": {
+       "t": [
+        "string"
+       ]
+      },
+      "actor_name": {
+       "t": [
+        "null"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "actor_name",
+      "actor_type",
+      "created_at",
+      "from_status",
+      "reason",
+      "to_status"
+     ]
+    }
+   },
+   "customer": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "id": {
+      "t": [
+       "number"
+      ]
+     },
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "phone": {
+      "t": [
+       "string"
+      ]
+     },
+     "order_count": {
+      "t": [
+       "number"
+      ]
+     },
+     "delivered_count": {
+      "t": [
+       "number"
+      ]
+     },
+     "refused_count": {
+      "t": [
+       "number"
+      ]
+     },
+     "is_blocked": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "delivered_count",
+     "id",
+     "is_blocked",
+     "name",
+     "order_count",
+     "phone",
+     "refused_count"
+    ]
+   },
+   "rewardCodes": {
+    "t": [
+     "array"
+    ]
+   },
+   "returns": {
+    "t": [
+     "array"
+    ]
+   },
+   "allowedMoves": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "req": [
+   "address",
+   "allowedMoves",
+   "area_id",
+   "area_name",
+   "closed_at",
+   "code",
+   "code_discount_cents",
+   "code_id",
+   "confirmed_at",
+   "courier_name",
+   "courier_note",
+   "created_at",
+   "customer",
+   "customer_id",
+   "delivered_at",
+   "delivery_fee_cents",
+   "exchange_of_order_id",
+   "history",
+   "id",
+   "idempotency_key",
+   "items",
+   "name",
+   "note",
+   "number",
+   "order_offer_cents",
+   "order_offer_id",
+   "phone",
+   "placed_at",
+   "promo_savings_cents",
+   "returns",
+   "rewardCodes",
+   "shipped_at",
+   "status",
+   "subtotal_cents",
+   "total_cents",
+   "tracking_token",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/pages/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "body_markdown": {
+    "t": [
+     "string"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "body_markdown",
+   "created_at",
+   "id",
+   "slug",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/products/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "storage_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "width": {
+       "t": [
+        "number"
+       ]
+      },
+      "height": {
+       "t": [
+        "number"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_cover": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "urls": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "colour_id",
+      "height",
+      "id",
+      "is_cover",
+      "sort_order",
+      "storage_key",
+      "urls",
+      "width"
+     ]
+    }
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/products/:id/colours/:colourId": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ]
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/products/:id/photos/:photoId": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "storage_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "width": {
+       "t": [
+        "number"
+       ]
+      },
+      "height": {
+       "t": [
+        "number"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_cover": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "urls": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "colour_id",
+      "height",
+      "id",
+      "is_cover",
+      "sort_order",
+      "storage_key",
+      "urls",
+      "width"
+     ]
+    }
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/promotions/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "target": {
+    "t": [
+     "string"
+    ]
+   },
+   "starts_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "ends_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "is_paused": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "products": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "title"
+     ]
+    }
+   },
+   "categories": {
+    "t": [
+     "array"
+    ]
+   }
+  },
+  "req": [
+   "categories",
+   "created_at",
+   "created_by_staff_id",
+   "ends_at",
+   "id",
+   "is_paused",
+   "kind",
+   "min_order_cents",
+   "name",
+   "products",
+   "starts_at",
+   "status",
+   "target",
+   "updated_at",
+   "value"
+  ]
+ },
+ "PATCH /api/v1/admin/settings": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "store": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "contactEmail": {
+      "t": [
+       "string"
+      ]
+     },
+     "whatsappNumber": {
+      "t": [
+       "string"
+      ]
+     },
+     "currency": {
+      "t": [
+       "string"
+      ]
+     },
+     "timeZone": {
+      "t": [
+       "string"
+      ]
+     },
+     "defaultCountryCode": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "contactEmail",
+     "currency",
+     "defaultCountryCode",
+     "name",
+     "timeZone",
+     "whatsappNumber"
+    ]
+   },
+   "topBarText": {
+    "t": [
+     "string"
+    ]
+   },
+   "lowStockThreshold": {
+    "t": [
+     "number"
+    ]
+   },
+   "refusalLimit": {
+    "t": [
+     "number"
+    ]
+   },
+   "freeDeliveryThresholdCents": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "ownerNotifyEmail": {
+    "t": [
+     "string"
+    ]
+   },
+   "templates": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "confirmOrder": {
+      "t": [
+       "string"
+      ]
+     },
+     "shipped": {
+      "t": [
+       "string"
+      ]
+     },
+     "loyaltyCode": {
+      "t": [
+       "string"
+      ]
+     },
+     "campaignCode": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "campaignCode",
+     "confirmOrder",
+     "loyaltyCode",
+     "shipped"
+    ]
+   }
+  },
+  "req": [
+   "freeDeliveryThresholdCents",
+   "lowStockThreshold",
+   "ownerNotifyEmail",
+   "refusalLimit",
+   "store",
+   "templates",
+   "topBarText"
+  ]
+ },
+ "PATCH /api/v1/admin/size-charts/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "table_json": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "rows": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "size": {
+         "t": [
+          "string"
+         ]
+        },
+        "values": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "req": [
+        "size",
+        "values"
+       ]
+      }
+     },
+     "columns": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "req": [
+     "columns",
+     "rows"
+    ]
+   },
+   "notes": {
+    "t": [
+     "string"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "id",
+   "name",
+   "notes",
+   "table_json",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/size-sets/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_set_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "size_set_id",
+      "sort_order"
+     ]
+    }
+   }
+  },
+  "req": [
+   "id",
+   "name",
+   "sizes",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/size-sets/:id/sizes/:sizeId": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_set_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "size_set_id",
+      "sort_order"
+     ]
+    }
+   }
+  },
+  "req": [
+   "id",
+   "name",
+   "sizes",
+   "updated_at"
+  ]
+ },
+ "PATCH /api/v1/admin/staff/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "email": {
+    "t": [
+     "string"
+    ]
+   },
+   "role": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "last_login_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "permissions": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "orders": {
+      "t": [
+       "string"
+      ]
+     },
+     "customers": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "email",
+   "id",
+   "is_active",
+   "last_login_at",
+   "name",
+   "permissions",
+   "role",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/auth/forgot": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "ok": {
+    "t": [
+     "boolean"
+    ]
+   }
+  },
+  "req": [
+   "ok"
+  ]
+ },
+ "POST /api/v1/admin/auth/login": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "email": {
+    "t": [
+     "string"
+    ]
+   },
+   "role": {
+    "t": [
+     "string"
+    ]
+   },
+   "permissions": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "products": {
+      "t": [
+       "string"
+      ]
+     },
+     "orders": {
+      "t": [
+       "string"
+      ]
+     },
+     "customers": {
+      "t": [
+       "string"
+      ]
+     },
+     "catalog": {
+      "t": [
+       "string"
+      ]
+     },
+     "content": {
+      "t": [
+       "string"
+      ]
+     },
+     "promotions": {
+      "t": [
+       "string"
+      ]
+     },
+     "codes_loyalty": {
+      "t": [
+       "string"
+      ]
+     },
+     "delivery": {
+      "t": [
+       "string"
+      ]
+     },
+     "reports": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": []
+   },
+   "flags": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "assistant": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "assistant"
+    ]
+   },
+   "store": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "timeZone": {
+      "t": [
+       "string"
+      ]
+     },
+     "lowStockThreshold": {
+      "t": [
+       "number"
+      ]
+     },
+     "defaultCountryCode": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "defaultCountryCode",
+     "lowStockThreshold",
+     "name",
+     "timeZone"
+    ]
+   }
+  },
+  "req": [
+   "email",
+   "flags",
+   "id",
+   "name",
+   "permissions",
+   "role",
+   "store"
+  ]
+ },
+ "POST /api/v1/admin/auth/reset": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "ok": {
+    "t": [
+     "boolean"
+    ]
+   }
+  },
+  "req": [
+   "ok"
+  ]
+ },
+ "POST /api/v1/admin/categories": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "parent_id": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "image_key": {
+    "t": [
+     "null"
+    ]
+   },
+   "sort_order": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_visible": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "id",
+   "image_key",
+   "is_visible",
+   "name",
+   "parent_id",
+   "slug",
+   "sort_order",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/codes": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "code": {
+    "t": [
+     "string"
+    ]
+   },
+   "kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "applies_to": {
+    "t": [
+     "string"
+    ]
+   },
+   "starts_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "expires_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "max_uses": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "max_uses_per_phone": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "phone": {
+    "t": [
+     "null"
+    ]
+   },
+   "customer_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "source": {
+    "t": [
+     "string"
+    ]
+   },
+   "loyalty_rule_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "campaign_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "source_order_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "used_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "sent_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "applies_to",
+   "campaign_id",
+   "code",
+   "created_at",
+   "created_by_staff_id",
+   "customer_id",
+   "expires_at",
+   "id",
+   "kind",
+   "loyalty_rule_id",
+   "max_uses",
+   "max_uses_per_phone",
+   "min_order_cents",
+   "phone",
+   "sent_at",
+   "source",
+   "source_order_id",
+   "starts_at",
+   "status",
+   "updated_at",
+   "used_count",
+   "value"
+  ]
+ },
+ "POST /api/v1/admin/codes/:id/send": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "url": {
+    "t": [
+     "string"
+    ]
+   },
+   "message": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "message",
+   "url"
+  ]
+ },
+ "POST /api/v1/admin/codes/bulk": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "codes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "string"
+     ]
+    }
+   },
+   "csv": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "codes",
+   "csv"
+  ]
+ },
+ "POST /api/v1/admin/customers/:id/block": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "ok": {
+    "t": [
+     "boolean"
+    ]
+   }
+  },
+  "req": [
+   "ok"
+  ]
+ },
+ "POST /api/v1/admin/customers/:id/unblock": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "ok": {
+    "t": [
+     "boolean"
+    ]
+   }
+  },
+  "req": [
+   "ok"
+  ]
+ },
+ "POST /api/v1/admin/delivery-areas": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "fee_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "number"
+    ]
+   },
+   "sort_order": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "fee_cents",
+   "id",
+   "is_active",
+   "name",
+   "sort_order",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/home-slides": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "image_key": {
+    "t": [
+     "string"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "text": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "button_text": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "link_url": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "promotion_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "starts_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "ends_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "sort_order": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "button_text",
+   "created_at",
+   "ends_at",
+   "id",
+   "image_key",
+   "is_active",
+   "link_url",
+   "promotion_id",
+   "sort_order",
+   "starts_at",
+   "text",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/loyalty/campaigns": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "filter_json": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "minSpentCents": {
+      "t": [
+       "number"
+      ]
+     },
+     "minDeliveredOrders": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "minDeliveredOrders",
+     "minSpentCents"
+    ]
+   },
+   "reward_kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "reward_value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "valid_days": {
+    "t": [
+     "number"
+    ]
+   },
+   "issued_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "created_by_staff_id",
+   "filter_json",
+   "id",
+   "issued_count",
+   "min_order_cents",
+   "name",
+   "reward_kind",
+   "reward_value",
+   "updated_at",
+   "valid_days"
+  ]
+ },
+ "POST /api/v1/admin/loyalty/campaigns/preview": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "customers": {
+    "t": [
+     "number"
+    ]
+   }
+  },
+  "req": [
+   "customers"
+  ]
+ },
+ "POST /api/v1/admin/loyalty/rules": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "order_number": {
+    "t": [
+     "number"
+    ]
+   },
+   "reward_kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "reward_value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "valid_days": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "id",
+   "is_active",
+   "kind",
+   "min_order_cents",
+   "name",
+   "order_number",
+   "reward_kind",
+   "reward_value",
+   "updated_at",
+   "valid_days"
+  ]
+ },
+ "POST /api/v1/admin/orders/:id/returns": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "returnId": {
+    "t": [
+     "number"
+    ]
+   },
+   "replacementOrderId": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "orderStatus": {
+    "t": [
+     "string"
+    ]
+   },
+   "order": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "id": {
+      "t": [
+       "number"
+      ]
+     },
+     "number": {
+      "t": [
+       "string"
+      ]
+     },
+     "tracking_token": {
+      "t": [
+       "string"
+      ]
+     },
+     "idempotency_key": {
+      "t": [
+       "string"
+      ]
+     },
+     "customer_id": {
+      "t": [
+       "number"
+      ]
+     },
+     "phone": {
+      "t": [
+       "string"
+      ]
+     },
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "area_id": {
+      "t": [
+       "number"
+      ]
+     },
+     "address": {
+      "t": [
+       "string"
+      ]
+     },
+     "note": {
+      "t": [
+       "null"
+      ]
+     },
+     "subtotal_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "promo_savings_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "order_offer_id": {
+      "t": [
+       "null"
+      ]
+     },
+     "order_offer_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "code_id": {
+      "t": [
+       "null"
+      ]
+     },
+     "code_discount_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "delivery_fee_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "total_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "status": {
+      "t": [
+       "string"
+      ]
+     },
+     "placed_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "confirmed_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "shipped_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "delivered_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "closed_at": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "courier_name": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "courier_note": {
+      "t": [
+       "null"
+      ]
+     },
+     "exchange_of_order_id": {
+      "t": [
+       "null"
+      ]
+     },
+     "created_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "updated_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "area_name": {
+      "t": [
+       "string"
+      ]
+     },
+     "code": {
+      "t": [
+       "null"
+      ]
+     },
+     "items": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "order_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "product_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "colour_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "size_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "title_snapshot": {
+         "t": [
+          "string"
+         ]
+        },
+        "colour_snapshot": {
+         "t": [
+          "string"
+         ]
+        },
+        "size_snapshot": {
+         "t": [
+          "string"
+         ]
+        },
+        "qty": {
+         "t": [
+          "number"
+         ]
+        },
+        "unit_price_cents": {
+         "t": [
+          "number"
+         ]
+        },
+        "original_price_cents": {
+         "t": [
+          "number"
+         ]
+        },
+        "line_total_cents": {
+         "t": [
+          "number"
+         ]
+        },
+        "promotion_id": {
+         "t": [
+          "null"
+         ]
+        },
+        "created_at": {
+         "t": [
+          "object"
+         ],
+         "keys": {},
+         "req": []
+        }
+       },
+       "req": [
+        "colour_id",
+        "colour_snapshot",
+        "created_at",
+        "id",
+        "line_total_cents",
+        "order_id",
+        "original_price_cents",
+        "product_id",
+        "promotion_id",
+        "qty",
+        "size_id",
+        "size_snapshot",
+        "title_snapshot",
+        "unit_price_cents"
+       ]
+      }
+     },
+     "history": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "from_status": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "to_status": {
+         "t": [
+          "string"
+         ]
+        },
+        "reason": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "actor_type": {
+         "t": [
+          "string"
+         ]
+        },
+        "actor_name": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "created_at": {
+         "t": [
+          "object"
+         ],
+         "keys": {},
+         "req": []
+        }
+       },
+       "req": [
+        "actor_name",
+        "actor_type",
+        "created_at",
+        "from_status",
+        "reason",
+        "to_status"
+       ]
+      }
+     },
+     "customer": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "phone": {
+        "t": [
+         "string"
+        ]
+       },
+       "order_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "delivered_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "refused_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "is_blocked": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "delivered_count",
+       "id",
+       "is_blocked",
+       "name",
+       "order_count",
+       "phone",
+       "refused_count"
+      ]
+     },
+     "rewardCodes": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "code": {
+         "t": [
+          "string"
+         ]
+        },
+        "kind": {
+         "t": [
+          "string"
+         ]
+        },
+        "value": {
+         "t": [
+          "number"
+         ]
+        },
+        "expires_at": {
+         "t": [
+          "object"
+         ],
+         "keys": {},
+         "req": []
+        },
+        "sent_at": {
+         "t": [
+          "null"
+         ]
+        },
+        "used_count": {
+         "t": [
+          "number"
+         ]
+        },
+        "status": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "code",
+        "expires_at",
+        "id",
+        "kind",
+        "sent_at",
+        "status",
+        "used_count",
+        "value"
+       ]
+      }
+     },
+     "returns": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "order_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "kind": {
+         "t": [
+          "string"
+         ]
+        },
+        "reason": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "replacement_order_id": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "created_by_staff_id": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "created_at": {
+         "t": [
+          "object"
+         ],
+         "keys": {},
+         "req": []
+        }
+       },
+       "req": [
+        "created_at",
+        "created_by_staff_id",
+        "id",
+        "kind",
+        "order_id",
+        "reason",
+        "replacement_order_id"
+       ]
+      }
+     },
+     "allowedMoves": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "req": [
+     "address",
+     "allowedMoves",
+     "area_id",
+     "area_name",
+     "closed_at",
+     "code",
+     "code_discount_cents",
+     "code_id",
+     "confirmed_at",
+     "courier_name",
+     "courier_note",
+     "created_at",
+     "customer",
+     "customer_id",
+     "delivered_at",
+     "delivery_fee_cents",
+     "exchange_of_order_id",
+     "history",
+     "id",
+     "idempotency_key",
+     "items",
+     "name",
+     "note",
+     "number",
+     "order_offer_cents",
+     "order_offer_id",
+     "phone",
+     "placed_at",
+     "promo_savings_cents",
+     "returns",
+     "rewardCodes",
+     "shipped_at",
+     "status",
+     "subtotal_cents",
+     "total_cents",
+     "tracking_token",
+     "updated_at"
+    ]
+   }
+  },
+  "req": [
+   "order",
+   "orderStatus",
+   "replacementOrderId",
+   "returnId"
+  ]
+ },
+ "POST /api/v1/admin/orders/:id/status": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "order": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "id": {
+      "t": [
+       "number"
+      ]
+     },
+     "number": {
+      "t": [
+       "string"
+      ]
+     },
+     "tracking_token": {
+      "t": [
+       "string"
+      ]
+     },
+     "idempotency_key": {
+      "t": [
+       "string"
+      ]
+     },
+     "customer_id": {
+      "t": [
+       "number"
+      ]
+     },
+     "phone": {
+      "t": [
+       "string"
+      ]
+     },
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "area_id": {
+      "t": [
+       "number"
+      ]
+     },
+     "address": {
+      "t": [
+       "string"
+      ]
+     },
+     "note": {
+      "t": [
+       "null"
+      ]
+     },
+     "subtotal_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "promo_savings_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "order_offer_id": {
+      "t": [
+       "null"
+      ]
+     },
+     "order_offer_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "code_id": {
+      "t": [
+       "null",
+       "number"
+      ]
+     },
+     "code_discount_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "delivery_fee_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "total_cents": {
+      "t": [
+       "number"
+      ]
+     },
+     "status": {
+      "t": [
+       "string"
+      ]
+     },
+     "placed_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "confirmed_at": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "shipped_at": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "delivered_at": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "closed_at": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "courier_name": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "courier_note": {
+      "t": [
+       "null"
+      ]
+     },
+     "exchange_of_order_id": {
+      "t": [
+       "null"
+      ]
+     },
+     "created_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "updated_at": {
+      "t": [
+       "object"
+      ],
+      "keys": {},
+      "req": []
+     },
+     "area_name": {
+      "t": [
+       "string"
+      ]
+     },
+     "code": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "items": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "order_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "product_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "colour_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "size_id": {
+         "t": [
+          "number"
+         ]
+        },
+        "title_snapshot": {
+         "t": [
+          "string"
+         ]
+        },
+        "colour_snapshot": {
+         "t": [
+          "string"
+         ]
+        },
+        "size_snapshot": {
+         "t": [
+          "string"
+         ]
+        },
+        "qty": {
+         "t": [
+          "number"
+         ]
+        },
+        "unit_price_cents": {
+         "t": [
+          "number"
+         ]
+        },
+        "original_price_cents": {
+         "t": [
+          "number"
+         ]
+        },
+        "line_total_cents": {
+         "t": [
+          "number"
+         ]
+        },
+        "promotion_id": {
+         "t": [
+          "null"
+         ]
+        },
+        "created_at": {
+         "t": [
+          "object"
+         ],
+         "keys": {},
+         "req": []
+        }
+       },
+       "req": [
+        "colour_id",
+        "colour_snapshot",
+        "created_at",
+        "id",
+        "line_total_cents",
+        "order_id",
+        "original_price_cents",
+        "product_id",
+        "promotion_id",
+        "qty",
+        "size_id",
+        "size_snapshot",
+        "title_snapshot",
+        "unit_price_cents"
+       ]
+      }
+     },
+     "history": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "from_status": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "to_status": {
+         "t": [
+          "string"
+         ]
+        },
+        "reason": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "actor_type": {
+         "t": [
+          "string"
+         ]
+        },
+        "actor_name": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "created_at": {
+         "t": [
+          "object"
+         ],
+         "keys": {},
+         "req": []
+        }
+       },
+       "req": [
+        "actor_name",
+        "actor_type",
+        "created_at",
+        "from_status",
+        "reason",
+        "to_status"
+       ]
+      }
+     },
+     "customer": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "phone": {
+        "t": [
+         "string"
+        ]
+       },
+       "order_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "delivered_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "refused_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "is_blocked": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "delivered_count",
+       "id",
+       "is_blocked",
+       "name",
+       "order_count",
+       "phone",
+       "refused_count"
+      ]
+     },
+     "rewardCodes": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "code": {
+         "t": [
+          "string"
+         ]
+        },
+        "kind": {
+         "t": [
+          "string"
+         ]
+        },
+        "value": {
+         "t": [
+          "number"
+         ]
+        },
+        "expires_at": {
+         "t": [
+          "object"
+         ],
+         "keys": {},
+         "req": []
+        },
+        "sent_at": {
+         "t": [
+          "null"
+         ]
+        },
+        "used_count": {
+         "t": [
+          "number"
+         ]
+        },
+        "status": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "code",
+        "expires_at",
+        "id",
+        "kind",
+        "sent_at",
+        "status",
+        "used_count",
+        "value"
+       ]
+      }
+     },
+     "returns": {
+      "t": [
+       "array"
+      ]
+     },
+     "allowedMoves": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "req": [
+     "address",
+     "allowedMoves",
+     "area_id",
+     "area_name",
+     "closed_at",
+     "code",
+     "code_discount_cents",
+     "code_id",
+     "confirmed_at",
+     "courier_name",
+     "courier_note",
+     "created_at",
+     "customer",
+     "customer_id",
+     "delivered_at",
+     "delivery_fee_cents",
+     "exchange_of_order_id",
+     "history",
+     "id",
+     "idempotency_key",
+     "items",
+     "name",
+     "note",
+     "number",
+     "order_offer_cents",
+     "order_offer_id",
+     "phone",
+     "placed_at",
+     "promo_savings_cents",
+     "returns",
+     "rewardCodes",
+     "shipped_at",
+     "status",
+     "subtotal_cents",
+     "total_cents",
+     "tracking_token",
+     "updated_at"
+    ]
+   },
+   "issuedCodes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "code": {
+       "t": [
+        "string"
+       ]
+      },
+      "expiresAt": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
+      "value": {
+       "t": [
+        "number"
+       ]
+      },
+      "ruleId": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "code",
+      "expiresAt",
+      "id",
+      "kind",
+      "ruleId",
+      "value"
+     ]
+    }
+   },
+   "suggestBlock": {
+    "t": [
+     "boolean"
+    ]
+   }
+  },
+  "req": [
+   "issuedCodes",
+   "order",
+   "suggestBlock"
+  ]
+ },
+ "POST /api/v1/admin/orders/bulk-status": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "results": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "ok": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "error": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "ok"
+     ]
+    }
+   }
+  },
+  "req": [
+   "results"
+  ]
+ },
+ "POST /api/v1/admin/pages": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "body_markdown": {
+    "t": [
+     "string"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "body_markdown",
+   "created_at",
+   "id",
+   "slug",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/products": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ]
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/products/:id/colours": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ]
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/products/:id/duplicate": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ]
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/products/:id/photos": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "storage_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "width": {
+       "t": [
+        "number"
+       ]
+      },
+      "height": {
+       "t": [
+        "number"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_cover": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "urls": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "colour_id",
+      "height",
+      "id",
+      "is_cover",
+      "sort_order",
+      "storage_key",
+      "urls",
+      "width"
+     ]
+    }
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/products/bulk": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "updated": {
+    "t": [
+     "number"
+    ]
+   }
+  },
+  "req": [
+   "updated"
+  ]
+ },
+ "POST /api/v1/admin/promotions": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "target": {
+    "t": [
+     "string"
+    ]
+   },
+   "starts_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "ends_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "is_paused": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "products": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "title"
+     ]
+    }
+   },
+   "categories": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "name"
+     ]
+    }
+   }
+  },
+  "req": [
+   "categories",
+   "created_at",
+   "created_by_staff_id",
+   "ends_at",
+   "id",
+   "is_paused",
+   "kind",
+   "min_order_cents",
+   "name",
+   "products",
+   "starts_at",
+   "status",
+   "target",
+   "updated_at",
+   "value"
+  ]
+ },
+ "POST /api/v1/admin/promotions/preview": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "productCount": {
+    "t": [
+     "number"
+    ]
+   },
+   "example": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "priceCents": {
+      "t": [
+       "number"
+      ]
+     },
+     "originalPriceCents": {
+      "t": [
+       "number"
+      ]
+     },
+     "sentence": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "originalPriceCents",
+     "priceCents",
+     "sentence",
+     "title"
+    ]
+   }
+  },
+  "req": [
+   "example",
+   "productCount"
+  ]
+ },
+ "POST /api/v1/admin/size-charts": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "table_json": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "rows": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "size": {
+         "t": [
+          "string"
+         ]
+        },
+        "values": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "req": [
+        "size",
+        "values"
+       ]
+      }
+     },
+     "columns": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "req": [
+     "columns",
+     "rows"
+    ]
+   },
+   "notes": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "id",
+   "name",
+   "notes",
+   "table_json",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/size-sets": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_set_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "size_set_id",
+      "sort_order"
+     ]
+    }
+   }
+  },
+  "req": [
+   "id",
+   "name",
+   "sizes",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/size-sets/:id/sizes": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_set_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "size_set_id",
+      "sort_order"
+     ]
+    }
+   }
+  },
+  "req": [
+   "id",
+   "name",
+   "sizes",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/admin/staff": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "email": {
+    "t": [
+     "string"
+    ]
+   },
+   "role": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "last_login_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "permissions": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "orders": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "orders"
+    ]
+   }
+  },
+  "req": [
+   "created_at",
+   "email",
+   "id",
+   "is_active",
+   "last_login_at",
+   "name",
+   "permissions",
+   "role",
+   "updated_at"
+  ]
+ },
+ "POST /api/v1/cart/quote": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "lines": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "productId": {
+       "t": [
+        "number"
+       ]
+      },
+      "colourId": {
+       "t": [
+        "number"
+       ]
+      },
+      "sizeId": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "colour": {
+       "t": [
+        "string"
+       ]
+      },
+      "size": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "unitPriceCents": {
+       "t": [
+        "number"
+       ]
+      },
+      "originalUnitPriceCents": {
+       "t": [
+        "number"
+       ]
+      },
+      "lineTotalCents": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "colour",
+      "colourId",
+      "lineTotalCents",
+      "originalUnitPriceCents",
+      "productId",
+      "qty",
+      "size",
+      "sizeId",
+      "title",
+      "unitPriceCents"
+     ]
+    }
+   },
+   "subtotalCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "promoSavingsCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "orderOfferCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "code": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "status": {
+      "t": [
+       "string"
+      ]
+     },
+     "reason": {
+      "t": [
+       "string"
+      ]
+     },
+     "message": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "status"
+    ]
+   },
+   "deliveryFeeCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "totalCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "deliveryAreaChosen": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "problems": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "productId": {
+       "t": [
+        "number"
+       ]
+      },
+      "colourId": {
+       "t": [
+        "number"
+       ]
+      },
+      "sizeId": {
+       "t": [
+        "number"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      },
+      "problem": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colourId",
+      "problem",
+      "productId",
+      "qty",
+      "sizeId"
+     ]
+    }
+   }
+  },
+  "req": [
+   "code",
+   "deliveryAreaChosen",
+   "deliveryFeeCents",
+   "lines",
+   "orderOfferCents",
+   "problems",
+   "promoSavingsCents",
+   "subtotalCents",
+   "totalCents"
+  ]
+ },
+ "POST /api/v1/orders": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "number": {
+    "t": [
+     "string"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "trackingToken": {
+    "t": [
+     "string"
+    ]
+   },
+   "trackingUrl": {
+    "t": [
+     "string"
+    ]
+   },
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "product_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "colour": {
+       "t": [
+        "string"
+       ]
+      },
+      "size": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "unit_price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "original_price_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "line_total_cents": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "colour",
+      "colour_id",
+      "line_total_cents",
+      "original_price_cents",
+      "product_id",
+      "qty",
+      "size",
+      "size_id",
+      "title",
+      "unit_price_cents"
+     ]
+    }
+   },
+   "subtotalCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "promoSavingsCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "orderOfferCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "codeDiscountCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "deliveryFeeCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "totalCents": {
+    "t": [
+     "number"
+    ]
+   },
+   "placedAt": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "codeDiscountCents",
+   "deliveryFeeCents",
+   "items",
+   "number",
+   "orderOfferCents",
+   "placedAt",
+   "promoSavingsCents",
+   "status",
+   "subtotalCents",
+   "totalCents",
+   "trackingToken",
+   "trackingUrl"
+  ]
+ },
+ "PUT /api/v1/admin/loyalty/rules/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "order_number": {
+    "t": [
+     "number"
+    ]
+   },
+   "reward_kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "reward_value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "valid_days": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_active": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "created_at",
+   "id",
+   "is_active",
+   "kind",
+   "min_order_cents",
+   "name",
+   "order_number",
+   "reward_kind",
+   "reward_value",
+   "updated_at",
+   "valid_days"
+  ]
+ },
+ "PUT /api/v1/admin/products/:id/photos/order": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "storage_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "width": {
+       "t": [
+        "number"
+       ]
+      },
+      "height": {
+       "t": [
+        "number"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      },
+      "is_cover": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "urls": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "colour_id",
+      "height",
+      "id",
+      "is_cover",
+      "sort_order",
+      "storage_key",
+      "urls",
+      "width"
+     ]
+    }
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PUT /api/v1/admin/products/:id/sizes": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ]
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PUT /api/v1/admin/products/:id/stock": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "category_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_set_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "size_chart_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "title": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "description": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "fabric_care": {
+    "t": [
+     "null"
+    ]
+   },
+   "price_cents": {
+    "t": [
+     "number"
+    ]
+   },
+   "cost_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "is_featured": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "size_guide_on": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "search_text": {
+    "t": [
+     "string"
+    ]
+   },
+   "published_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "sort_order"
+     ]
+    }
+   },
+   "colours": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "hex": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "hex",
+      "id",
+      "name",
+      "sort_order"
+     ]
+    }
+   },
+   "photos": {
+    "t": [
+     "array"
+    ]
+   },
+   "stock": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "available": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "available",
+      "colour_id",
+      "id",
+      "on_hand",
+      "reserved",
+      "size_id"
+     ]
+    }
+   }
+  },
+  "req": [
+   "category_id",
+   "colours",
+   "cost_cents",
+   "created_at",
+   "description",
+   "fabric_care",
+   "id",
+   "is_featured",
+   "photos",
+   "price_cents",
+   "published_at",
+   "search_text",
+   "size_chart_id",
+   "size_guide_on",
+   "size_set_id",
+   "sizes",
+   "slug",
+   "status",
+   "stock",
+   "title",
+   "updated_at"
+  ]
+ },
+ "PUT /api/v1/admin/size-sets/:id/order": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "sizes": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_set_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "label": {
+       "t": [
+        "string"
+       ]
+      },
+      "sort_order": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "label",
+      "size_set_id",
+      "sort_order"
+     ]
+    }
+   }
+  },
+  "req": [
+   "id",
+   "name",
+   "sizes",
+   "updated_at"
+  ]
+ }
+}

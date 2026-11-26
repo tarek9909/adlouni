@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proposal: Online Store and Admin Dashboard for Hadi Adlouni</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@400;500&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: 'Inter', 'Segoe UI', sans-serif; font-size: 10.5pt; line-height: 1.55; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 22mm 20mm 18mm; position: relative; page-break-after: always; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+h1, h2, h3 { font-family: 'Jost', 'Inter', sans-serif; font-weight: 500; margin: 0; }
+h2 { font-size: 22pt; line-height: 1.15; margin-bottom: 6mm; }
+h3 { font-size: 13pt; margin: 7mm 0 2.5mm; }
+p { margin: 0 0 3mm; }
+.eyebrow { font-size: 8pt; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #C8321A; margin-bottom: 3mm; }
+.muted { color: #5c5c5c; }
+.foot { position: absolute; left: 20mm; right: 20mm; bottom: 10mm; display: flex; justify-content: space-between; font-size: 8pt; color: #777; border-top: 1px solid #e3e3e0; padding-top: 3mm; }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; padding: 2.2mm 0; border-top: 1px solid #e3e3e0; }
+th { font-size: 8pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5c5c5c; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.card { border: 1px solid #e3e3e0; padding: 5mm; }
+.card h4 { margin: 0 0 2mm; font-size: 10.5pt; font-weight: 600; }
+.card p, .card li { font-size: 9.5pt; }
+ul { margin: 0; padding-left: 4.5mm; }
+li { margin-bottom: 1.2mm; }
+.note { border: 1.5px solid #111; padding: 5mm 6mm; margin-top: 6mm; }
+.note strong { display: block; margin-bottom: 1.5mm; }
+
+/* cover */
+.cover { background: #111; color: #fff; display: flex; flex-direction: column; }
+.cover .brand { font-family: 'Jost', sans-serif; letter-spacing: .3em; font-size: 12pt; }
+.cover h1 { font-size: 38pt; line-height: 1.08; margin-top: auto; }
+.cover .sub { font-size: 13pt; color: #cfcfcb; margin-top: 6mm; max-width: 140mm; }
+.cover .meta { margin-top: 18mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; border-top: 1px solid #444; padding-top: 6mm; font-size: 9.5pt; }
+.cover .meta span { display: block; color: #9a9a96; font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1mm; }
+.cover .bar { width: 22mm; height: 1.2mm; background: #C8321A; margin-bottom: 8mm; }
+
+/* summary numbers */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 6mm 0 8mm; }
+.stat { background: #f4f3ef; padding: 5mm; }
+.stat b { display: block; font-family: 'Jost', sans-serif; font-weight: 500; font-size: 22pt; line-height: 1.1; }
+.stat span { font-size: 8.5pt; color: #5c5c5c; }
+
+/* screen sketches */
+.sketch { border: 1px solid #d9d9d5; background: #fafaf8; height: 48mm; padding: 3mm; display: flex; flex-direction: column; gap: 2mm; }
+.sk-bar { height: 3mm; background: #111; }
+.sk-hero { flex: 0 0 14mm; background: #e9e5dd; }
+.sk-row { display: flex; gap: 2mm; flex: 1; }
+.sk-row i { flex: 1; background: #e6e6e2; }
+.sk-side { display: flex; gap: 2mm; height: 100%; }
+.sk-side .nav { width: 9mm; background: #e6e6e2; }
+.sk-side .main { flex: 1; display: flex; flex-direction: column; gap: 2mm; }
+.sk-side .main i { background: #e6e6e2; flex: 1; }
+.sk-side .ai { width: 16mm; border: 1px solid #111; background: #fff; display: flex; flex-direction: column; gap: 1.5mm; padding: 1.5mm; }
+.sk-side .ai i { height: 3mm; background: #e6e6e2; }
+.sk-side .ai i.me { background: #111; margin-left: 4mm; }
+.sk-side .ai i.ok { height: 9mm; border: 1px solid #C8321A; background: #fff; }
+.cap { font-size: 9pt; margin-top: 2mm; }
+.cap b { display: block; font-size: 10pt; }
+
+/* timeline */
+.tl { margin-top: 4mm; }
+.tl-head, .tl-row { display: grid; grid-template-columns: 52mm repeat(3, 1fr); align-items: center; }
+.tl-head div { font-size: 8pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5c5c5c; padding-bottom: 2mm; }
+.tl-row { border-top: 1px solid #e3e3e0; min-height: 13mm; }
+.tl-row .lbl { font-weight: 500; font-size: 9.5pt; padding-right: 3mm; }
+.tl-row .lbl small { display: block; font-weight: 400; color: #5c5c5c; font-size: 8.5pt; }
+.tl-bar { height: 5mm; background: #111; }
+.tl-bar.acc { background: #C8321A; }
+
+/* price */
+.price { display: flex; align-items: baseline; gap: 4mm; margin: 2mm 0 6mm; }
+.price b { font-family: 'Jost', sans-serif; font-weight: 500; font-size: 44pt; line-height: 1; }
+.pay { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.pay div { border: 1px solid #e3e3e0; padding: 5mm; }
+.pay b { font-family: 'Jost', sans-serif; font-weight: 500; font-size: 18pt; display: block; }
+.sign { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: 14mm; }
+.sign div { border-top: 1px solid #111; padding-top: 2mm; font-size: 9pt; }
+.sign span { display: block; color: #5c5c5c; }
+.shots { display: flex; gap: 6mm; align-items: flex-start; margin-top: 4mm; }
+.shots figure { margin: 0; }
+.shots img { display: block; border: 1px solid #e3e3e0; }
+.shots img.d { width: 108mm; }
+.shots img.m { width: 56mm; }
+.shots figcaption { font-size: 8pt; color: #5c5c5c; margin-top: 2mm; letter-spacing: .08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section class="page cover">
+<div class="brand">PROPOSAL</div>
+<h1>Online Store and<br>Admin Dashboard</h1>
+<div class="sub">A clothing store with cash on delivery, a dashboard to run it, and an AI assistant that works for you.</div>
+<div class="meta">
+<div><span>Prepared for</span>Hadi Adlouni</div>
+<div><span>Prepared by</span>Tarek Aswad</div>
+<div><span>Date</span>25 November 2026</div>
+</div>
+</section>
+
+<!-- 2. Summary and needs -->
+<section class="page">
+<div class="eyebrow">Summary</div>
+<h2>What you get</h2>
+<p>A fast, mobile-friendly online store for your clothing brand, ready to add shoes later. Customers browse, pick a size, and order without creating an account. They pay in cash when the order arrives.</p>
+<p>Behind it is a private dashboard where you manage products, orders, promotions and loyalty codes. The optional AI assistant does more than answer questions: it takes actions for you, such as creating discounts, adding products from photos and updating stock, once you approve them.</p>
+<div class="stats">
+<div class="stat"><b style="font-size:18pt;white-space:nowrap;line-height:29pt">$300 / $400</b><span>Without / with AI assistant</span></div>
+<div class="stat"><b>15 Dec</b><span>Delivery date, 2026</span></div>
+<div class="stat"><b>3 weeks</b><span>From start to launch</span></div>
+</div>
+<div class="eyebrow">Your needs</div>
+<h3 style="margin-top:0">What we understood</h3>
+<table>
+<tr><td style="width:55mm"><b>Sell clothing online</b></td><td class="muted">With room to add shoes and their sizes later, without rebuilding.</td></tr>
+<tr><td><b>No customer login</b></td><td class="muted">Ordering takes a name, a phone number and an address. Nothing else.</td></tr>
+<tr><td><b>Cash on delivery</b></td><td class="muted">The only payment method, with delivery fees by area.</td></tr>
+<tr><td><b>Promotions</b></td><td class="muted">Percentage or fixed discounts that start and end by themselves, or run with no end date.</td></tr>
+<tr><td><b>Customers who come back</b></td><td class="muted">Promo codes that reward repeat buyers.</td></tr>
+<tr><td><b>Easy to run</b></td><td class="muted">One dashboard for everything, plus an assistant you can simply ask.</td></tr>
+</table>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>2</span></div>
+</section>
+
+<!-- 3-5. Design concepts -->
+<section class="page">
+<div class="eyebrow">Design concepts · 1 of 3</div>
+<h2>Store home</h2>
+<p class="muted">Promoted offer with countdown, category filters, featured items, promotions, shop by category and all products. Products, photos, prices and texts in these designs are samples.</p>
+<div class="shots">
+<figure><img class="d" src="designs/d-home.jpg" alt="Store home on a computer"><figcaption>Computer</figcaption></figure>
+<figure><img class="m" src="designs/m-home.jpg" alt="Store home on a phone"><figcaption>Phone</figcaption></figure>
+</div>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>3</span></div>
+</section>
+<section class="page">
+<div class="eyebrow">Design concepts · 2 of 3</div>
+<h2>Product page</h2>
+<p class="muted">Photo gallery, colour and size choice, stock left per size, optional size guide, and the cash on delivery promise.</p>
+<div class="shots">
+<figure><img class="d" src="designs/d-product.jpg" alt="Product page on a computer"><figcaption>Computer</figcaption></figure>
+<figure><img class="m" src="designs/m-product.jpg" alt="Product page on a phone"><figcaption>Phone</figcaption></figure>
+</div>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>4</span></div>
+</section>
+<section class="page">
+<div class="eyebrow">Design concepts · 3 of 3</div>
+<h2>Checkout</h2>
+<p class="muted">One step, no account: name, phone, delivery area and address, promo code, and cash on delivery.</p>
+<div class="shots">
+<figure><img class="d" src="designs/d-checkout.jpg" alt="Checkout on a computer"><figcaption>Computer</figcaption></figure>
+<figure><img class="m" src="designs/m-checkout.jpg" alt="Checkout on a phone"><figcaption>Phone</figcaption></figure>
+</div>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>5</span></div>
+</section>
+<!-- 4. Features -->
+<section class="page">
+<div class="eyebrow">Included</div>
+<h2>Features</h2>
+<div class="grid2">
+<div class="card"><h4>Store</h4><ul>
+<li>Home page with promoted carousel</li><li>Categories and featured items</li><li>All products with filters and sorting</li><li>Product photos with title and description</li><li>Cart and cash on delivery checkout</li><li>Order tracking link, no account</li><li>WhatsApp contact button</li><li>Works well on phones</li></ul></div>
+<div class="card"><h4>Products and sizes</h4><ul>
+<li>Size sets you define once (S to XXXL, later 38 to 46)</li><li>Choose which sizes each product comes in</li><li>Stock per colour and size</li><li>Sold-out sizes greyed out automatically</li><li>Optional size guide per product</li><li>Low stock alerts</li></ul></div>
+<div class="card"><h4>Promotions</h4><ul>
+<li>Percentage or fixed amount off</li><li>On products, a category or the whole store</li><li>Start and end dates, or no end date</li><li>Promo codes with expiry and minimum order</li><li>Customers always get the better discount, never two</li></ul></div>
+<div class="card"><h4>Orders and dashboard</h4><ul>
+<li>Order statuses from New to Delivered</li><li>Delivery areas and fees</li><li>Confirmation step against fake orders</li><li>Customer list by phone number</li><li>Sales reports</li><li>Owner and staff logins</li></ul></div>
+</div>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>6</span></div>
+</section>
+
+<!-- 5. Loyalty and assistant -->
+<section class="page">
+<div class="eyebrow">Bringing customers back</div>
+<h2>Loyalty programme</h2>
+<p>The customer's phone number is their identity, so no login is needed. Codes are issued only once an order is delivered, so refused orders earn nothing.</p>
+<div class="grid2" style="grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:4mm">
+<div class="card"><h4>1. Next order</h4><p>Every delivered order gets a 10% code for the next purchase, valid for 30 days.</p></div>
+<div class="card"><h4>2. Milestones</h4><p>Rules you set, for example 15% off on the 3rd order, free delivery on the 5th.</p></div>
+<div class="card"><h4>3. Campaigns</h4><p>Pick customers (3+ orders, big spenders, inactive) and send them a code.</p></div>
+</div>
+<p class="muted" style="margin-top:4mm">Codes are sent with one click through WhatsApp from the dashboard.</p>
+
+<div class="eyebrow" style="margin-top:8mm">AI assistant · Complete package</div>
+<h2>It answers, and it acts</h2>
+<p>The assistant reads your store data and makes changes for you. Before any change, it shows exactly what it will do, and nothing happens until you press Confirm.</p>
+<table>
+<tr><th style="width:62mm">You type</th><th>The assistant</th></tr>
+<tr><td>Photos + "Add this as a new shirt, $25, sizes S to XL"</td><td class="muted">Looks at the photos, writes the title and description, uploads the photos and creates the product.</td></tr>
+<tr><td>"20% off all jackets from 1 to 7 December"</td><td class="muted">Creates the scheduled promotion on all jackets.</td></tr>
+<tr><td>"We got 10 more black hoodies in size L"</td><td class="muted">Updates the stock.</td></tr>
+<tr><td>"Mark order 1042 as shipped"</td><td class="muted">Changes the order status.</td></tr>
+<tr><td>"Send a 15% code to everyone with 3+ orders"</td><td class="muted">Creates the codes and prepares the WhatsApp messages.</td></tr>
+<tr><td>"How did hoodies sell this week?"</td><td class="muted">Answers with numbers and a short table.</td></tr>
+</table>
+<p class="muted" style="margin-top:3mm">Every action is logged, and the assistant can only do what the dashboard itself allows.</p>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>7</span></div>
+</section>
+
+<!-- 6. Timeline -->
+<section class="page">
+<div class="eyebrow">Timeline</div>
+<h2>Live by 15 December</h2>
+<div class="tl">
+<div class="tl-head"><div>Phase</div><div>Week 1<br>26 Nov – 2 Dec</div><div>Week 2<br>3 – 9 Dec</div><div>Week 3<br>10 – 15 Dec</div></div>
+<div class="tl-row"><div class="lbl">Catalogue and admin<small>Products, sizes, photos, logins</small></div><div class="tl-bar"></div><div></div><div></div></div>
+<div class="tl-row"><div class="lbl">Store pages<small>Home, categories, product page</small></div><div class="tl-bar"></div><div class="tl-bar" style="width:40%"></div><div></div></div>
+<div class="tl-row"><div class="lbl">Cart, checkout and orders<small>COD, delivery areas, statuses</small></div><div></div><div class="tl-bar"></div><div></div></div>
+<div class="tl-row"><div class="lbl">Promotions and loyalty<small>Discounts, codes, rules</small></div><div></div><div class="tl-bar"></div><div></div></div>
+<div class="tl-row"><div class="lbl">Reports and AI assistant<small>Questions and actions</small></div><div></div><div></div><div class="tl-bar"></div></div>
+<div class="tl-row"><div class="lbl">Testing and launch<small>Go live on 15 December</small></div><div></div><div></div><div class="tl-bar acc"></div></div>
+</div>
+<h3>To keep this date, I need from you by 30 November</h3>
+<ul>
+<li>Logo and brand colours</li>
+<li>Product photos, names, prices and sizes for the first products</li>
+<li>Delivery areas and their fees</li>
+<li>Your return and exchange policy, and WhatsApp number</li>
+</ul>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>8</span></div>
+</section>
+
+<!-- 7. Investment -->
+<section class="page">
+<div class="eyebrow">Investment</div>
+<h2>Price</h2>
+<p class="muted">One-off price. Choose one package.</p>
+<div class="pay" style="margin-bottom:5mm">
+<div><span class="muted">Essential</span><b style="font-size:30pt;line-height:1.2">$300</b><span class="muted">Store and dashboard, without the AI assistant</span></div>
+<div style="border-color:#111"><span class="muted">Complete</span><b style="font-size:30pt;line-height:1.2">$400</b><span class="muted">Store, dashboard and AI assistant that takes actions</span></div>
+</div>
+<table>
+<tr><th style="width:52mm">Payment</th><th style="width:40mm">Essential</th><th>Complete</th></tr>
+<tr><td>50% before work starts</td><td>$150</td><td>$200</td></tr>
+<tr><td>50% on delivery, 15 December</td><td>$150</td><td>$200</td></tr>
+</table>
+
+<div class="note">
+<strong>Not included in the price: AI, server and domain</strong>
+These running costs are paid by you directly to the providers, in your own name:
+<ul style="margin-top:2mm">
+<li><b>AI usage (Complete package):</b> the AI provider bills the assistant according to how much you use it. At normal use for a store this size, that is usually a few dollars a month.</li>
+<li><b>Server and hosting:</b> the monthly fee for keeping the store and database online.</li>
+<li><b>Domain name:</b> your web address (for example yourstore.com), renewed yearly.</li>
+</ul>
+I will help you set up these accounts and connect them to the store.
+</div>
+
+<h3>Also not included</h3>
+<ul>
+<li>Online card payment (can be added later)</li>
+<li>Product photography and entering the full catalogue</li>
+<li>Automatic WhatsApp messaging through the paid WhatsApp Business API</li>
+</ul>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>9</span></div>
+</section>
+
+<!-- 8. Next steps -->
+<section class="page">
+<div class="eyebrow">Next steps</div>
+<h2>Getting started</h2>
+<table>
+<tr><td style="width:12mm"><b>1</b></td><td><b>Approve this proposal</b><br><span class="muted">Sign below or confirm in writing.</span></td></tr>
+<tr><td><b>2</b></td><td><b>First payment: $150 (Essential) or $200 (Complete)</b><br><span class="muted">Work starts as soon as it is received.</span></td></tr>
+<tr><td><b>3</b></td><td><b>Send your materials by 30 November</b><br><span class="muted">Logo, photos, products, delivery areas and policies.</span></td></tr>
+<tr><td><b>4</b></td><td><b>Review during the build</b><br><span class="muted">You see progress at the end of each week.</span></td></tr>
+<tr><td><b>5</b></td><td><b>Launch on 15 December</b><br><span class="muted">Final payment of the remaining 50% on delivery.</span></td></tr>
+</table>
+<p style="margin-top:8mm"><b>Package chosen:</b> &nbsp; ☐ Essential, $300 &nbsp;&nbsp; ☐ Complete with AI assistant, $400</p>
+<p class="muted" style="margin-top:4mm">This offer is valid until 30 November 2026, so the 15 December delivery date can be kept.</p>
+
+<div class="sign">
+<div>Hadi Adlouni<span>Client · Signature and date</span></div>
+<div>Tarek Aswad<span>Developer · Signature and date</span></div>
+</div>
+<div class="foot"><span>Proposal for Hadi Adlouni</span><span>10</span></div>
+</section>
+
+</body>
+</html>

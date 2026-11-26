@@ -1,0 +1,29 @@
+// Fails the build when the bundle breaks the performance budget (frontend plan section 14):
+// first load (entry JS + CSS) under 200 KB gzip, every other chunk under 80 KB gzip.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const dir = new URL('../dist/assets/', import.meta.url);
+const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+const entry = new Set([...html.matchAll(/assets\/([\w.-]+\.(?:js|css))/g)].map((m) => m[1]));
+const kb = (n) => Math.round(n / 102.4) / 10;
+let first = 0;
+const problems = [];
+const rows = [];
+for (const f of readdirSync(dir)) {
+  if (!/\.(js|css)$/.test(f)) continue;
+  const size = gzipSync(readFileSync(join(dir.pathname.replace(/^\/(\w:)/, '$1'), f))).length;
+  if (entry.has(f)) first += size;
+  else if (f.endsWith('.js') && size > 80 * 1024) problems.push(`${f} is ${kb(size)} KB gzip (budget 80 KB)`);
+  rows.push([f, size]);
+}
+if (first > 200 * 1024) problems.push(`first load is ${kb(first)} KB gzip (budget 200 KB)`);
+rows.sort((a, b) => b[1] - a[1]);
+console.log(`first load: ${kb(first)} KB gzip; largest chunks:`);
+for (const [f, s] of rows.slice(0, 6)) console.log(`  ${kb(s).toString().padStart(6)} KB  ${f}`);
+if (problems.length) {
+  console.error(`\nBundle budget exceeded:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+console.log('bundle budget OK');

@@ -1,0 +1,164 @@
+import { readFile } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
+import { z } from 'zod';
+import { ApiError } from '../bridge.ts';
+import { cents, compact, cursor, defineTool, id, isEmpty, isoDate, limit, settle } from './define.ts';
+
+const REPORTS = ['overview', 'sales', 'by-category', 'by-product', 'sizes-colours', 'promotions', 'codes', 'refusals', 'returning-customers', 'loyalty'] as const;
+
+export const contentTools = [
+  defineTool({
+    name: 'get_overview',
+    title: 'Who am I and how is the store set up',
+    description:
+      'Start here. Returns the staff member you act for and their permissions (owner can do everything; staff have view or edit per area), how many orders are in each status, the current time, and for owners the store settings (name, time zone, low-stock threshold, WhatsApp message templates). The store sells in USD, cash on delivery only.',
+    input: {},
+    readOnly: true,
+    run: async (_a, { api }) => {
+      const [me, orderCounts, settings] = await Promise.all([api.get('/auth/me'), settle(api.get('/orders/counts')), settle(api.get('/settings'))]);
+      const { flags: _f, ...staff } = me;
+      return { staff, now: new Date().toISOString(), orderCounts, settings };
+    },
+  }),
+
+  defineTool({
+    name: 'update_settings',
+    title: 'Change store settings',
+    description:
+      'Owner only. Changes store settings; anything you leave out stays as it is, including single fields inside store and templates. Templates are WhatsApp message texts: confirmOrder and shipped may use {name} {order} {total} {address}; loyaltyCode and campaignCode may use {name} {code} {discount} {expiry}.',
+    input: {
+      store: z
+        .object({
+          name: z.string().optional(),
+          contactEmail: z.string().optional(),
+          whatsappNumber: z.string().optional(),
+          timeZone: z.string().optional().describe('IANA name, for example Asia/Beirut'),
+          defaultCountryCode: z.string().optional().describe('Digits only, for example 961'),
+        })
+        .optional(),
+      topBarText: z.string().optional().describe('The line shown at the very top of the store'),
+      lowStockThreshold: z.number().int().min(0).optional(),
+      refusalLimit: z.number().int().min(1).optional().describe('Refused orders before the dashboard suggests blocking a customer'),
+      freeDeliveryThresholdCents: cents.nullable().optional().describe('Orders at or above this get free delivery; null switches it off'),
+      ownerNotifyEmail: z.string().optional(),
+      templates: z
+        .object({ confirmOrder: z.string().optional(), shipped: z.string().optional(), loyaltyCode: z.string().optional(), campaignCode: z.string().optional() })
+        .optional(),
+    },
+    destructive: true,
+    run: async ({ store, templates, ...rest }, { api }) => {
+      const patch: Record<string, unknown> = compact(rest);
+      if (store || templates) {
+        // the route replaces store and templates as whole objects, so fill in the fields that were not sent
+        const now = await api.get('/settings');
+        if (store) patch.store = { ...now.store, ...compact(store) };
+        if (templates) patch.templates = { ...now.templates, ...compact(templates) };
+      }
+      if (isEmpty(patch)) throw new ApiError(400, 'nothing_to_change', 'Give at least one setting to change.');
+      return api.patch('/settings', patch);
+    },
+  }),
+
+  defineTool({
+    name: 'list_content',
+    title: 'List home slides and info pages',
+    description:
+      'Without pageId: the home page slides (the carousel at the top of the store) and the list of info pages such as Delivery or Returns. With pageId: that page with its full text in Markdown.',
+    input: { pageId: id.optional() },
+    readOnly: true,
+    run: async (a, { api }) => {
+      if (a.pageId) return api.get(`/pages/${a.pageId}`);
+      const [slides, pages] = await Promise.all([settle(api.get('/home-slides')), settle(api.get('/pages'))]);
+      return { homeSlides: 'items' in slides ? slides.items : slides, pages: 'items' in pages ? pages.items : pages };
+    },
+  }),
+
+  defineTool({
+    name: 'save_home_slide',
+    title: 'Create or edit a home slide',
+    description:
+      'Creates a slide (no id) or edits one (with id). A new slide needs an image, which can only be given as a file path on the computer the store server runs on (local testing); on a hosted store, new slides are still created in the dashboard. Text, link, schedule and isActive can be edited anywhere. Use null to clear text, buttonText, linkUrl, promotionId, startsAt or endsAt.',
+    input: {
+      id: id.optional().describe('Slide to edit; omit to create'),
+      imagePath: z.string().optional().describe('Full path of the image file; required when creating'),
+      title: z.string().optional().describe('Required when creating'),
+      text: z.string().nullable().optional(),
+      buttonText: z.string().nullable().optional(),
+      linkUrl: z.string().nullable().optional().describe('Where the slide leads, for example /c/coats'),
+      promotionId: id.nullable().optional(),
+      startsAt: isoDate.nullable().optional(),
+      endsAt: isoDate.nullable().optional(),
+      isActive: z.boolean().optional(),
+    },
+    destructive: true,
+    run: async ({ id: slideId, imagePath, ...fields }, { api, localFiles }) => {
+      const body = compact(fields);
+      let form: FormData | undefined;
+      if (imagePath) {
+        if (!localFiles) throw new ApiError(422, 'no_local_files', 'This store cannot read files from a path. Add or change the slide image in the dashboard.');
+        const file = resolve(imagePath);
+        const data = await readFile(file).catch(() => null);
+        if (!data) throw new ApiError(404, 'path_not_found', `Nothing was found at ${imagePath}.`);
+        form = new FormData();
+        form.append('image', new Blob([data]), basename(file));
+      }
+      if (!slideId) {
+        if (!form) throw new ApiError(422, 'image_required', 'A new slide needs an image: give imagePath.');
+        // multipart cannot carry null, and a new slide has nothing to clear
+        for (const [k, v] of Object.entries(body)) if (v !== null) form.append(k, String(v));
+        return api.upload('POST', '/home-slides', form);
+      }
+      if (!form && isEmpty(body)) throw new ApiError(400, 'nothing_to_change', 'Give at least one field to change.');
+      let slide: unknown;
+      if (form) slide = await api.upload('PATCH', `/home-slides/${slideId}`, form);
+      if (!isEmpty(body)) slide = await api.patch(`/home-slides/${slideId}`, body);
+      return slide;
+    },
+  }),
+
+  defineTool({
+    name: 'save_page',
+    title: 'Create or edit an info page',
+    description: 'Creates an info page (no id) or edits one (with id), for example Delivery, Returns or About. The body is Markdown. slug is the URL part: lower-case letters, digits and dashes.',
+    input: {
+      id: id.optional().describe('Page to edit; omit to create'),
+      slug: z.string().optional().describe('Required when creating'),
+      title: z.string().optional().describe('Required when creating'),
+      bodyMarkdown: z.string().optional().describe('Required when creating; when editing it replaces the whole text'),
+    },
+    destructive: true,
+    run: ({ id: pageId, ...fields }, { api }) => (pageId ? api.patch(`/pages/${pageId}`, compact(fields)) : api.post('/pages', compact(fields))),
+  }),
+
+  defineTool({
+    name: 'list_activity',
+    title: 'Read the activity log',
+    description:
+      'Owner only. Who changed what and when, newest first. actor_type is staff, assistant (changes made through this connection), system or customer. entity is the kind of record, for example order, product, promotion, promo_code, customer, settings.',
+    input: {
+      entity: z.string().optional(),
+      entityId: id.optional(),
+      actorStaffId: id.optional().describe('Only changes made by this staff member'),
+      from: isoDate.optional(),
+      to: isoDate.optional(),
+      cursor,
+      limit: limit(25, 200),
+    },
+    readOnly: true,
+    run: (a, { api }) => api.get('/activity', { entity: a.entity, entityId: a.entityId, actor: a.actorStaffId, from: a.from, to: a.to, cursor: a.cursor, limit: a.limit ?? 25 }),
+  }),
+
+  defineTool({
+    name: 'get_report',
+    title: 'Run a report',
+    description:
+      'Sales and performance reports for a range of days (inclusive, in the store time zone; the last 7 days when omitted; one year at most). overview: totals, sales by day, top 5 products, low stock. sales: per day with gross, savings, delivery fees and net. by-category, by-product, sizes-colours: units and revenue. promotions, codes, loyalty: how discounts performed. refusals: cancelled and refused rates. returning-customers: new against returning per day. Money is in cents; cancelled and refused orders are not counted as sales.',
+    input: {
+      report: z.enum(REPORTS),
+      from: z.string().optional().describe('First day, YYYY-MM-DD'),
+      to: z.string().optional().describe('Last day, YYYY-MM-DD'),
+    },
+    readOnly: true,
+    run: (a, { api }) => api.get(`/reports/${a.report}`, { from: a.from, to: a.to }),
+  }),
+];

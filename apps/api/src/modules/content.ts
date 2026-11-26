@@ -1,0 +1,271 @@
+import { Router } from 'express';
+import multer from 'multer';
+import { z } from 'zod';
+import { db, isDuplicateKey, withTx } from '../db/index.ts';
+import { actorFrom, logActivity } from '../lib/audit.ts';
+import { cache, TAGS } from '../lib/cache.ts';
+import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
+import { imageKeys, imageUrls, processImage } from '../lib/images.ts';
+import { saveSettings, getSettings, SettingsSchema } from '../lib/settings.ts';
+import { storage } from '../lib/storage.ts';
+import { decodeCursor, encodeCursor } from '../lib/util.ts';
+import { requireArea, requirePermission } from '../middleware/core.ts';
+
+const Id = z.coerce.number().int().positive();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
+
+/* ------------------------------ home slides ----------------------------- */
+
+const SlideBody = z.object({
+  title: z.string().trim().min(1).max(160),
+  text: z.string().trim().max(400).nullable().optional(),
+  buttonText: z.string().trim().max(60).nullable().optional(),
+  linkUrl: z.string().trim().max(400).nullable().optional(),
+  promotionId: z.coerce.number().int().positive().nullable().optional(),
+  startsAt: z.coerce.date().nullable().optional(),
+  endsAt: z.coerce.date().nullable().optional(),
+  isActive: z.union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')]).optional(),
+});
+
+export const contentRouter = Router();
+
+contentRouter.get('/home-slides', requireArea('content'), async (_req, res) => {
+  const rows = await db.selectFrom('home_slides').selectAll().orderBy('sort_order').execute();
+  res.json({ items: rows.map((r) => ({ ...r, is_active: Boolean(r.is_active), image: imageUrls(r.image_key) })) });
+});
+
+contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.single('image'), async (req, res) => {
+  const b = parse(SlideBody, req.body);
+  if (!req.file) throw unprocessable('image_required', 'Add a picture for the slide.');
+  const img = await processImage(req.file.buffer, 'slides');
+  try {
+    const r = await db.transaction().execute(async (trx) => {
+      const max = await trx.selectFrom('home_slides').select((eb) => eb.fn.max('sort_order').as('m')).executeTakeFirst();
+      const ins = await trx
+        .insertInto('home_slides')
+        .values({
+          image_key: img.baseKey,
+          title: b.title,
+          text: b.text ?? null,
+          button_text: b.buttonText ?? null,
+          link_url: b.linkUrl ?? null,
+          promotion_id: b.promotionId ?? null,
+          starts_at: b.startsAt ?? null,
+          ends_at: b.endsAt ?? null,
+          is_active: b.isActive === false ? 0 : 1,
+          sort_order: Number(max?.m ?? 0) + 1,
+        })
+        .executeTakeFirstOrThrow();
+      await logActivity(trx, actorFrom(req), 'home_slide', Number(ins.insertId), 'create', undefined, b);
+      return Number(ins.insertId);
+    });
+    cache.invalidate(TAGS.content);
+    res.status(201).json(await db.selectFrom('home_slides').selectAll().where('id', '=', r).executeTakeFirstOrThrow());
+  } catch (e) {
+    await storage.remove(imageKeys(img.baseKey));
+    throw e;
+  }
+});
+
+contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), upload.single('image'), async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const b = parse(patchOf(SlideBody), req.body);
+  const before = await db.selectFrom('home_slides').selectAll().where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Slide');
+  const img = req.file ? await processImage(req.file.buffer, 'slides') : null;
+  const set: Record<string, unknown> = { updated_at: new Date() };
+  if (img) set.image_key = img.baseKey;
+  if (b.title !== undefined) set.title = b.title;
+  if (b.text !== undefined) set.text = b.text;
+  if (b.buttonText !== undefined) set.button_text = b.buttonText;
+  if (b.linkUrl !== undefined) set.link_url = b.linkUrl;
+  if (b.promotionId !== undefined) set.promotion_id = b.promotionId;
+  if (b.startsAt !== undefined) set.starts_at = b.startsAt;
+  if (b.endsAt !== undefined) set.ends_at = b.endsAt;
+  if (b.isActive !== undefined) set.is_active = b.isActive ? 1 : 0;
+  await db.updateTable('home_slides').set(set).where('id', '=', id).execute();
+  if (img) await storage.remove(imageKeys(before.image_key));
+  await logActivity(db, actorFrom(req), 'home_slide', id, 'update', undefined, b);
+  cache.invalidate(TAGS.content);
+  res.json(await db.selectFrom('home_slides').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+});
+
+contentRouter.delete('/home-slides/:id', requirePermission('content', 'edit'), async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const s = await db.selectFrom('home_slides').select('image_key').where('id', '=', id).executeTakeFirst();
+  if (!s) throw notFound('Slide');
+  await db.deleteFrom('home_slides').where('id', '=', id).execute();
+  await storage.remove(imageKeys(s.image_key));
+  await logActivity(db, actorFrom(req), 'home_slide', id, 'delete');
+  cache.invalidate(TAGS.content);
+  res.status(204).end();
+});
+
+contentRouter.put('/home-slides/order', requirePermission('content', 'edit'), async (req, res) => {
+  const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(50) }), req.body);
+  await withTx(async (trx) => {
+    for (const [i, id] of ids.entries()) await trx.updateTable('home_slides').set({ sort_order: i + 1 }).where('id', '=', id).execute();
+  });
+  cache.invalidate(TAGS.content);
+  res.status(204).end();
+});
+
+/* ------------------------------ info pages ------------------------------ */
+
+const PageBody = z.object({
+  slug: z.string().trim().regex(/^[a-z0-9-]{2,80}$/),
+  title: z.string().trim().min(1).max(160),
+  bodyMarkdown: z.string().max(200_000),
+});
+
+contentRouter.get('/pages', requireArea('content'), async (_req, res) => {
+  res.json({ items: await db.selectFrom('pages').select(['id', 'slug', 'title', 'updated_at']).orderBy('title').execute() });
+});
+
+contentRouter.get('/pages/:id', requireArea('content'), async (req, res) => {
+  const p = await db.selectFrom('pages').selectAll().where('id', '=', parse(Id, req.params.id)).executeTakeFirst();
+  if (!p) throw notFound('Page');
+  res.json(p);
+});
+
+contentRouter.post('/pages', requirePermission('content', 'edit'), async (req, res) => {
+  const b = parse(PageBody, req.body);
+  try {
+    const r = await db.insertInto('pages').values({ slug: b.slug, title: b.title, body_markdown: b.bodyMarkdown }).executeTakeFirstOrThrow();
+    await logActivity(db, actorFrom(req), 'page', Number(r.insertId), 'create', undefined, { slug: b.slug });
+    cache.invalidate(TAGS.content);
+    res.status(201).json(await db.selectFrom('pages').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow());
+  } catch (e) {
+    if (isDuplicateKey(e, 'uq_pages_slug')) throw conflict('A page with this address already exists.', 'slug_taken');
+    throw e;
+  }
+});
+
+contentRouter.patch('/pages/:id', requirePermission('content', 'edit'), async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const b = parse(patchOf(PageBody), req.body);
+  const set: Record<string, unknown> = { updated_at: new Date() };
+  if (b.slug !== undefined) set.slug = b.slug;
+  if (b.title !== undefined) set.title = b.title;
+  if (b.bodyMarkdown !== undefined) set.body_markdown = b.bodyMarkdown;
+  try {
+    const r = await db.updateTable('pages').set(set).where('id', '=', id).executeTakeFirst();
+    if (!Number(r.numUpdatedRows)) throw notFound('Page');
+  } catch (e) {
+    if (isDuplicateKey(e, 'uq_pages_slug')) throw conflict('A page with this address already exists.', 'slug_taken');
+    throw e;
+  }
+  await logActivity(db, actorFrom(req), 'page', id, 'update');
+  cache.invalidate(TAGS.content);
+  res.json(await db.selectFrom('pages').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+});
+
+contentRouter.delete('/pages/:id', requirePermission('content', 'edit'), async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const r = await db.deleteFrom('pages').where('id', '=', id).executeTakeFirst();
+  if (!Number(r.numDeletedRows)) throw notFound('Page');
+  await logActivity(db, actorFrom(req), 'page', id, 'delete');
+  cache.invalidate(TAGS.content);
+  res.status(204).end();
+});
+
+/* ------------------------- settings (owner only) ------------------------- */
+
+contentRouter.get('/settings', requirePermission('owner'), async (_req, res) => {
+  res.json(await getSettings());
+});
+
+contentRouter.patch('/settings', requirePermission('owner'), async (req, res) => {
+  const patch = parse(patchOf(SettingsSchema), req.body);
+  await withTx(async (trx) => {
+    await saveSettings(trx, patch, req.staff!.id);
+    await logActivity(trx, actorFrom(req), 'settings', null, 'update', undefined, patch);
+  });
+  cache.invalidate(TAGS.settings);
+  res.json(await getSettings());
+});
+
+/* ----------------------------- delivery areas ---------------------------- */
+
+const AreaBody = z.object({ name: z.string().trim().min(1).max(120), feeCents: z.number().int().min(0).max(1_000_000), isActive: z.boolean().default(true) });
+
+export const deliveryRouter = Router();
+deliveryRouter.use(requireArea('delivery'));
+
+deliveryRouter.get('/', async (_req, res) => {
+  const rows = await db.selectFrom('delivery_areas').selectAll().orderBy('sort_order').orderBy('name').execute();
+  res.json({ items: rows.map((r) => ({ ...r, is_active: Boolean(r.is_active) })) });
+});
+
+deliveryRouter.post('/', async (req, res) => {
+  const b = parse(AreaBody, req.body);
+  try {
+    const r = await db.insertInto('delivery_areas').values({ name: b.name, fee_cents: b.feeCents, is_active: b.isActive ? 1 : 0 }).executeTakeFirstOrThrow();
+    await logActivity(db, actorFrom(req), 'delivery_area', Number(r.insertId), 'create', undefined, b);
+    cache.invalidate(TAGS.delivery);
+    res.status(201).json(await db.selectFrom('delivery_areas').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow());
+  } catch (e) {
+    if (isDuplicateKey(e)) throw conflict('An area with this name already exists.', 'name_taken');
+    throw e;
+  }
+});
+
+deliveryRouter.patch('/:id', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const b = parse(patchOf(AreaBody), req.body);
+  const set: Record<string, unknown> = { updated_at: new Date() };
+  if (b.name !== undefined) set.name = b.name;
+  if (b.feeCents !== undefined) set.fee_cents = b.feeCents;
+  if (b.isActive !== undefined) set.is_active = b.isActive ? 1 : 0;
+  const r = await db.updateTable('delivery_areas').set(set).where('id', '=', id).executeTakeFirst();
+  if (!Number(r.numUpdatedRows)) throw notFound('Delivery area');
+  await logActivity(db, actorFrom(req), 'delivery_area', id, 'update', undefined, b);
+  cache.invalidate(TAGS.delivery);
+  res.json(await db.selectFrom('delivery_areas').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+});
+
+deliveryRouter.put('/order', async (req, res) => {
+  const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(200) }), req.body);
+  await withTx(async (trx) => {
+    for (const [i, id] of ids.entries()) await trx.updateTable('delivery_areas').set({ sort_order: i + 1 }).where('id', '=', id).execute();
+  });
+  cache.invalidate(TAGS.delivery);
+  res.status(204).end();
+});
+
+/* ------------------------ activity log (owner only) ----------------------- */
+
+export const activityRouter = Router();
+activityRouter.use(requirePermission('owner'));
+
+activityRouter.get('/', async (req, res) => {
+  const f = parse(
+    z.object({
+      entity: z.string().max(40).optional(),
+      entityId: z.coerce.number().int().positive().optional(),
+      actor: z.coerce.number().int().positive().optional(),
+      from: z.coerce.date().optional(),
+      to: z.coerce.date().optional(),
+      cursor: z.string().max(200).optional(),
+      limit: z.coerce.number().int().min(1).max(200).default(50),
+    }),
+    req.query,
+  );
+  let q = db
+    .selectFrom('activity_log as a')
+    .leftJoin('staff as s', 's.id', 'a.actor_staff_id')
+    .select(['a.id', 'a.actor_type', 'a.actor_staff_id', 's.name as actor_name', 'a.on_behalf_of_staff_id', 'a.entity', 'a.entity_id', 'a.action', 'a.before_json', 'a.after_json', 'a.request_id', 'a.created_at'])
+    .orderBy('a.id', 'desc')
+    .limit(f.limit + 1);
+  if (f.entity) q = q.where('a.entity', '=', f.entity);
+  if (f.entityId) q = q.where('a.entity_id', '=', f.entityId);
+  if (f.actor) q = q.where('a.actor_staff_id', '=', f.actor);
+  if (f.from) q = q.where('a.created_at', '>=', f.from);
+  if (f.to) q = q.where('a.created_at', '<', f.to);
+  const cur = decodeCursor<{ id: number }>(f.cursor);
+  if (cur) q = q.where('a.id', '<', cur.id);
+  const rows = await q.execute();
+  const more = rows.length > f.limit;
+  const items = rows.slice(0, f.limit);
+  res.json({ items, nextCursor: more ? encodeCursor({ id: items[items.length - 1]!.id }) : null });
+});

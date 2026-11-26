@@ -1,0 +1,256 @@
+import { Router } from 'express';
+import { sql } from 'kysely';
+import { z } from 'zod';
+import { db, isDuplicateKey, withTx } from '../db/index.ts';
+import { actorFrom, logActivity } from '../lib/audit.ts';
+import { cache, TAGS } from '../lib/cache.ts';
+import { checkIfMatch, setEtag } from '../lib/etag.ts';
+import { conflict, notFound, parse, patchOf } from '../lib/errors.ts';
+import { slugify } from '../lib/util.ts';
+import { requireArea } from '../middleware/core.ts';
+import type { NextFunction, Request, Response } from 'express';
+import { forbidden, unauthorized } from '../lib/errors.ts';
+import { can } from '../types.ts';
+
+/**
+ * Reading categories, size sets and charts is needed by the product editor, promotions and
+ * codes, so anyone who can view those areas may read them; changing them still needs catalog edit.
+ */
+function catalogAccess(req: Request, res: Response, next: NextFunction): void {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return requireArea('catalog')(req, res, next);
+  if (!req.staff) throw unauthorized();
+  if ((['catalog', 'products', 'promotions', 'codes_loyalty'] as const).some((a) => can(req.staff!, a, 'view'))) return next();
+  throw forbidden();
+}
+
+const Id = z.coerce.number().int().positive();
+const IdList = z.object({ ids: z.array(z.number().int().positive()).min(1).max(500) });
+
+/* ------------------------------ categories ------------------------------ */
+
+const CategoryBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  slug: z.string().trim().max(140).optional(),
+  parentId: z.number().int().positive().nullable().optional(),
+  imageKey: z.string().max(255).nullable().optional(),
+  isVisible: z.boolean().optional(),
+});
+
+export const categoriesRouter = Router();
+categoriesRouter.use(catalogAccess);
+
+categoriesRouter.get('/', async (_req, res) => {
+  const rows = await db
+    .selectFrom('categories as c')
+    .leftJoin('products as p', 'p.category_id', 'c.id')
+    .select(['c.id', 'c.parent_id', 'c.name', 'c.slug', 'c.image_key', 'c.sort_order', 'c.is_visible', 'c.updated_at'])
+    .select((eb) => eb.fn.count<number>('p.id').as('product_count'))
+    .groupBy('c.id')
+    .orderBy('c.sort_order')
+    .orderBy('c.id')
+    .execute();
+  res.json({ items: rows.map((r) => ({ ...r, is_visible: Boolean(r.is_visible), product_count: Number(r.product_count) })) });
+});
+
+categoriesRouter.post('/', async (req, res) => {
+  const b = parse(CategoryBody, req.body);
+  try {
+    const id = await withTx(async (trx) => {
+      const maxOrder = await trx.selectFrom('categories').select((eb) => eb.fn.max('sort_order').as('m')).executeTakeFirst();
+      const r = await trx
+        .insertInto('categories')
+        .values({
+          name: b.name,
+          slug: b.slug ? slugify(b.slug) : slugify(b.name),
+          parent_id: b.parentId ?? null,
+          image_key: b.imageKey ?? null,
+          is_visible: b.isVisible === false ? 0 : 1,
+          sort_order: Number(maxOrder?.m ?? 0) + 1,
+        })
+        .executeTakeFirstOrThrow();
+      await logActivity(trx, actorFrom(req), 'category', Number(r.insertId), 'create', undefined, b);
+      return Number(r.insertId);
+    });
+    cache.invalidate(TAGS.catalog);
+    res.status(201).json(await db.selectFrom('categories').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+  } catch (e) {
+    if (isDuplicateKey(e, 'uq_categories_slug')) throw conflict('Another category already uses this address.', 'slug_taken');
+    throw e;
+  }
+});
+
+categoriesRouter.patch('/:id', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const b = parse(patchOf(CategoryBody), req.body);
+  if (b.parentId === id) throw conflict('A category cannot be its own parent.');
+  try {
+    await withTx(async (trx) => {
+      const before = await trx.selectFrom('categories').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
+      if (!before) throw notFound('Category');
+      checkIfMatch(req, before.updated_at);
+      const set: Record<string, unknown> = { updated_at: new Date() };
+      if (b.name !== undefined) set.name = b.name;
+      if (b.slug !== undefined) set.slug = slugify(b.slug);
+      if (b.parentId !== undefined) set.parent_id = b.parentId;
+      if (b.imageKey !== undefined) set.image_key = b.imageKey;
+      if (b.isVisible !== undefined) set.is_visible = b.isVisible ? 1 : 0;
+      await trx.updateTable('categories').set(set).where('id', '=', id).execute();
+      await logActivity(trx, actorFrom(req), 'category', id, 'update', before, b);
+    });
+  } catch (e) {
+    if (isDuplicateKey(e, 'uq_categories_slug')) throw conflict('Another category already uses this address.', 'slug_taken');
+    throw e;
+  }
+  cache.invalidate(TAGS.catalog);
+  const row = await db.selectFrom('categories').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+  setEtag(res, row.updated_at);
+  res.json(row);
+});
+
+categoriesRouter.put('/order', async (req, res) => {
+  const { ids } = parse(IdList, req.body);
+  await withTx(async (trx) => {
+    for (const [i, id] of ids.entries()) await trx.updateTable('categories').set({ sort_order: i + 1 }).where('id', '=', id).execute();
+    await logActivity(trx, actorFrom(req), 'category', null, 'reorder', undefined, ids);
+  });
+  cache.invalidate(TAGS.catalog);
+  res.status(204).end();
+});
+
+/* ------------------------------- size sets ------------------------------- */
+
+export const sizeSetsRouter = Router();
+sizeSetsRouter.use(catalogAccess);
+
+async function loadSizeSets(id?: number) {
+  let q = db.selectFrom('size_sets').select(['id', 'name', 'updated_at']).orderBy('name');
+  if (id) q = q.where('id', '=', id);
+  const sets = await q.execute();
+  const sizes = sets.length
+    ? await db.selectFrom('sizes').select(['id', 'size_set_id', 'label', 'sort_order']).where('size_set_id', 'in', sets.map((s) => s.id)).orderBy('sort_order').execute()
+    : [];
+  return sets.map((s) => ({ ...s, sizes: sizes.filter((z) => z.size_set_id === s.id) }));
+}
+
+sizeSetsRouter.get('/', async (_req, res) => {
+  res.json({ items: await loadSizeSets() });
+});
+
+sizeSetsRouter.post('/', async (req, res) => {
+  const b = parse(z.object({ name: z.string().trim().min(1).max(80), sizes: z.array(z.string().trim().min(1).max(20)).min(1).max(40) }), req.body);
+  if (new Set(b.sizes.map((s) => s.toLowerCase())).size !== b.sizes.length) throw conflict('Each size can appear only once.', 'duplicate_size');
+  try {
+    const id = await withTx(async (trx) => {
+      const r = await trx.insertInto('size_sets').values({ name: b.name }).executeTakeFirstOrThrow();
+      const setId = Number(r.insertId);
+      await trx.insertInto('sizes').values(b.sizes.map((label, i) => ({ size_set_id: setId, label, sort_order: i + 1 }))).execute();
+      await logActivity(trx, actorFrom(req), 'size_set', setId, 'create', undefined, b);
+      return setId;
+    });
+    res.status(201).json((await loadSizeSets(id))[0]);
+  } catch (e) {
+    if (isDuplicateKey(e, 'uq_size_sets_name')) throw conflict('A size set with this name already exists.', 'name_taken');
+    throw e;
+  }
+});
+
+sizeSetsRouter.post('/:id/sizes', async (req, res) => {
+  const setId = parse(Id, req.params.id);
+  const { label } = parse(z.object({ label: z.string().trim().min(1).max(20) }), req.body);
+  try {
+    await withTx(async (trx) => {
+      const set = await trx.selectFrom('size_sets').select('id').where('id', '=', setId).forUpdate().executeTakeFirst();
+      if (!set) throw notFound('Size set');
+      const max = await trx.selectFrom('sizes').select((eb) => eb.fn.max('sort_order').as('m')).where('size_set_id', '=', setId).executeTakeFirst();
+      await trx.insertInto('sizes').values({ size_set_id: setId, label, sort_order: Number(max?.m ?? 0) + 1 }).execute();
+      await trx.updateTable('size_sets').set({ updated_at: new Date() }).where('id', '=', setId).execute();
+      await logActivity(trx, actorFrom(req), 'size_set', setId, 'add_size', undefined, { label });
+    });
+  } catch (e) {
+    if (isDuplicateKey(e, 'uq_sizes_set_label')) throw conflict('This size already exists in the set.', 'duplicate_size');
+    throw e;
+  }
+  cache.invalidate(TAGS.catalog);
+  res.status(201).json((await loadSizeSets(setId))[0]);
+});
+
+sizeSetsRouter.patch('/:id', async (req, res) => {
+  const setId = parse(Id, req.params.id);
+  const b = parse(z.object({ name: z.string().trim().min(1).max(80) }), req.body);
+  const r = await db.updateTable('size_sets').set({ name: b.name }).where('id', '=', setId).executeTakeFirst();
+  if (!Number(r.numUpdatedRows)) throw notFound('Size set');
+  await logActivity(db, actorFrom(req), 'size_set', setId, 'rename', undefined, b);
+  res.json((await loadSizeSets(setId))[0]);
+});
+
+sizeSetsRouter.patch('/:id/sizes/:sizeId', async (req, res) => {
+  const setId = parse(Id, req.params.id);
+  const sizeId = parse(Id, req.params.sizeId);
+  const { label } = parse(z.object({ label: z.string().trim().min(1).max(20) }), req.body);
+  try {
+    const r = await db.updateTable('sizes').set({ label }).where('id', '=', sizeId).where('size_set_id', '=', setId).executeTakeFirst();
+    if (!Number(r.numUpdatedRows)) throw notFound('Size');
+  } catch (e) {
+    if (isDuplicateKey(e, 'uq_sizes_set_label')) throw conflict('This size already exists in the set.', 'duplicate_size');
+    throw e;
+  }
+  await logActivity(db, actorFrom(req), 'size', sizeId, 'rename', undefined, { label });
+  cache.invalidate(TAGS.catalog);
+  res.json((await loadSizeSets(setId))[0]);
+});
+
+sizeSetsRouter.put('/:id/order', async (req, res) => {
+  const setId = parse(Id, req.params.id);
+  const { ids } = parse(IdList, req.body);
+  await withTx(async (trx) => {
+    for (const [i, id] of ids.entries()) await trx.updateTable('sizes').set({ sort_order: i + 1 }).where('id', '=', id).where('size_set_id', '=', setId).execute();
+  });
+  cache.invalidate(TAGS.catalog);
+  res.json((await loadSizeSets(setId))[0]);
+});
+
+/* ------------------------------ size charts ------------------------------ */
+
+const ChartBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  table: z.object({
+    columns: z.array(z.string().max(40)).min(1).max(10),
+    rows: z.array(z.object({ size: z.string().max(20), values: z.array(z.string().max(20)) })).min(1).max(40),
+  }),
+  notes: z.string().max(2000).nullable().optional(),
+});
+
+export const sizeChartsRouter = Router();
+sizeChartsRouter.use(catalogAccess);
+
+sizeChartsRouter.get('/', async (_req, res) => {
+  res.json({ items: await db.selectFrom('size_charts').selectAll().orderBy('name').execute() });
+});
+
+sizeChartsRouter.post('/', async (req, res) => {
+  const b = parse(ChartBody, req.body);
+  try {
+    const r = await db.insertInto('size_charts').values({ name: b.name, table_json: JSON.stringify(b.table), notes: b.notes ?? null }).executeTakeFirstOrThrow();
+    await logActivity(db, actorFrom(req), 'size_chart', Number(r.insertId), 'create');
+    res.status(201).json(await db.selectFrom('size_charts').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow());
+  } catch (e) {
+    if (isDuplicateKey(e)) throw conflict('A chart with this name already exists.', 'name_taken');
+    throw e;
+  }
+});
+
+sizeChartsRouter.patch('/:id', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const b = parse(patchOf(ChartBody), req.body);
+  const set: Record<string, unknown> = { updated_at: new Date() };
+  if (b.name !== undefined) set.name = b.name;
+  if (b.table !== undefined) set.table_json = JSON.stringify(b.table);
+  if (b.notes !== undefined) set.notes = b.notes;
+  const r = await db.updateTable('size_charts').set(set).where('id', '=', id).executeTakeFirst();
+  if (!Number(r.numUpdatedRows)) throw notFound('Size chart');
+  await logActivity(db, actorFrom(req), 'size_chart', id, 'update');
+  cache.invalidate(TAGS.catalog);
+  res.json(await db.selectFrom('size_charts').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+});
+
+export { sql };
