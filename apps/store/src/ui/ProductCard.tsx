@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { prefetchProduct } from '../data/queries.ts';
 import type { Card } from '../data/types.ts';
@@ -42,14 +42,28 @@ export const ProductCard = memo(function ProductCard({ p, priority }: { p: Card;
   );
 });
 
+/**
+ * Cards on the first page a visitor sees are shown at once: the page may arrive already drawn,
+ * and a fade there would only hold back its main photo. Cards that appear later (Load more,
+ * another list) rise in. Layout marks the first page as shown once it is on screen.
+ */
+let firstPageShown = false;
+export const markFirstPageShown = () => {
+  firstPageShown = true;
+};
+function GridItem({ children }: { children: ReactNode }) {
+  const [rise] = useState(() => firstPageShown);
+  return <li className={rise ? 'animate-rise' : undefined}>{children}</li>;
+}
+
 export function ProductGrid({ items, loading, count = 8, priorityFirst }: { items: Card[] | undefined; loading?: boolean; count?: number; priorityFirst?: number }) {
   return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 2xl:grid-cols-5">
       {items
         ? items.map((p, i) => (
-            <li key={p.id} className="animate-rise">
+            <GridItem key={p.id}>
               <ProductCard p={p} priority={priorityFirst !== undefined && i < priorityFirst} />
-            </li>
+            </GridItem>
           ))
         : loading &&
           Array.from({ length: count }, (_, i) => (

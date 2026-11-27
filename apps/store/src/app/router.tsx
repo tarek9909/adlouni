@@ -1,4 +1,4 @@
-import { createBrowserRouter, isRouteErrorResponse, useRouteError, type RouteObject } from 'react-router';
+import { isRouteErrorResponse, useRouteError, type RouteObject } from 'react-router';
 import { ButtonLink, Container } from '../ui/kit.tsx';
 import { Layout } from './Layout.tsx';
 
@@ -42,4 +42,3 @@ export const routes: RouteObject[] = [
   },
 ];
 
-export const router = createBrowserRouter(routes);

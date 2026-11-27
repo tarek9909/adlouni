@@ -24,6 +24,14 @@
 @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 @keyframes shimmer { from { background-position: -400px 0 } to { background-position: 400px 0 } }
+/* the first carousel slide's text: the same reveal as the GSAP one, without loading GSAP first */
+@keyframes slide-in { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+@utility slide-in-children {
+  & > * { animation: slide-in 700ms cubic-bezier(0.215, 0.61, 0.355, 1) both; }
+  & > :nth-child(2) { animation-delay: 80ms; }
+  & > :nth-child(3) { animation-delay: 160ms; }
+  & > :nth-child(4) { animation-delay: 240ms; }
+}
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }

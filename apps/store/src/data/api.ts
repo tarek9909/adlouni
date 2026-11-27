@@ -34,12 +34,34 @@ export function screenName(pathname: string = typeof location === 'undefined' ? 
 }
 const SEND_SCREEN = import.meta.env.DEV || import.meta.env.VITE_PERF_SCREEN === '1';
 
+declare global {
+  interface Window {
+    __early?: Record<string, Promise<Response>>;
+  }
+}
+/** An answer src/early.js (served as /early.js) already started for this request; each is used once, so later visits fetch fresh data. */
+function takeEarly(key: string): Promise<Response> | undefined {
+  const store = typeof window === 'undefined' ? undefined : window.__early;
+  const p = store?.[key];
+  if (p) delete store![key];
+  return p;
+}
+
 async function send<T>(method: string, path: string, opts: { query?: Query; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
   const timeout = AbortSignal.timeout(15_000);
   const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
-  let res: Response;
+  let res: Response | undefined;
+  // src/early.js (served as /early.js) may have asked for this already, while the app's code was still downloading
+  const early = method === 'GET' ? takeEarly(`${path}${qs(opts.query)}`) : undefined;
+  if (early) {
+    try {
+      res = await early;
+    } catch {
+      res = undefined; // failed early: ask again below
+    }
+  }
   try {
-    res = await fetch(`${API}${path}${qs(opts.query)}`, {
+    res ??= await fetch(`${API}${path}${qs(opts.query)}`, {
       method,
       signal,
       headers: { Accept: 'application/json', ...(SEND_SCREEN ? { 'X-Screen': screenName() } : {}), ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...opts.headers },

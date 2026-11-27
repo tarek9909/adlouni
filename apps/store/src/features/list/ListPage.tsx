@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { errorText } from '../../data/api.ts';
-import { useConfig, useProductList } from '../../data/queries.ts';
+import { listFiltersFromUrl, useConfig, useProductList } from '../../data/queries.ts';
 import { cx, money } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
 import { Button, ButtonLink, Container, ErrorBox, Icon } from '../../ui/kit.tsx';
@@ -47,15 +47,7 @@ export default function ListPage() {
     );
 
   const toCents = (s: string) => (s && Number(s) >= 0 ? Math.round(Number(s) * 100) : undefined);
-  const list = useProductList({
-    category: slug,
-    sale: state.sale,
-    sizes: state.sizes.join(',') || undefined,
-    colours: state.colours.join(',') || undefined,
-    minPrice: toCents(state.min),
-    maxPrice: toCents(state.max),
-    sort,
-  });
+  const list = useProductList(listFiltersFromUrl(pathname, params));
 
   const title = isSale ? 'Sale' : category?.name ?? (slug ? slug.replace(/-/g, ' ') : 'New in');
   useSeo(title, isSale ? 'Everything on sale, with cash on delivery.' : `Shop ${title.toLowerCase()} with cash on delivery.`);

@@ -1,16 +1,26 @@
-// Phone speed of the store's production build, measured by Lighthouse with phone throttling
-// (slow 4G, a 4x slower CPU). Fails when a page's main content takes too long to appear
-// (LCP) or the layout jumps while loading (CLS).
+// Phone speed of the store's production build, served the way production serves it (built files
+// as static files, pages from the API already drawn: tests/serve-store.mjs), measured by
+// Lighthouse with real phone throttling (slow 4G, a 4x slower CPU; see THROTTLING). Fails when a page's main content
+// takes too long to appear (LCP) or the layout jumps while loading (CLS).
 //   node tests/lighthouse.mjs      (npm run test:all runs it with the e2e API up)
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as chromeLauncher from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import { API_URL } from './lib/env.mjs';
+import { serveStore } from './serve-store.mjs';
 
 const LCP_MS = Number(process.env.LH_LCP_MS ?? 2500);
+/**
+ * 'devtools' really slows the browser down (slow 4G, a 4x slower CPU) and times what happens.
+ * Lighthouse's default, 'simulate', instead estimates a phone from a fast unthrottled load; with
+ * pages drawn by the server that estimate swings between about 1.3 and 3.9 s from one run to the
+ * next, depending on whether the fast load happened to paint before or after the code ran.
+ * LH_SIMULATE=1 uses the estimate.
+ */
+const THROTTLING = process.env.LH_SIMULATE ? 'simulate' : 'devtools';
 const CLS = Number(process.env.LH_CLS ?? 0.1);
 const PORT = 5486;
 const store = fileURLToPath(new URL('../apps/store', import.meta.url));
@@ -37,35 +47,21 @@ function firstNode(x) {
   }
   return '?';
 }
-let preview;
-const stopPreview = () => {
-  if (!preview || preview.exitCode !== null) return;
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(preview.pid), '/T', '/F'], { stdio: 'ignore' });
-  else preview.kill();
-};
-process.on('exit', stopPreview);
+let server;
 const base = `http://localhost:${PORT}`;
 const problems = [];
 const rows = [];
 let chrome;
 try {
-  preview = spawn(`npx vite preview --port ${PORT} --strictPort`, { cwd: store, shell: true, env: { ...process.env, API_URL }, stdio: 'ignore' });
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch(base)).ok) break;
-    } catch {
-      /* starting */
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
+  server = await serveStore(PORT, { forLighthouse: true });
   // the cheapest jacket: a fixed page, whatever products earlier tests added
   const first = (await (await fetch(`${API_URL}/api/v1/products?category=jackets&sort=price_asc&limit=1`)).json()).items[0];
   const pages = ['/', '/c/jackets', `/products/${first.slug}`, '/search?q=hoodie'];
   chrome = await chromeLauncher.launch({ chromePath, chromeFlags: ['--headless=new', '--no-first-run'] });
   for (const p of pages) {
-    // first visit warms the API cache and the preview server; the second is measured
-    await lighthouse(base + p, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance'], formFactor: 'mobile' });
-    const r = await lighthouse(base + p, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance'], formFactor: 'mobile' });
+    // first visit warms the API's caches (data and the drawn page); the second is measured
+    await lighthouse(base + p, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance'], formFactor: 'mobile', throttlingMethod: THROTTLING });
+    const r = await lighthouse(base + p, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance'], formFactor: 'mobile', throttlingMethod: THROTTLING });
     const a = r.lhr.audits;
     const row = {
       page: p,
@@ -84,7 +80,7 @@ try {
   }
 } finally {
   if (chrome) await chrome.kill();
-  stopPreview();
+  server?.close();
 }
 console.table(rows);
 writeFileSync(join(report, 'lighthouse.json'), JSON.stringify(rows, null, 2));

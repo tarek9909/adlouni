@@ -16,7 +16,7 @@ function Countdown({ to }: { to: string }) {
     return () => clearInterval(t);
   }, []);
   const left = timeLeft(to);
-  return left ? <span className="inline-block bg-accent px-2.5 py-1 text-[12px] font-semibold tracking-wide text-white uppercase">Ends in {left}</span> : null;
+  return left ? <span suppressHydrationWarning className="inline-block bg-accent px-2.5 py-1 text-[12px] font-semibold tracking-wide text-white uppercase">Ends in {left}</span> : null;
 }
 
 /**
@@ -39,9 +39,16 @@ export function Carousel({ slides }: { slides: Slide[] }) {
     return () => clearInterval(t);
   }, [n, paused]);
 
-  // GSAP loads after the first slide is on screen and only animates the text of the slide that appears
+  // the first slide's text rises in with CSS (slide-in-children), so nothing heavy runs while the
+  // page and its main photo are first drawn; GSAP loads at the first change of slide and animates
+  // the text of each slide that appears after that
+  const moved = useRef(false);
   useEffect(() => {
     if (reduced()) return;
+    if (!moved.current) {
+      moved.current = true;
+      return;
+    }
     const el = textRefs.current[i];
     if (!el) return;
     let cancelled = false;
@@ -92,7 +99,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
                 className="absolute inset-0 size-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent sm:bg-gradient-to-r sm:from-black/60 sm:via-black/20" />
-              <div ref={(el) => void (textRefs.current[k] = el)} className="absolute inset-x-0 bottom-0 flex max-w-2xl flex-col items-start gap-3 p-6 pb-14 text-white sm:inset-y-0 sm:justify-center sm:p-12 lg:p-20">
+              <div ref={(el) => void (textRefs.current[k] = el)} className={cx('absolute inset-x-0 bottom-0 flex max-w-2xl flex-col items-start gap-3 p-6 pb-14 text-white sm:inset-y-0 sm:justify-center sm:p-12 lg:p-20', k === 0 && 'slide-in-children')}>
                 {s.countdown_to && <Countdown to={s.countdown_to} />}
                 <h2 className="font-display text-4xl leading-[1.05] font-medium tracking-tight sm:text-5xl lg:text-6xl">{s.title}</h2>
                 {s.text && <p className="max-w-md text-[15px] text-white/90 sm:text-lg">{s.text}</p>}

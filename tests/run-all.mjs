@@ -35,7 +35,8 @@ const LAYERS = [
   { name: 'store', title: 'Store browser tests (desktop, tablet, phone, iPhone Safari)', ...pw('store', at('apps/store')) },
   { name: 'journeys', title: 'Whole-business journeys across dashboard and store', ...pw('journeys', at('tests')) },
   { name: 'load', title: 'Load test (50 shoppers at once, no errors, nothing oversold)', cmd: `npx tsx --env-file=../../tests/e2e.env scripts/e2e-load.ts`, cwd: at('apps/api'), needsServers: true },
-  { name: 'lighthouse', title: 'Phone speed of the store build (Lighthouse: main content shown, no layout jumping)', cmd: 'node lighthouse.mjs', cwd: at('tests'), needsServers: true },
+  { name: 'ssr', title: 'Store pages drawn by the server (readable without JavaScript, taken over with no mismatch)', cmd: 'npm run build -w @adlouni/store && node tests/ssr-check.mjs', cwd: root, needsServers: true },
+  { name: 'lighthouse', title: 'Phone speed of the store build (Lighthouse: main content shown, no layout jumping)', cmd: 'node lighthouse.mjs', cwd: at('tests'), env: { LH_NO_BUILD: '1' }, needsServers: true },
 ];
 
 const children = [];

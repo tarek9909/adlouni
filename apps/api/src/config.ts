@@ -46,6 +46,8 @@ const EnvSchema = z.object({
 
   /** Store HTML for SEO meta injection (the built store app's index.html) */
   STORE_INDEX_HTML: z.string().optional(),
+  /** The store's server build (apps/store/dist-ssr/entry-server.js): pages arrive already drawn */
+  STORE_SSR_ENTRY: z.string().optional(),
 
   /**
    * MCP endpoint (/mcp) for local testing: a bearer token that acts as one staff member.

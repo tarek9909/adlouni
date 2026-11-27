@@ -4,7 +4,9 @@
  * served by this handler with its title, description, canonical URL, Open Graph tags
  * and Product JSON-LD written into the HTML <head>.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { Router, type Request } from 'express';
 import { isPromotionRunning, priceLine } from '@adlouni/pricing';
 import { config } from '../config.ts';
@@ -13,19 +15,48 @@ import { cache, TAGS } from '../lib/cache.ts';
 import { imageUrls } from '../lib/images.ts';
 import { getSettings } from '../lib/settings.ts';
 import { loadPromotions } from '../services/promotions-data.ts';
+import { firstView, resetFirstView } from '../services/store-ssr.ts';
 
 const FALLBACK_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--app-head--></head><body><div id="root"></div></body></html>`;
 
-let template: string | null = null;
-function storeHtml(): string {
-  if (template) return template;
+const mtimeOf = (file: string) => {
   try {
-    template = config.STORE_INDEX_HTML ? readFileSync(config.STORE_INDEX_HTML, 'utf8') : FALLBACK_HTML;
+    return statSync(file).mtimeMs;
   } catch {
-    template = FALLBACK_HTML;
+    return 0;
   }
-  if (!template.includes('<!--app-head-->')) template = template.replace('</head>', '<!--app-head--></head>');
-  return template;
+};
+
+// re-read when the store is rebuilt (a stat per page costs microseconds)
+let template: { html: string; mtime: number } | null = null;
+function storeHtml(): string {
+  const file = config.STORE_INDEX_HTML;
+  const mtime = file ? mtimeOf(file) : 0;
+  if (template && template.mtime === mtime) return template.html;
+  let html = FALLBACK_HTML;
+  try {
+    if (file) html = readFileSync(file, 'utf8');
+  } catch {
+    /* fallback page */
+  }
+  if (!html.includes('<!--app-head-->')) html = html.replace('</head>', '<!--app-head--></head>');
+  if (file) html = inlineStyles(html, dirname(file));
+  template = { html, mtime };
+  return html;
+}
+
+/**
+ * The store's stylesheet written into the page: a phone can paint as soon as the page arrives,
+ * instead of waiting one more round trip for the CSS file (the stylesheet is about 9 KB compressed).
+ */
+function inlineStyles(html: string, dir: string): string {
+  return html.replace(/<link rel="stylesheet"[^>]*href="\/(assets\/[\w.-]+\.css)"[^>]*>/g, (tag, rel: string) => {
+    try {
+      return `<style>${readFileSync(join(dir, rel), 'utf8')}</style>`;
+    } catch {
+      return tag;
+    }
+  });
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -62,7 +93,7 @@ async function metaFor(req: Request): Promise<Meta> {
   const s = await getSettings();
   const store = s.store.name;
   const path = req.path;
-  const product = /^\/p\/([^/]+)$/.exec(path);
+  const product = /^\/products\/([^/]+)$/.exec(path);
   if (product) {
     const p = await db
       .selectFrom('products as p')
@@ -84,7 +115,7 @@ async function metaFor(req: Request): Promise<Meta> {
     return {
       title: `${p.title} · $${(price / 100).toFixed(2)} · ${store}`,
       description,
-      path: `/p/${p.slug}`,
+      path: `/products/${p.slug}`,
       ...(image ? { image } : {}),
       type: 'product',
       jsonLd: {
@@ -99,7 +130,7 @@ async function metaFor(req: Request): Promise<Meta> {
           price: (price / 100).toFixed(2),
           priceCurrency: s.store.currency,
           availability: stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          url: `${config.PUBLIC_STORE_URL.replace(/\/$/, '')}/p/${p.slug}`,
+          url: `${config.PUBLIC_STORE_URL.replace(/\/$/, '')}/products/${p.slug}`,
         },
       },
     };
@@ -139,7 +170,7 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
       url('/'),
       url('/sale'),
       ...categories.map((c) => url(`/c/${c.slug}`, c.updated_at)),
-      ...products.map((p) => url(`/p/${p.slug}`, p.updated_at)),
+      ...products.map((p) => url(`/products/${p.slug}`, p.updated_at)),
       ...pages.map((p) => url(`/pages/${p.slug}`, p.updated_at)),
     ].join('')}</urlset>`;
   });
@@ -182,12 +213,30 @@ async function preloads(path: string): Promise<string> {
   return tags.join('\n');
 }
 
-/** Every other GET that is not an API call: the store's HTML with this page's head tags. */
+/**
+ * Every other GET that is not an API call: the store's HTML with this page's head tags and,
+ * for the main shopping pages, the page itself already drawn (see firstView). Pages that are not
+ * drawn here (info pages, or any page when the store's server build is missing or slow) get the
+ * preloads instead, so their first data still starts with the page.
+ */
 seoRouter.get(/^\/(?!api\/|media\/).*/, async (req, res) => {
-  const [m, pre] = await Promise.all([metaFor(req), preloads(req.path)]);
-  res.status(m.status ?? 200).type('html').set('Cache-Control', 'public, max-age=60').send(storeHtml().replace('<!--app-head-->', `${head(m)}\n${pre}`));
+  const [m, view] = await Promise.all([metaFor(req), firstView(req.originalUrl)]);
+  const drawn = view && !m.status ? view : null;
+  const extra = drawn ? '' : `\n${await preloads(req.path)}`;
+  let page = storeHtml().replace('<!--app-head-->', () => `${head(m)}${extra}`);
+  if (drawn) {
+    page = page
+      .replace('<div id="root"></div>', () => `<div id="root">${drawn.html}</div><script type="application/json" id="__seed">${drawn.seeds}</script>`)
+      // tells early.js the data and photo are already in the page
+      .replace(/<html([^>]*)>/, (_all, attrs: string) => `<html${attrs} data-ssr>`);
+  }
+  res.status(m.status ?? 200).type('html').set('Cache-Control', 'public, max-age=60').set('Vary', 'Accept-Encoding');
+  // drawn pages are 30-50 KB of HTML: compressed they are a fifth of that on a slow connection
+  if (/\bgzip\b/.test(req.get('Accept-Encoding') ?? '')) res.set('Content-Encoding', 'gzip').send(gzipSync(page, { level: 6 }));
+  else res.send(page);
 });
 
 export const _resetTemplate = () => {
   template = null;
+  resetFirstView();
 };
