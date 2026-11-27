@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiError } from '../bridge.ts';
 import { cents, compact, defineTool, id, isEmpty, settle } from './define.ts';
+import { tidy } from './products.ts';
 
 const LISTS = ['categories', 'size_sets', 'size_charts', 'delivery_areas'] as const;
 
@@ -130,7 +131,9 @@ export const catalogTools = [
         home_slides: '/home-slides/order',
         product_photos: `/products/${a.parentId}/photos/order`,
       }[a.kind];
-      return (await api.put(path, { ids: a.ids })) ?? { ok: true };
+      const out = await api.put(path, { ids: a.ids });
+      if (a.kind === 'product_photos') return tidy(out);
+      return out ?? { ok: true };
     },
   }),
 ];

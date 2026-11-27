@@ -6,6 +6,7 @@ import { config } from '../config.ts';
 import { db, withTx, type Db, type Tx } from '../db/index.ts';
 import { logActivity } from '../lib/audit.ts';
 import { AppError, parse, unauthorized } from '../lib/errors.ts';
+import { canEmailCustomers } from '../lib/mailer.ts';
 import { sendMail } from '../lib/notify.ts';
 import { perfStep } from '../lib/perf.ts';
 import { getSettings } from '../lib/settings.ts';
@@ -60,7 +61,8 @@ export async function meResponse(s: StaffContext) {
     role: s.role,
     permissions: s.permissions,
     // The assistant ships later (Complete package); the dashboard hides it while false.
-    flags: { assistant: false },
+    // email: whether the store can email customers now (Gmail connected, or a server mail setup)
+    flags: { assistant: false, email: await canEmailCustomers() },
     store: { name: settings.store.name, timeZone: settings.store.timeZone, lowStockThreshold: settings.lowStockThreshold, defaultCountryCode: settings.store.defaultCountryCode },
   };
 }

@@ -2,6 +2,16 @@ import { z } from 'zod';
 import { db, type Db, type Tx } from '../db/index.ts';
 import { cache, TAGS } from './cache.ts';
 
+/** true for a time zone the runtime knows (IANA names such as Asia/Beirut). */
+export function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Every setting, its validation and its default. Stored one row per key in `settings`. */
 export const SettingsSchema = z.object({
   store: z
@@ -10,11 +20,12 @@ export const SettingsSchema = z.object({
       contactEmail: z.string().max(190),
       whatsappNumber: z.string().max(20),
       currency: z.literal('USD'),
-      timeZone: z.string().min(1).max(60),
+      // an unknown zone was saved and then made every report fail with a server error
+      timeZone: z.string().min(1).max(60).refine(isTimeZone, 'Use a time zone name such as Asia/Beirut.'),
       defaultCountryCode: z.string().regex(/^[1-9][0-9]{0,3}$/),
     })
     .default({ name: 'Adlouni', contactEmail: '', whatsappNumber: '', currency: 'USD', timeZone: 'Asia/Beirut', defaultCountryCode: '961' }),
-  topBarText: z.string().max(160).default('Cash on delivery on every order · No account needed'),
+  topBarText: z.string().max(160).default('Lebanese menswear since 1977'),
   lowStockThreshold: z.number().int().min(0).max(1000).default(3),
   refusalLimit: z.number().int().min(1).max(20).default(2),
   freeDeliveryThresholdCents: z.number().int().min(0).nullable().default(null),

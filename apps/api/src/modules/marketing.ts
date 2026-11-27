@@ -7,10 +7,12 @@ import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { checkIfMatch, setEtag } from '../lib/etag.ts';
 import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
+import { emailTarget, sendCustomerEmail } from '../lib/customer-email.ts';
 import { whatsappLink } from '../lib/notify.ts';
 import { fillTemplate, getSettings } from '../lib/settings.ts';
 import { decodeCursor, encodeCursor, formatMoney, normalizePhone, promoCodeSuffix } from '../lib/util.ts';
 import { requireArea } from '../middleware/core.ts';
+import { codeEmail } from '../services/campaigns.ts';
 
 const Id = z.coerce.number().int().positive();
 
@@ -191,8 +193,9 @@ for (const action of ['pause', 'resume', 'end'] as const) {
       const p = await trx.selectFrom('promotions').select(['id', 'starts_at', 'ends_at']).where('id', '=', id).forUpdate().executeTakeFirst();
       if (!p) throw notFound('Promotion');
       const now = new Date();
+      // an ended promotion stays ended: pausing or resuming it used to answer "ok" and change nothing
+      if (p.ends_at && p.ends_at <= now) throw conflict(action === 'end' ? 'This promotion has already ended.' : `This promotion has ended, so it cannot be ${action === 'pause' ? 'paused' : 'resumed'}. Create a new one instead.`, 'already_ended');
       if (action === 'end') {
-        if (p.ends_at && p.ends_at <= now) throw conflict('This promotion has already ended.', 'already_ended');
         // a scheduled promotion that is ended before it starts simply never runs
         // the earlier of the app's and the database's clock, so both see it as ended at once (the status
         // shown is worked out by the database; a database clock 49 ms behind showed "running")
@@ -269,11 +272,14 @@ codesRouter.get('/', async (req, res) => {
   let q = db
     .selectFrom('promo_codes as pc')
     .leftJoin('customers as c', 'c.id', 'pc.customer_id')
-    .select(['pc.id', 'pc.code', 'pc.kind', 'pc.value', 'pc.min_order_cents', 'pc.used_count', 'pc.max_uses', 'pc.expires_at', 'pc.phone', 'pc.source', 'pc.status', 'pc.sent_at', 'pc.created_at', 'c.name as customer_name'])
+    .select(['pc.id', 'pc.code', 'pc.kind', 'pc.value', 'pc.min_order_cents', 'pc.used_count', 'pc.max_uses', 'pc.expires_at', 'pc.phone', 'pc.source', 'pc.status', 'pc.sent_at', 'pc.created_at', 'c.name as customer_name', 'c.email as customer_email', 'c.email_opt_out_at'])
     .orderBy('pc.id', 'desc')
     .limit(f.limit + 1);
   if (f.q) q = q.where('pc.code', 'like', `%${f.q.toUpperCase()}%`);
-  if (f.status) q = q.where('pc.status', '=', f.status);
+  // a code past its expiry is expired at once, not only after the expiry job has run
+  if (f.status === 'expired') q = q.where((eb) => eb.or([eb('pc.status', '=', 'expired'), eb.and([eb('pc.status', '=', 'active'), eb('pc.expires_at', '<=', new Date())])]));
+  else if (f.status === 'active') q = q.where('pc.status', '=', 'active').where((eb) => eb.or([eb('pc.expires_at', 'is', null), eb('pc.expires_at', '>', new Date())]));
+  else if (f.status) q = q.where('pc.status', '=', f.status);
   if (f.source) q = q.where('pc.source', '=', f.source);
   if (f.sent === 'false') q = q.where('pc.sent_at', 'is', null).where('pc.phone', 'is not', null);
   if (f.sent === 'true') q = q.where('pc.sent_at', 'is not', null);
@@ -281,7 +287,8 @@ codesRouter.get('/', async (req, res) => {
   if (cur) q = q.where('pc.id', '<', cur.id);
   const rows = await q.execute();
   const more = rows.length > f.limit;
-  const items = rows.slice(0, f.limit);
+  const now = new Date();
+  const items = rows.slice(0, f.limit).map((r) => (r.status === 'active' && r.expires_at && r.expires_at <= now ? { ...r, status: 'expired' as const } : r));
   res.json({ items, nextCursor: more ? encodeCursor({ id: items[items.length - 1]!.id }) : null });
 });
 
@@ -365,7 +372,27 @@ codesRouter.post('/:id/send', async (req, res) => {
     expiry: c.expires_at ? c.expires_at.toISOString().slice(0, 10) : 'no expiry',
   });
   await db.updateTable('promo_codes').set({ sent_at: new Date() }).where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'promo_code', id, 'whatsapp_sent', undefined, { phone: c.phone });
   res.json({ url: whatsappLink(c.phone, message), message });
+});
+
+/** Emails a personal code to its customer (an offer: not to customers who unsubscribed) and marks it as sent. */
+codesRouter.post('/:id/email', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const c = await db.selectFrom('promo_codes').select(['id', 'code', 'kind', 'value', 'expires_at', 'phone', 'source', 'status', 'customer_id']).where('id', '=', id).executeTakeFirst();
+  if (!c) throw notFound('Code');
+  if (!c.phone) throw unprocessable('not_personal', 'Only personal codes can be sent to a customer.');
+  if (c.status !== 'active') throw unprocessable('code_inactive', 'This code is disabled. Enable it before sending it.');
+  // the code's customer, or (for codes made by hand for a phone) the customer with that phone
+  const who = db.selectFrom('customers').select(['id', 'name', 'email', 'email_opt_out_at']);
+  const cu = await (c.customer_id ? who.where('id', '=', c.customer_id) : who.where('phone', '=', c.phone)).executeTakeFirst();
+  const to = emailTarget(cu, true);
+  const s = await getSettings();
+  const mail = codeEmail(s, c.source === 'campaign' ? s.templates.campaignCode : s.templates.loyaltyCode, { customerId: cu!.id, name: cu!.name, code: c.code, kind: c.kind, value: c.value, expiresAt: c.expires_at });
+  await sendCustomerEmail(to, mail);
+  await db.updateTable('promo_codes').set({ sent_at: new Date() }).where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'promo_code', id, 'email_sent', undefined, { to });
+  res.json({ to, subject: mail.subject, message: mail.text });
 });
 
 /* --------------------------- loyalty and campaigns ------------------------ */
@@ -409,16 +436,19 @@ loyaltyRouter.post('/rules', async (req, res) => {
   const b = parse(RuleBody, req.body);
   const r = await db.insertInto('loyalty_rules').values(ruleValues(b)).executeTakeFirstOrThrow();
   await logActivity(db, actorFrom(req), 'loyalty_rule', Number(r.insertId), 'create', undefined, b);
-  res.status(201).json(await db.selectFrom('loyalty_rules').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow());
+  const row = await db.selectFrom('loyalty_rules').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow();
+  res.status(201).json({ ...row, is_active: Boolean(row.is_active) });
 });
 
 loyaltyRouter.put('/rules/:id', async (req, res) => {
   const id = parse(Id, req.params.id);
   const b = parse(RuleBody, req.body);
-  const r = await db.updateTable('loyalty_rules').set({ ...ruleValues(b), updated_at: new Date() }).where('id', '=', id).executeTakeFirst();
-  if (!Number(r.numUpdatedRows)) throw notFound('Rule');
-  await logActivity(db, actorFrom(req), 'loyalty_rule', id, 'update', undefined, b);
-  res.json(await db.selectFrom('loyalty_rules').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+  const before = await db.selectFrom('loyalty_rules').selectAll().where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Rule');
+  await db.updateTable('loyalty_rules').set({ ...ruleValues(b), updated_at: new Date() }).where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'loyalty_rule', id, 'update', { ...before, is_active: Boolean(before.is_active) }, b);
+  const row = await db.selectFrom('loyalty_rules').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+  res.json({ ...row, is_active: Boolean(row.is_active) });
 });
 
 /* Campaigns moved to modules/campaigns.ts (they run in the background and send by email). */

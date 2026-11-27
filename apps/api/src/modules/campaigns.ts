@@ -1,15 +1,17 @@
 import { Router } from 'express';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { db, isDuplicateKey } from '../db/index.ts';
 import { actorFrom, logActivity } from '../lib/audit.ts';
 import { conflict, notFound, parse, unprocessable } from '../lib/errors.ts';
 import { canEmailCustomers, emailMode } from '../lib/mailer.ts';
+import { emailTarget, requireEmail, sendCustomerEmail } from '../lib/customer-email.ts';
 import { whatsappLink } from '../lib/notify.ts';
 import { fillTemplate, getSettings } from '../lib/settings.ts';
 import { formatMoney, promoCodeSuffix } from '../lib/util.ts';
 import { requireArea } from '../middleware/core.ts';
 import { startCampaign } from '../jobs/campaigns.ts';
-import { CampaignFilter, refreshCounts, resumeCampaign, segment } from '../services/campaigns.ts';
+import { campaignEmail, CampaignFilter, refreshCounts, resumeCampaign, segment } from '../services/campaigns.ts';
 
 const Id = z.coerce.number().int().positive();
 
@@ -143,15 +145,27 @@ campaignsRouter.get('/:id', async (req, res) => {
     .selectFrom('campaign_recipients as r')
     .innerJoin('customers as cu', 'cu.id', 'r.customer_id')
     .leftJoin('promo_codes as pc', 'pc.id', 'r.code_id')
-    .select(['r.id', 'r.customer_id', 'cu.name', 'cu.phone', 'r.email', 'r.channel', 'r.status', 'r.error', 'r.sent_at', 'pc.code', 'pc.used_count'])
+    .select(['r.id', 'r.customer_id', 'cu.name', 'cu.phone', 'r.email', 'r.channel', 'r.status', 'r.error', 'r.sent_at', 'pc.code', 'pc.used_count', 'cu.email as customer_email', 'cu.email_opt_out_at'])
     .where('r.campaign_id', '=', id);
   if (q.channel) r = r.where('r.channel', '=', q.channel);
   if (q.status) r = r.where('r.status', '=', q.status);
-  const [rows, used] = await Promise.all([
+  const [rows, used, emailable] = await Promise.all([
     r.orderBy('r.channel').orderBy('r.id').offset(q.offset).limit(q.limit + 1).execute(),
     db.selectFrom('code_redemptions as cr').innerJoin('promo_codes as pc', 'pc.id', 'cr.code_id').select((eb) => eb.fn.countAll<number>().as('n')).where('pc.campaign_id', '=', id).where('cr.voided_at', 'is', null).executeTakeFirst(),
+    // on the WhatsApp list, not sent yet, but with an email now: what "Email them" would reach
+    db
+      .selectFrom('campaign_recipients as r')
+      .innerJoin('customers as cu', 'cu.id', 'r.customer_id')
+      .select((eb) => eb.fn.countAll<number>().as('n'))
+      .where('r.campaign_id', '=', id)
+      .where('r.channel', '=', 'whatsapp')
+      .where('r.status', '=', 'pending')
+      .where('cu.email', 'is not', null)
+      .where('cu.email', '<>', '')
+      .where('cu.email_opt_out_at', 'is', null)
+      .executeTakeFirst(),
   ]);
-  res.json({ ...c, used_count: Number(used?.n ?? 0), recipients: rows.slice(0, q.limit), hasMore: rows.length > q.limit });
+  res.json({ ...c, used_count: Number(used?.n ?? 0), whatsapp_emailable: Number(emailable?.n ?? 0), recipients: rows.slice(0, q.limit), hasMore: rows.length > q.limit });
 });
 
 /** Tries failed emails again and carries on a campaign that stopped. */
@@ -187,4 +201,51 @@ campaignsRouter.post('/:id/recipients/:rid/whatsapp', async (req, res) => {
   if (c?.code_mode === 'personal' && r.code_id) await db.updateTable('promo_codes').set({ sent_at: new Date() }).where('id', '=', r.code_id).execute();
   await refreshCounts(id);
   res.json({ url: whatsappLink(r.phone, message), message });
+});
+
+/** Emails the code to one customer from the WhatsApp list (they added an email since, or the campaign ran without email). */
+campaignsRouter.post('/:id/recipients/:rid/email', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const rid = parse(Id, req.params.rid);
+  const r = await db
+    .selectFrom('campaign_recipients as r')
+    .innerJoin('customers as cu', 'cu.id', 'r.customer_id')
+    .leftJoin('promo_codes as pc', 'pc.id', 'r.code_id')
+    .select(['r.id', 'r.code_id', 'r.customer_id', 'cu.name', 'cu.email', 'cu.email_opt_out_at', 'pc.code', 'pc.kind', 'pc.value', 'pc.expires_at'])
+    .where('r.id', '=', rid)
+    .where('r.campaign_id', '=', id)
+    .executeTakeFirst();
+  if (!r || !r.code) throw notFound('Recipient');
+  const to = emailTarget(r, true);
+  const s = await getSettings();
+  const mail = campaignEmail(s, { customerId: r.customer_id, name: r.name, code: r.code, kind: r.kind!, value: r.value!, expiresAt: r.expires_at });
+  await sendCustomerEmail(to, mail);
+  await db.updateTable('campaign_recipients').set({ channel: 'email', email: to, status: 'sent', sent_at: new Date(), error: null }).where('id', '=', rid).execute();
+  const c = await db.selectFrom('campaigns').select('code_mode').where('id', '=', id).executeTakeFirst();
+  if (c?.code_mode === 'personal' && r.code_id) await db.updateTable('promo_codes').set({ sent_at: new Date() }).where('id', '=', r.code_id).execute();
+  await refreshCounts(id);
+  await logActivity(db, actorFrom(req), 'campaign', id, 'email_sent', undefined, { recipientId: rid, to });
+  res.json({ to, subject: mail.subject });
+});
+
+/**
+ * Moves everyone on the WhatsApp list who now has an email (and did not unsubscribe) to email,
+ * and sends to them in the background like a new campaign. Those already sent on WhatsApp stay.
+ */
+campaignsRouter.post('/:id/email-whatsapp-list', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const c = await db.selectFrom('campaigns').select(['id', 'status']).where('id', '=', id).executeTakeFirst();
+  if (!c) throw notFound('Campaign');
+  if (c.status === 'queued' || c.status === 'issuing' || c.status === 'sending') throw conflict('This campaign is still running.', 'campaign_running');
+  await requireEmail();
+  const r = await sql`UPDATE campaign_recipients r JOIN customers cu ON cu.id = r.customer_id
+    SET r.channel = 'email', r.email = cu.email, r.error = NULL
+    WHERE r.campaign_id = ${id} AND r.channel = 'whatsapp' AND r.status = 'pending' AND cu.email IS NOT NULL AND cu.email <> '' AND cu.email_opt_out_at IS NULL`.execute(db);
+  const moved = Number(r.numAffectedRows ?? 0);
+  if (!moved) throw unprocessable('nobody_to_email', 'Nobody on the WhatsApp list has an email address (or they unsubscribed from offers).');
+  await refreshCounts(id);
+  await db.updateTable('campaigns').set({ status: 'sending', send_email: 1, error: null, finished_at: null }).where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'campaign', id, 'email_whatsapp_list', undefined, { moved });
+  startCampaign(id);
+  res.status(202).json({ moved, campaign: await db.selectFrom('campaigns').selectAll().where('id', '=', id).executeTakeFirstOrThrow() });
 });

@@ -13,6 +13,16 @@ test('home: carousel, sale strip and sections @phone @tablet', async ({ page }) 
   }
   await expect(page.getByRole('heading', { name: 'Shop by category' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'New arrivals' })).toBeVisible();
+  // All products loads when scrolled near, and Load more adds the next page
+  const all = page.locator('section', { has: page.getByRole('heading', { name: 'All products' }) });
+  await all.scrollIntoViewIfNeeded();
+  await expect(all.locator('ul.grid > li a').first()).toBeVisible();
+  const more = all.getByRole('button', { name: 'Load more' });
+  if (await more.isVisible()) {
+    const before = await all.locator('ul.grid > li').count();
+    await more.click();
+    await expect.poll(() => all.locator('ul.grid > li').count()).toBeGreaterThan(before);
+  }
   const sale = page.getByRole('link', { name: /Shop the sale/i }).first();
   if (await sale.isVisible()) {
     await sale.click();
@@ -30,7 +40,8 @@ test('list: filters and sort live in the address bar, chips clear them, Back res
   await expect(page).toHaveURL(/sizes=/);
   await aside.getByRole('button', { name: 'Black' }).click();
   await expect(page).toHaveURL(/colours=Black/);
-  await page.getByRole('combobox', { name: 'Sort by' }).selectOption('price_asc');
+  await page.getByRole('combobox', { name: 'Sort by' }).click();
+  await page.getByRole('option', { name: 'Price: low to high' }).click();
   await expect(page).toHaveURL(/sort=price_asc/);
   // prices ascend
   await expect(page.locator('main li h3').first()).toBeVisible();
@@ -83,7 +94,8 @@ test('product → cart → checkout → order page, placed once even on a double
   const phone = `7${String(Date.now()).slice(-7)}`;
   await page.getByLabel('Full name').fill('E2E Shopper');
   await page.getByLabel('Mobile number').fill(phone);
-  await page.getByLabel('Area').selectOption({ index: 1 });
+  await page.getByLabel('Area').click();
+  await page.getByRole('option').first().click();
   await page.getByLabel('Address').fill('Hamra street, building 4, floor 2');
   await expect(page.getByText(/^Delivery$/).locator('..').getByText(/\$|Free/)).toBeVisible();
   await page.waitForTimeout(2100); // humans take more than 2 s to fill a form (bot check)
@@ -105,7 +117,9 @@ test('product → cart → checkout → order page, placed once even on a double
 
 test('search suggestions, search page, info page and not found', async ({ page }) => {
   await page.goto('/');
-  const box = page.getByRole('combobox', { name: 'Search products' }).first();
+  // search sits behind an icon; it opens a full-width bar under the header
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const box = page.getByRole('combobox', { name: 'Search products' });
   await box.fill('jacket');
   await expect(page.getByRole('listbox')).toBeVisible();
   await box.press('Enter');
@@ -115,6 +129,21 @@ test('search suggestions, search page, info page and not found', async ({ page }
   await expect(page.getByRole('heading', { name: 'Delivery', level: 1 })).toBeVisible();
   await page.goto('/this-does-not-exist');
   await expect(page.getByText("This page doesn't exist")).toBeVisible();
+});
+
+test('desktop: Shop menu opens on hover and click, lists categories, Escape closes it', async ({ page }) => {
+  await page.goto('/');
+  const shop = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Shop' });
+  await shop.hover();
+  const menu = page.locator('#shop-menu');
+  await expect(menu).toBeVisible();
+  await expect(shop).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await shop.click();
+  await menu.getByRole('link', { name: 'Jackets', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/c\/jackets/);
+  await expect(menu).toHaveCount(0);
 });
 
 test('phone: menu drawer, filter sheet, sticky add button @phoneonly', async ({ page }) => {

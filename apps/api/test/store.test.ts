@@ -91,6 +91,9 @@ describe('search, home, config, pages', () => {
     await db.updateTable('products').set({ is_featured: 1 }).execute();
     const cfg = await store().get('/api/v1/store/config');
     expect(cfg.body.deliveryAreas).toEqual([expect.objectContaining({ name: 'Downtown', fee_cents: 400 })]);
+    // the header's Shop menu shows category photos (null when a category has none)
+    expect(cfg.body.categories.length).toBeGreaterThan(0);
+    for (const c of cfg.body.categories) expect(c).toHaveProperty('image');
     const home = await store().get('/api/v1/store/home');
     expect(home.body.featured.map((f: { title: string }) => f.title)).toEqual(['Featured One']);
     expect((await store().get('/api/v1/pages/delivery')).body.title).toBe('Delivery');
@@ -104,6 +107,8 @@ describe('price sort and filter while a promotion runs', () => {
     const b = await makeProduct({ title: 'Sort B', priceCents: 5000 }); // 50% off: shown $25
     const c = await makeProduct({ title: 'Sort C', priceCents: 4000 });
     await owner.post('/promotions', { name: 'Half B', kind: 'percent', value: 50, target: 'products', productIds: [b.productId], startsAt: new Date(Date.now() - 1000) }).expect(201);
+    // the header shows Sale while an item promotion runs
+    expect((await store().get('/api/v1/store/config').expect(200)).body.saleOn).toBe(true);
     const shown = async (q: string) => ((await store().get(`/api/v1/products?${q}`).expect(200)).body.items as Array<{ title: string; priceCents: number }>).filter((x) => x.title.startsWith('Sort '));
     expect((await shown('sort=price_asc')).map((x) => x.title)).toEqual(['Sort B', 'Sort A', 'Sort C']);
     expect((await shown('sort=price_desc')).map((x) => x.title)).toEqual(['Sort C', 'Sort A', 'Sort B']);

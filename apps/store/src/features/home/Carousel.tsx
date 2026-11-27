@@ -16,7 +16,7 @@ function Countdown({ to }: { to: string }) {
     return () => clearInterval(t);
   }, []);
   const left = timeLeft(to);
-  return left ? <span suppressHydrationWarning className="inline-block bg-accent px-2.5 py-1 text-[12px] font-semibold tracking-wide text-white uppercase">Ends in {left}</span> : null;
+  return left ? <span suppressHydrationWarning className="inline-block rounded-full bg-ink px-3 py-1 text-[12px] font-medium tracking-wide text-cream uppercase">Ends in {left}</span> : null;
 }
 
 /**
@@ -103,7 +103,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
                 {s.countdown_to && <Countdown to={s.countdown_to} />}
                 <h2 className="font-display text-4xl leading-[1.05] font-medium tracking-tight sm:text-5xl lg:text-6xl">{s.title}</h2>
                 {s.text && <p className="max-w-md text-[15px] text-white/90 sm:text-lg">{s.text}</p>}
-                {s.button_text && <span className="mt-2 inline-flex h-12 items-center bg-white px-7 text-[13px] font-medium tracking-widest text-ink uppercase">{s.button_text}</span>}
+                {s.button_text && <span className="mt-2 inline-flex h-12 items-center bg-cream px-7 text-[13px] font-medium tracking-widest text-ink uppercase">{s.button_text}</span>}
               </div>
             </>
           );

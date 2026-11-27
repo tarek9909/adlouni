@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 /** Keeps the tab title and description right as shoppers move between pages (the server sets them on first load). */
-export function useSeo(title: string | undefined, description?: string | null, store = 'Adlouni') {
+export function useSeo(title: string | undefined, description?: string | null, store = 'Adlouni Stores') {
   useEffect(() => {
     if (!title) return;
     document.title = title === store ? store : `${title} · ${store}`;

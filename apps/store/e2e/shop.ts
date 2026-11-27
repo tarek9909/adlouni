@@ -47,7 +47,8 @@ export async function toCheckout(page: Page, slug?: string) {
 export async function fillDetails(page: Page, phone = `7${String(Date.now()).slice(-7)}`) {
   await page.getByLabel('Full name').fill('E2E Shopper');
   await page.getByLabel('Mobile number').fill(phone);
-  await page.getByLabel('Area').selectOption({ index: 1 });
+  await page.getByLabel('Area').click();
+  await page.getByRole('option').first().click();
   await page.getByLabel('Address').fill('Hamra street, building 4, floor 2');
   await page.waitForTimeout(2100); // humans take more than 2 s to fill a form (bot check)
   return phone;

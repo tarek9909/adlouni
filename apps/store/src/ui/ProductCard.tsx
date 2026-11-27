@@ -31,7 +31,7 @@ export const ProductCard = memo(function ProductCard({ p, priority }: { p: Card;
     <Link ref={ref} to={`/products/${p.slug}`} className="group block" onPointerEnter={() => prefetchProduct(qc, p.slug)} onFocus={() => prefetchProduct(qc, p.slug)}>
       <div className="relative">
         <Photo img={p.image} alt={p.title} sizes={GRID_SIZES} priority={priority} className="transition-transform duration-500 [&_img]:transition-transform [&_img]:duration-700 group-hover:[&_img]:scale-[1.03]" />
-        {p.badge && !p.soldOut && <span className="absolute top-2 left-2 bg-accent px-2 py-1 text-[11px] font-semibold tracking-wide text-white">{p.badge}</span>}
+        {p.badge && !p.soldOut && <span className="absolute top-2 left-2 rounded-full bg-ink px-2.5 py-1 text-[11px] font-medium tracking-wide text-cream">{p.badge}</span>}
         {p.soldOut && <span className="absolute inset-x-0 bottom-0 bg-white/85 py-2 text-center text-[12px] font-medium tracking-widest uppercase">Sold out</span>}
       </div>
       <div className="mt-3 flex flex-col gap-1">

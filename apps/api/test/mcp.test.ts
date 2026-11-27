@@ -379,6 +379,13 @@ describe('every area of the dashboard', () => {
     expect(detail.slip.cashToCollect).toBe('$84.00');
     expect((await call(client, 'get_order', { orderId: x.orderId })).allowedMoves).toEqual(['returned']);
 
+    // email instead of WhatsApp: refused without an email address, sent once there is one
+    expect((await raw(client, 'send_customer_email', { orderId: x.orderId, template: 'shipped' })).data.error.code).toBe('no_email');
+    await db.updateTable('customers').set({ email: 'x@example.com' }).where('id', '=', x.customerId).execute();
+    expect((await call(client, 'send_customer_email', { orderId: x.orderId, template: 'shipped' })).to).toBe('x@example.com');
+    expect((await call(client, 'send_customer_email', { customerId: x.customerId, subject: 'Thank you', text: 'Enjoy your order.' })).subject).toBe('Thank you');
+    expect((await call(client, 'send_code_message', { codeId: delivered.results[0].issuedCodes[0].id, channel: 'email' })).to).toBe('x@example.com');
+
     const ret = await call(client, 'create_return', { orderId: x.orderId, kind: 'return', reason: 'Too small', items: [{ orderItemId: detail.order.items[0].id, qty: 2 }] });
     expect(ret.orderStatus).toBe('returned');
 

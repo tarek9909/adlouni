@@ -115,7 +115,6 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   const errno = mysqlErrno(err);
   if (errno === 1226 || errno === 1040 || (err as { code?: string })?.code === 'ECONNREFUSED' || (err as { code?: string })?.code === 'PROTOCOL_CONNECTION_LOST') {
     // database busy or restarting: tell clients to retry rather than report a crash
-    logger.error({ err, requestId: req.id }, 'database unavailable');
     res.status(503).set('Retry-After', '2').json({ error: { code: 'busy', message: 'We are busy right now. Please try again in a moment.' } });
     return;
   }
@@ -130,7 +129,12 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return;
   }
   if (errno === 1452) {
-    res.status(422).json({ error: { code: 'bad_reference', message: 'Something this refers to no longer exists. Reload and try again.' } });
+    // name the field: "FOREIGN KEY (`category_id`) REFERENCES `categories`" becomes "The category ..."
+    const m = /FOREIGN KEY \(`(\w+)`\) REFERENCES `(\w+)`/.exec(String((err as { message?: string })?.message ?? ''));
+    const what = m ? m[2]!.replace(/_/g, ' ').replace(/ies$/, 'y').replace(/s$/, '') : null;
+    const field = m ? m[1]!.replace(/_(\w)/g, (_s, c: string) => c.toUpperCase()) : undefined;
+    const message = what ? `The ${what} you chose does not exist (${field}). Reload and choose another.` : 'Something this refers to no longer exists. Reload and try again.';
+    res.status(422).json({ error: { code: 'bad_reference', message, ...(field ? { details: [{ path: field, message: `No such ${what}.` }] } : {}) } });
     return;
   }
   if ((err as { name?: string })?.name === 'MulterError') {

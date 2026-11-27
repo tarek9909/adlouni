@@ -134,7 +134,9 @@ describe('scheduled jobs', () => {
 describe('database users enforce their roles (as the API connects)', () => {
   // the same server this run's API uses (TEST_DB_PORT may point it away from 33062)
   const port = Number(new URL(process.env.DATABASE_URL!).port);
-  const connect = (user: string, pw: string) => mysql.createConnection({ host: '127.0.0.1', port, user, password: pw, database: 'adlouni' });
+  // database and user names follow the run's settings (npm run test:ampps uses its own)
+  const prefix = process.env.TEST_DB_USER_PREFIX ?? 'adlouni';
+  const connect = (user: string, pw: string) => mysql.createConnection({ host: '127.0.0.1', port, user: user.replace(/^adlouni_/, `${prefix}_`), password: pw, database: process.env.TEST_DB_NAME ?? 'adlouni' });
   const refused = async (c: mysql.Connection, q: string) => {
     try {
       await c.query(q);

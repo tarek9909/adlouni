@@ -134,12 +134,12 @@ export const marketingTools = [
 
   defineTool({
     name: 'send_code_message',
-    title: 'Get the WhatsApp message for a personal code',
+    title: 'Send a personal code to its customer',
     description:
-      'Builds the WhatsApp link and message that gives a personal promo code to its customer, and marks the code as sent. The store does not send anything itself: give the link to the person to open. Only works for codes that belong to a phone number.',
-    input: { codeId: id },
+      'Gives a personal promo code to its customer and marks the code as sent. channel whatsapp (default) only builds the WhatsApp link and message: nothing is sent, give the link to the person to open. channel email sends the email now from the store Gmail (ask first); it fails with no_email when the customer has no email, email_opted_out when they unsubscribed from offers. Only works for codes that belong to a phone number.',
+    input: { codeId: id, channel: z.enum(['whatsapp', 'email']).optional() },
     destructive: true, // it changes the code: marks it as sent
-    run: (a, { api }) => api.post(`/codes/${a.codeId}/send`),
+    run: (a, { api }) => api.post(a.channel === 'email' ? `/codes/${a.codeId}/email` : `/codes/${a.codeId}/send`),
   }),
 
   defineTool({

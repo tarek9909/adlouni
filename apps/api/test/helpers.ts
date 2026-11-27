@@ -48,7 +48,7 @@ export async function rootQuery(q: string, params: unknown[] = []) {
 /** Empties every table (as root, since the app user may not delete) and seeds the basics. */
 export async function resetDb() {
   const tables = (await rootQuery(
-    "SELECT table_name AS t FROM information_schema.tables WHERE table_schema = 'adlouni' AND table_name <> 'schema_migrations'",
+    "SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name <> 'schema_migrations'",
   )) as Array<{ t: string }>;
   await rootQuery(`SET FOREIGN_KEY_CHECKS = 0; ${tables.map((r) => `TRUNCATE TABLE \`${r.t}\`;`).join(' ')} SET FOREIGN_KEY_CHECKS = 1;`);
   await seed({ ownerEmail: OWNER.email, ownerPassword: OWNER.password, sampleData: false });

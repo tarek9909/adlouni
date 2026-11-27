@@ -145,6 +145,22 @@ export const orderTools = [
   }),
 
   defineTool({
+    name: 'send_customer_email',
+    title: 'Email a customer',
+    description:
+      'Sends an email to a customer now, from the connected store Gmail. Either an order message (orderId + template: confirmOrder or shipped, the same words as the WhatsApp templates, with a link to the order) or your own message (customerId + subject + text). Fails with no_email when the customer has no email address and email_off when the store has no email connected. Say what you will send and to whom, and wait for a yes, before calling it.',
+    input: {
+      orderId: id.optional().describe('Send an order message for this order'),
+      template: z.enum(['confirmOrder', 'shipped']).optional().describe('With orderId; default confirmOrder'),
+      customerId: id.optional().describe('Send your own message to this customer'),
+      subject: z.string().optional().describe('With customerId'),
+      text: z.string().optional().describe('With customerId: the message, plain text'),
+    },
+    run: (a, { api }) =>
+      a.orderId ? api.post(`/orders/${a.orderId}/email`, { template: a.template ?? 'confirmOrder' }) : api.post(`/customers/${a.customerId}/email`, { subject: a.subject ?? '', text: a.text ?? '' }),
+  }),
+
+  defineTool({
     name: 'set_customer_block',
     title: 'Block or unblock a customer',
     description: 'A blocked customer cannot place orders and is left out of campaigns. Blocking needs a reason. Unblocking also resets their refused-order count to 0.',

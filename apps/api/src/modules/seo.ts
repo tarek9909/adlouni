@@ -148,7 +148,7 @@ async function metaFor(req: Request): Promise<Meta> {
     return { title: `${pg.title} · ${store}`, description: pg.body_markdown.replace(/[#*_>`\-\n]+/g, ' ').trim().slice(0, 160), path: `/pages/${pg.slug}` };
   }
   if (path === '/sale') return { title: `Sale · ${store}`, description: `Everything on sale at ${store}.`, path };
-  return { title: store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path: path === '/' ? '/' : path };
+  return { title: path === '/' ? `${store} · Dressing Saida since 1977` : store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path: path === '/' ? '/' : path };
 }
 
 export const seoRouter = Router();

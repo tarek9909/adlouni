@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { sql } from 'kysely';
 import { z } from 'zod';
+import { config } from '../config.ts';
 import { db, withTx } from '../db/index.ts';
 import { actorFrom, logActivity } from '../lib/audit.ts';
 import { setEtag } from '../lib/etag.ts';
 import { notFound, parse, preconditionFailed } from '../lib/errors.ts';
+import { customerEmail, emailTarget, sendCustomerEmail } from '../lib/customer-email.ts';
 import { whatsappLink } from '../lib/notify.ts';
 import { fillTemplate, getSettings } from '../lib/settings.ts';
 import { decodeCursor, encodeCursor, formatMoney } from '../lib/util.ts';
@@ -121,13 +123,26 @@ async function loadOrder(id: number) {
     db.selectFrom('returns').selectAll().where('order_id', '=', id).execute(),
   ]);
   const photoOf = await linePhotos(items);
+  // what each return took back (the list used to show only the reason, not the items)
+  const returnLines = returns.length
+    ? await db.selectFrom('return_items').select(['return_id', 'order_item_id', 'qty', 'restocked']).where('return_id', 'in', returns.map((r) => r.id)).orderBy('id').execute()
+    : [];
+  const lineOf = new Map(items.map((i) => [i.id, i]));
   return {
     ...o,
     items: items.map((i) => ({ ...i, photo: photoOf(i) })),
     history,
     customer: customer ? { ...customer, is_blocked: Boolean(customer.is_blocked) } : null,
     rewardCodes: rewards,
-    returns,
+    returns: returns.map((r) => ({
+      ...r,
+      items: returnLines
+        .filter((l) => l.return_id === r.id)
+        .map((l) => {
+          const line = lineOf.get(l.order_item_id);
+          return { order_item_id: l.order_item_id, title: line?.title_snapshot ?? null, colour: line?.colour_snapshot ?? null, size: line?.size_snapshot ?? null, qty: l.qty, restocked: Boolean(l.restocked) };
+        }),
+    })),
     allowedMoves: TRANSITIONS[o.status as OrderStatus],
   };
 }
@@ -240,6 +255,28 @@ ordersRouter.get('/:id/whatsapp', async (req, res) => {
   res.json({ url: whatsappLink(o.phone, message), message });
 });
 
+const ORDER_SUBJECT = { confirmOrder: (store: string, n: string) => `${store}: please confirm your order ${n}`, shipped: (store: string, n: string) => `${store}: your order ${n} is on its way` };
+
+/** The same message as the WhatsApp button, emailed to the customer by the store (a service message: sent even to customers who stopped offers). */
+ordersRouter.post('/:id/email', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const { template } = parse(z.object({ template: z.enum(['confirmOrder', 'shipped']).default('confirmOrder') }), req.body ?? {});
+  const o = await db
+    .selectFrom('orders as o')
+    .innerJoin('customers as cu', 'cu.id', 'o.customer_id')
+    .select(['o.number', 'o.name', 'o.address', 'o.total_cents', 'o.tracking_token', 'cu.email'])
+    .where('o.id', '=', id)
+    .executeTakeFirst();
+  if (!o) throw notFound('Order');
+  const to = emailTarget(o, false);
+  const s = await getSettings();
+  const message = fillTemplate(s.templates[template], { name: o.name.split(' ')[0] ?? o.name, order: o.number, total: formatMoney(o.total_cents), address: o.address });
+  const mail = customerEmail(s, { subject: ORDER_SUBJECT[template](s.store.name, o.number), body: message, link: { url: `${config.PUBLIC_STORE_URL}/order/${o.tracking_token}`, label: 'See your order' } });
+  await sendCustomerEmail(to, mail);
+  await logActivity(db, actorFrom(req), 'order', id, 'email_sent', undefined, { template, to });
+  res.json({ to, subject: mail.subject, message });
+});
+
 /* ------------------------------- customers ------------------------------- */
 
 export const customersRouter = Router();
@@ -297,6 +334,19 @@ customersRouter.post('/:id/block', async (req, res) => {
     await logActivity(trx, actorFrom(req), 'customer', id, 'block', undefined, { reason });
   });
   res.json({ ok: true });
+});
+
+/** A message staff write themselves, emailed to the customer from the store's address. */
+customersRouter.post('/:id/email', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const b = parse(z.object({ subject: z.string().trim().min(1, 'Write a subject.').max(150), text: z.string().trim().min(1, 'Write the message.').max(5000) }), req.body);
+  const c = await db.selectFrom('customers').select(['email']).where('id', '=', id).executeTakeFirst();
+  if (!c) throw notFound('Customer');
+  const to = emailTarget(c, false);
+  const s = await getSettings();
+  await sendCustomerEmail(to, customerEmail(s, { subject: b.subject, body: b.text }));
+  await logActivity(db, actorFrom(req), 'customer', id, 'email_sent', undefined, { to, subject: b.subject });
+  res.json({ to, subject: b.subject });
 });
 
 customersRouter.post('/:id/unblock', async (req, res) => {

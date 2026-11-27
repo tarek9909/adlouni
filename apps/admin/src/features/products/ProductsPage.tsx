@@ -17,7 +17,7 @@ import { Dialog, Menu } from '../../ui/overlay.tsx';
 import { BulkBar, DataTable, type Column } from '../../ui/table.tsx';
 import { bulkProducts, duplicateProduct, storeProduct, type BulkProductAction } from './actions.ts';
 import { ProductGrid } from './ProductGrid.tsx';
-import { StatusMenu } from './StatusMenu.tsx';
+import { ActiveSwitch, FeaturedSwitch } from './ProductToggles.tsx';
 import { type ProductRow } from './types.ts';
 
 export default function ProductsPage() {
@@ -57,7 +57,6 @@ export default function ProductsPage() {
               },
             }),
         },
-        { label: p.is_featured ? 'Remove from featured' : 'Feature on home page', icon: <Star className="size-4" />, onSelect: () => bulk.run({ ids: [p.id], action: p.is_featured ? 'unfeature' : 'feature' }) },
       ]}
     />
   );
@@ -92,7 +91,8 @@ export default function ProductsPage() {
       align: 'right',
       mobile: 'side',
     },
-    { key: 'status', header: 'Status', cell: (p) => <StatusMenu product={p} canEdit={canEdit} />, mobile: 'extra' },
+    { key: 'active', header: 'Active', cell: (p) => <ActiveSwitch product={p} canEdit={canEdit} />, mobile: 'extra' },
+    { key: 'featured', header: 'Featured', cell: (p) => <FeaturedSwitch product={p} canEdit={canEdit} />, mobile: 'extra' },
     ...(canEdit
       ? [
           {

@@ -7,7 +7,7 @@ import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { checkIfMatch, setEtag } from '../lib/etag.ts';
 import { processPhoto } from '../lib/image-queue.ts';
-import { positions } from '../lib/sort-order.ts';
+import { checkFullList, positions } from '../lib/sort-order.ts';
 import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
 import { imageKeys, imageUrls, processImage } from '../lib/images.ts';
 import { storage } from '../lib/storage.ts';
@@ -91,7 +91,8 @@ categoriesRouter.post('/', async (req, res) => {
       return Number(r.insertId);
     });
     cache.invalidate(TAGS.catalog);
-    res.status(201).json(await db.selectFrom('categories').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+    const row = await db.selectFrom('categories').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+    res.status(201).json({ ...row, is_visible: Boolean(row.is_visible) });
   } catch (e) {
     if (isDuplicateKey(e, 'uq_categories_slug')) throw conflict('Another category already uses this address.', 'slug_taken');
     throw e;
@@ -124,7 +125,7 @@ categoriesRouter.patch('/:id', async (req, res) => {
   cache.invalidate(TAGS.catalog);
   const row = await db.selectFrom('categories').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
   setEtag(res, row.updated_at);
-  res.json(row);
+  res.json({ ...row, is_visible: Boolean(row.is_visible) });
 });
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
@@ -166,6 +167,8 @@ categoriesRouter.delete('/:id/image', async (req, res) => {
 categoriesRouter.put('/order', async (req, res) => {
   const { ids } = parse(IdList, req.body);
   await withTx(async (trx) => {
+    const all = await trx.selectFrom('categories').select('id').forUpdate().execute();
+    checkFullList(all.map((r) => r.id), ids, 'category');
     await trx.updateTable('categories').set({ sort_order: positions(ids) }).where('id', 'in', ids).execute();
     await logActivity(trx, actorFrom(req), 'category', null, 'reorder', undefined, ids);
   });
@@ -259,7 +262,13 @@ sizeSetsRouter.put('/:id/order', async (req, res) => {
   const setId = parse(Id, req.params.id);
   const { ids } = parse(IdList, req.body);
   await withTx(async (trx) => {
+    const set = await trx.selectFrom('size_sets').select('id').where('id', '=', setId).forUpdate().executeTakeFirst();
+    if (!set) throw notFound('Size set');
+    const all = await trx.selectFrom('sizes').select('id').where('size_set_id', '=', setId).execute();
+    checkFullList(all.map((r) => r.id), ids, 'size');
     await trx.updateTable('sizes').set({ sort_order: positions(ids) }).where('id', 'in', ids).where('size_set_id', '=', setId).execute();
+    await trx.updateTable('size_sets').set({ updated_at: new Date() }).where('id', '=', setId).execute();
+    await logActivity(trx, actorFrom(req), 'size_set', setId, 'reorder_sizes', undefined, ids);
   });
   cache.invalidate(TAGS.catalog);
   res.json((await loadSizeSets(setId))[0]);
@@ -287,7 +296,7 @@ sizeChartsRouter.post('/', async (req, res) => {
   const b = parse(ChartBody, req.body);
   try {
     const r = await db.insertInto('size_charts').values({ name: b.name, table_json: JSON.stringify(b.table), notes: b.notes ?? null }).executeTakeFirstOrThrow();
-    await logActivity(db, actorFrom(req), 'size_chart', Number(r.insertId), 'create');
+    await logActivity(db, actorFrom(req), 'size_chart', Number(r.insertId), 'create', undefined, b);
     res.status(201).json(await db.selectFrom('size_charts').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow());
   } catch (e) {
     if (isDuplicateKey(e)) throw conflict('A chart with this name already exists.', 'name_taken');
@@ -302,9 +311,10 @@ sizeChartsRouter.patch('/:id', async (req, res) => {
   if (b.name !== undefined) set.name = b.name;
   if (b.table !== undefined) set.table_json = JSON.stringify(b.table);
   if (b.notes !== undefined) set.notes = b.notes;
-  const r = await db.updateTable('size_charts').set(set).where('id', '=', id).executeTakeFirst();
-  if (!Number(r.numUpdatedRows)) throw notFound('Size chart');
-  await logActivity(db, actorFrom(req), 'size_chart', id, 'update');
+  const before = await db.selectFrom('size_charts').select(['name', 'table_json', 'notes']).where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Size chart');
+  await db.updateTable('size_charts').set(set).where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'size_chart', id, 'update', before, b);
   cache.invalidate(TAGS.catalog);
   res.json(await db.selectFrom('size_charts').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
 });

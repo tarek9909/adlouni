@@ -22,6 +22,8 @@ function makeDb(url: string, connectionLimit: number): { db: Db; pool: Pool } {
     maxIdle: Math.max(2, Math.ceil(connectionLimit / 2)),
     idleTimeout: 60_000,
   });
+  // NOW() and CURRENT_TIMESTAMP must be UTC like the stored values, whatever the server's own time zone
+  pool.on('connection', (conn) => conn.query("SET time_zone = '+00:00'"));
   return { db: new Kysely<DB>({ dialect: new MysqlDialect({ pool: timedPool(pool) }), ...(PERF_ON ? { log: perfQueryLog } : {}) }), pool };
 }
 

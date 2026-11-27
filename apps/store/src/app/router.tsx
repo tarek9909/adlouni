@@ -11,7 +11,7 @@ function RouteError() {
     <Container className="py-24 text-center">
       <p className="font-display text-3xl">{isRouteErrorResponse(e) && e.status === 404 ? 'Page not found' : chunk ? 'The store was just updated' : 'Something went wrong'}</p>
       <p className="mt-3 text-ink-2">{chunk ? 'Reload to continue shopping.' : 'Please reload the page.'}</p>
-      <button type="button" className="mt-8 h-12 bg-ink px-8 text-sm font-medium tracking-wide text-white uppercase" onClick={() => window.location.reload()}>
+      <button type="button" className="mt-8 h-12 bg-ink px-8 text-sm font-medium tracking-wide text-cream uppercase" onClick={() => window.location.reload()}>
         Reload
       </button>
       <div className="mt-4">

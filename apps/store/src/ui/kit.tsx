@@ -5,8 +5,8 @@ import { cx, money } from '../lib/format.ts';
 
 type Variant = 'primary' | 'outline' | 'ghost' | 'light';
 const v: Record<Variant, string> = {
-  primary: 'bg-ink text-white hover:bg-black/85 disabled:bg-ink/40',
-  outline: 'border border-ink bg-paper text-ink hover:bg-ink hover:text-white disabled:opacity-40',
+  primary: 'bg-ink text-cream hover:bg-black/85 disabled:bg-ink/40',
+  outline: 'border border-ink bg-paper text-ink hover:bg-ink hover:text-cream disabled:opacity-40',
   ghost: 'text-ink hover:bg-soft disabled:opacity-40',
   light: 'bg-white text-ink hover:bg-white/90',
 };
@@ -84,7 +84,7 @@ export function Photo({ img, alt, sizes, ratio = 'aspect-[4/5]', priority, class
 export function Price({ cents, was, className }: { cents: number; was?: number | null; className?: string }) {
   return (
     <span className={cx('inline-flex flex-wrap items-baseline gap-x-2 tabular', className)}>
-      <span className={was ? 'text-accent' : ''}>{money(cents)}</span>
+      <span className={was ? 'font-semibold' : ''}>{money(cents)}</span>
       {was ? (
         <s className="text-[0.85em] text-ink-3">
           <span className="sr-only">was </span>

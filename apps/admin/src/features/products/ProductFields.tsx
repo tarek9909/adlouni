@@ -31,7 +31,7 @@ export function validateProduct(v: ProductFormValues): Record<string, string> {
   return e;
 }
 
-export function DetailsCard({ v, set, errors, disabled, showSlug }: { v: ProductFormValues; set: SetFn; errors: Record<string, string>; disabled?: boolean; showSlug?: boolean }) {
+export function DetailsCard({ v, set, errors, disabled }: { v: ProductFormValues; set: SetFn; errors: Record<string, string>; disabled?: boolean }) {
   const cats = useCategories();
   return (
     <Card title="Details">
@@ -55,7 +55,6 @@ export function DetailsCard({ v, set, errors, disabled, showSlug }: { v: Product
               ))}
             </Select>
           </Field>
-          {showSlug && <TextField label="Web address" hint="Changing it breaks links already shared." value={v.slug} maxLength={220} onChange={(e) => set('slug', e.target.value)} error={errors.slug} />}
         </div>
       </fieldset>
     </Card>

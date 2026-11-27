@@ -73,7 +73,7 @@
   // fonts: a normal <link> in the page would block the first paint until Google answers
   var f = d.createElement('link');
   f.rel = 'stylesheet';
-  f.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@400;500;600&display=swap';
+  f.href = 'https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap';
   d.head.appendChild(f);
 
   try {

@@ -125,7 +125,8 @@ export const bulkProducts = defineAction({
   level: 'edit',
   describe: (i: { ids: number[]; action: BulkProductAction }) => `${i.ids.length} products ${BULK_TEXT[i.action]}`,
   run: (i: { ids: number[]; action: BulkProductAction; categoryId?: number }) => api.post<{ updated: number }>('/products/bulk', i),
-  invalidates: () => listKeys,
+  // the switches in the list change status and featured, so an open product page must refetch too
+  invalidates: (i) => [...listKeys, ...i.ids.map((id) => qk.products.detail(id))],
   success: (o, i) => `${o.updated} ${o.updated === 1 ? 'product' : 'products'} ${BULK_TEXT[i.action]}`,
 });
 

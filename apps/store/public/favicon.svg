@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Adlouni monogram: serif A in Souk Cream on Adlouni Black, Shopfront Gold hairline (docs/brand-identity.html) -->
+  <rect width="64" height="64" rx="12" fill="#141414"/>
+  <g fill="#F5EFE3">
+    <path d="M29 8h6l16 41h-9z"/>
+    <path d="M30.6 8.5l1.6 3.6L18.4 49h-2.6z"/>
+    <path d="M22 34.6h17v2.6H22z"/>
+    <path d="M10.5 48.6h12v2.4h-12zM37.5 48.6h17v2.4h-17z"/>
+  </g>
+  <path d="M17 56h30v1.4H17z" fill="#B38B4D"/>
+</svg>

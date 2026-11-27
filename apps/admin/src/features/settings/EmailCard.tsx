@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, ExternalLink, Mail, Unplug } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { meKey } from '../../auth/session.ts';
 import { defineAction, useAction } from '../../data/actions.ts';
 import { api } from '../../data/api.ts';
 import { Button } from '../../ui/button.tsx';
@@ -23,7 +24,7 @@ const saveEmail = defineAction({
   level: 'edit',
   describe: (i: { gmailAddress: string }) => `Send email from ${i.gmailAddress}`,
   run: (i: { gmailAddress: string; fromName: string; senderAddress: string; appPassword?: string }) => api.put<EmailView>('/settings/email', i),
-  invalidates: () => [key, ['loyalty']],
+  invalidates: () => [key, ['loyalty'], meKey],
   success: () => 'Gmail connected',
 });
 const disconnectEmail = defineAction({
@@ -32,7 +33,7 @@ const disconnectEmail = defineAction({
   level: 'edit',
   describe: () => 'Disconnect Gmail',
   run: () => api.del<EmailView>('/settings/email'),
-  invalidates: () => [key, ['loyalty']],
+  invalidates: () => [key, ['loyalty'], meKey],
   success: () => 'Gmail disconnected',
 });
 const testEmail = defineAction({

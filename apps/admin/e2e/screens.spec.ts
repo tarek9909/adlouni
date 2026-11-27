@@ -66,7 +66,7 @@ test('sizes: add a size, rename it, create a size chart', async ({ page }) => {
 
 test('products: filters, bulk feature and unfeature, edit price with conflict protection', async ({ page }) => {
   await page.goto('/products?status=published');
-  await expect(page.getByRole('combobox', { name: 'Visibility' })).toHaveValue('published');
+  await expect(page.getByRole('combobox', { name: 'Visibility' })).toHaveText('Published');
   const first = page.locator('tbody tr').first();
   await first.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Feature', exact: true }).click();

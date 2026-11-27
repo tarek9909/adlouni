@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../src/db/index.ts';
-import { checkUnsubscribeToken, decryptSecret, sentMail, unsubscribeToken } from '../src/lib/mailer.ts';
+import { checkUnsubscribeToken, decryptSecret, gmailFrom, sentMail, unsubscribeToken } from '../src/lib/mailer.ts';
 import { runCampaign } from '../src/services/campaigns.ts';
 import { login, makeArea, makeProduct, newPhone, order, pngBuffer, resetDb, rootQuery, store, type Admin } from './helpers.ts';
 
@@ -252,11 +252,11 @@ describe('unsubscribe', () => {
 
 describe('email settings', () => {
   it('stores the Gmail app password encrypted, never returns it, and can be disconnected', async () => {
-    expect((await owner.get('/settings/email')).body).toEqual({ gmailAddress: '', fromName: '', hasPassword: false, mode: 'test' });
+    expect((await owner.get('/settings/email')).body).toEqual({ gmailAddress: '', fromName: '', senderAddress: '', hasPassword: false, mode: 'test' });
     expect((await owner.put('/settings/email', { gmailAddress: 'shop@gmail.com', appPassword: 'short' })).status).toBe(400);
     expect((await owner.put('/settings/email', { gmailAddress: 'shop@gmail.com' })).body.error.code).toBe('app_password_required');
     const r = await owner.put('/settings/email', { gmailAddress: 'Shop@Gmail.com', fromName: 'Adlouni', appPassword: 'abcd efgh ijkl mnop' });
-    expect(r.body).toEqual({ gmailAddress: 'shop@gmail.com', fromName: 'Adlouni', hasPassword: true, mode: 'gmail' });
+    expect(r.body).toEqual({ gmailAddress: 'shop@gmail.com', fromName: 'Adlouni', senderAddress: '', hasPassword: true, mode: 'gmail' });
     const row = await db.selectFrom('settings').select('value_json').where('key', '=', 'email_smtp').executeTakeFirstOrThrow();
     const saved = row.value_json as { appPasswordEnc: string };
     expect(JSON.stringify(saved)).not.toContain('abcdefghijklmnop');
@@ -266,6 +266,21 @@ describe('email settings', () => {
     // same address, no new password: keeps the saved one
     expect((await owner.put('/settings/email', { gmailAddress: 'shop@gmail.com', fromName: 'Shop' })).body.hasPassword).toBe(true);
     expect((await owner.del('/settings/email')).body.mode).toBe('test');
+  });
+
+  it('keeps an optional sender address that customers see in From', async () => {
+    const base = { gmailAddress: 'shop@gmail.com', fromName: 'Adlouni', appPassword: 'abcd efgh ijkl mnop' };
+    expect((await owner.put('/settings/email', { ...base, senderAddress: 'not an email' })).status).toBe(400);
+    const r = await owner.put('/settings/email', { ...base, senderAddress: ' Orders@Adlouni.com ' });
+    expect(r.body.senderAddress).toBe('orders@adlouni.com');
+    expect((await owner.get('/settings/email')).body.senderAddress).toBe('orders@adlouni.com');
+    // the same address as the Gmail account, or empty, means "use the Gmail address"
+    expect((await owner.put('/settings/email', { ...base, senderAddress: 'shop@gmail.com' })).body.senderAddress).toBe('');
+    expect((await owner.put('/settings/email', { ...base, senderAddress: '  ' })).body.senderAddress).toBe('');
+    expect(gmailFrom({ fromName: 'Adlouni', gmailAddress: 'shop@gmail.com', senderAddress: 'orders@adlouni.com' })).toBe('"Adlouni" <orders@adlouni.com>');
+    expect(gmailFrom({ fromName: 'Adlouni', gmailAddress: 'shop@gmail.com', senderAddress: '' })).toBe('"Adlouni" <shop@gmail.com>');
+    expect(gmailFrom({ fromName: 'Adlouni', gmailAddress: 'shop@gmail.com' })).toBe('"Adlouni" <shop@gmail.com>');
+    await owner.del('/settings/email');
   });
 
   it('sends a test email (kept in memory in tests); staff without owner rights cannot see it', async () => {

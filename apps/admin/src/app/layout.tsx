@@ -62,7 +62,7 @@ function useNewOrders(enabled: boolean) {
     prev.current = count;
   }, [data, count, navigate]);
   useEffect(() => {
-    document.title = count > 0 ? `(${count}) Adlouni Admin` : 'Adlouni Admin';
+    document.title = count > 0 ? `(${count}) Adlouni Stores · Dashboard` : 'Adlouni Stores · Dashboard';
   }, [count]);
   return count;
 }

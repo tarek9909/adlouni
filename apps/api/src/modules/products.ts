@@ -14,7 +14,7 @@ import { requireArea } from '../middleware/core.ts';
 import { can } from '../types.ts';
 import { getSettings } from '../lib/settings.ts';
 import { processPhoto } from '../lib/image-queue.ts';
-import { positions } from '../lib/sort-order.ts';
+import { checkFullList, positions } from '../lib/sort-order.ts';
 
 const Id = z.coerce.number().int().positive();
 const Hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a colour like #D8C9B0');
@@ -305,14 +305,16 @@ productsRouter.patch('/:id', async (req, res) => {
         await trx.deleteFrom('product_sizes').where('product_id', '=', id).execute();
       }
       const set = productSet(b, before);
+      // the web address follows the name (spaces become "-"); an explicit slug still wins
       if (b.slug !== undefined) set.slug = await uniqueSlug(trx, b.slug, id);
+      else if (b.title !== undefined && b.title !== before.title) set.slug = await uniqueSlug(trx, b.title, id);
       set.updated_at = new Date();
       await trx.updateTable('products').set(set).where('id', '=', id).execute();
       if (b.categoryId !== undefined) await refreshSearchText(trx, id);
       await logActivity(trx, actorFrom(req), 'product', id, 'update', { price_cents: before.price_cents, status: before.status, title: before.title }, b);
     });
   } catch (e) {
-    if (mysqlErrno(e) === 1452) throw unprocessable('bad_reference', 'The category, size set or chart does not exist.');
+    // a missing category, size set or chart: the error handler names which one (errno 1452)
     throw e;
   }
   cache.invalidate(TAGS.catalog);
@@ -384,10 +386,12 @@ productsRouter.patch('/:id/colours/:colourId', async (req, res) => {
   try {
     await withTx(async (trx) => {
       await lockProduct(trx, id);
-      const r = await trx.updateTable('colours').set(set).where('id', '=', colourId).where('product_id', '=', id).executeTakeFirst();
-      if (!Number(r.numUpdatedRows)) throw notFound('Colour');
+      const before = await trx.selectFrom('colours').select(['name', 'hex', 'sort_order']).where('id', '=', colourId).where('product_id', '=', id).forUpdate().executeTakeFirst();
+      if (!before) throw notFound('Colour');
+      await trx.updateTable('colours').set(set).where('id', '=', colourId).where('product_id', '=', id).execute();
       await refreshSearchText(trx, id);
       await trx.updateTable('products').set({ updated_at: new Date() }).where('id', '=', id).execute();
+      await logActivity(trx, actorFrom(req), 'product', id, 'update_colour', { colourId, ...before }, { colourId, ...b });
     });
   } catch (e) {
     if (isDuplicateKey(e, 'uq_colours_product_name')) throw conflict('This product already has that colour.', 'duplicate_colour');
@@ -440,6 +444,7 @@ productsRouter.put('/:id/stock', async (req, res) => {
         const row = byKey.get(`${it.colourId ?? 'none'}:${it.sizeId}`);
         if (!row) throw unprocessable('bad_variant', 'That colour and size is not offered for this product.');
         const next = it.set !== undefined ? it.set : row.on_hand + (it.add ?? 0);
+        if (next < 0) throw unprocessable('below_zero', `Only ${row.on_hand} on hand; stock cannot go below 0.`, { colourId: it.colourId, sizeId: it.sizeId, onHand: row.on_hand });
         if (next < row.reserved) throw conflict(`Open orders hold ${row.reserved} of this size; stock cannot go below that.`, 'below_reserved', { colourId: it.colourId, sizeId: it.sizeId, reserved: row.reserved });
         if (next !== row.on_hand) {
           await trx.updateTable('stock').set({ on_hand: next }).where('id', '=', row.id).execute();
@@ -515,8 +520,10 @@ productsRouter.post('/bulk', async (req, res) => {
         for (const pid of ids) await refreshSearchText(trx, pid);
         break;
     }
-    await logActivity(trx, actorFrom(req), 'product', null, `bulk_${b.action}`, undefined, b);
-    return Number(r?.numUpdatedRows ?? 0);
+    const n = Number(r?.numUpdatedRows ?? 0);
+    // nothing matched (for example only unknown ids): nothing changed, so nothing to log
+    if (n) await logActivity(trx, actorFrom(req), 'product', null, `bulk_${b.action}`, undefined, b);
+    return n;
   });
   cache.invalidate(TAGS.catalog);
   res.json({ updated });
@@ -572,7 +579,11 @@ productsRouter.put('/:id/photos/order', async (req, res) => {
   const id = parse(Id, req.params.id);
   const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(100) }), req.body);
   await withTx(async (trx) => {
+    if (!(await trx.selectFrom('products').select('id').where('id', '=', id).forUpdate().executeTakeFirst())) throw notFound('Product');
+    const all = await trx.selectFrom('photos').select('id').where('product_id', '=', id).execute();
+    checkFullList(all.map((r) => r.id), ids, 'photo');
     await trx.updateTable('photos').set({ sort_order: positions(ids) }).where('id', 'in', ids).where('product_id', '=', id).execute();
+    await logActivity(trx, actorFrom(req), 'product', id, 'reorder_photos', undefined, ids);
   });
   cache.invalidate(TAGS.catalog);
   res.json(await loadProduct(id));
@@ -583,7 +594,7 @@ productsRouter.patch('/:id/photos/:photoId', async (req, res) => {
   const photoId = parse(Id, req.params.photoId);
   const b = parse(z.object({ isCover: z.literal(true).optional(), colourId: z.number().int().positive().nullable().optional() }), req.body);
   await withTx(async (trx) => {
-    const ph = await trx.selectFrom('photos').select('id').where('id', '=', photoId).where('product_id', '=', id).forUpdate().executeTakeFirst();
+    const ph = await trx.selectFrom('photos').select(['id', 'colour_id', 'is_cover']).where('id', '=', photoId).where('product_id', '=', id).forUpdate().executeTakeFirst();
     if (!ph) throw notFound('Photo');
     if (b.isCover) {
       await trx.updateTable('photos').set({ is_cover: 0 }).where('product_id', '=', id).execute();
@@ -593,6 +604,7 @@ productsRouter.patch('/:id/photos/:photoId', async (req, res) => {
       if (b.colourId && !(await trx.selectFrom('colours').select('id').where('id', '=', b.colourId).where('product_id', '=', id).executeTakeFirst())) throw notFound('Colour');
       await trx.updateTable('photos').set({ colour_id: b.colourId }).where('id', '=', photoId).execute();
     }
+    if (b.isCover || b.colourId !== undefined) await logActivity(trx, actorFrom(req), 'product', id, 'update_photo', { photoId, colourId: ph.colour_id, isCover: Boolean(ph.is_cover) }, { photoId, ...b });
   });
   cache.invalidate(TAGS.catalog);
   res.json(await loadProduct(id));

@@ -18,7 +18,7 @@ const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '
 const MAX_LOCAL_FILES = 40;
 
 /** The product as the dashboard sees it, without internal fields. */
-function tidy(product: any) {
+export function tidy(product: any) {
   if (!product || typeof product !== 'object') return product;
   const { search_text: _s, photos, ...rest } = product;
   return {

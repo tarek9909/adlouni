@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adlouni Stores — Brand Identity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5EFE3;--card:#FFFFFF;--ink:#141414;--mute:#5b564c;--line:#E1D2B8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141414;--card:#1e1e1e;--ink:#F5EFE3;--mute:#b9b0a0;--line:#3a352c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141414;--card:#1e1e1e;--ink:#F5EFE3;--mute:#b9b0a0;--line:#3a352c;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Jost,system-ui,sans-serif;font-size:16px;line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:24px 18px 56px}
+h1,h2{font-family:'Playfair Display',Georgia,serif;font-weight:700;line-height:1.15;margin:0}
+h1{font-size:34px}
+h2{font-size:24px;margin:40px 0 12px}
+p{margin:0 0 12px}
+.eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--mute);margin-bottom:10px}
+.lead{font-size:18px;color:var(--mute);margin-top:12px}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chip{height:96px;border-bottom:1px solid var(--line)}
+.card div.t{padding:10px 12px}
+.card b{display:block;font-size:15px}
+.card span{display:block;font-size:13px;color:var(--mute)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair div{border-radius:10px;border:1px solid var(--line);padding:18px 14px;font-family:'Playfair Display',Georgia,serif;font-size:19px}
+.pair small{display:block;font-family:Jost,sans-serif;font-size:12px;opacity:.8;margin-top:4px}
+ul{padding-left:20px;margin:0 0 12px}
+li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute)}
+.btn{display:inline-block;padding:11px 20px;border-radius:2px;font-size:14px;letter-spacing:.06em;margin:4px 8px 4px 0}
+.note{border-left:3px solid #B38B4D;padding:4px 0 4px 12px;color:var(--mute)}
+@media(min-width:620px){.sw{grid-template-columns:repeat(5,1fr)}.pair{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">Brand identity · Saida · since 1977</div>
+<h1>Adlouni Stores</h1>
+<p class="lead">A family menswear house, dressing every generation. Idea: <b>Dressed by family.</b> The palette is black, white, cream and light beige, with no red.</p>
+
+<h2>Colors</h2>
+<div class="sw">
+<div class="card"><div class="chip" style="background:#141414"></div><div class="t"><b>Adlouni Black</b><span>#141414</span><span>RGB 20, 20, 20</span><span>Logo, text, buttons</span></div></div>
+<div class="card"><div class="chip" style="background:#FFFFFF"></div><div class="t"><b>Pure White</b><span>#FFFFFF</span><span>RGB 255, 255, 255</span><span>Space, products</span></div></div>
+<div class="card"><div class="chip" style="background:#F5EFE3"></div><div class="t"><b>Souk Cream</b><span>#F5EFE3</span><span>RGB 245, 239, 227</span><span>Main background</span></div></div>
+<div class="card"><div class="chip" style="background:#E1D2B8"></div><div class="t"><b>Saida Sand</b><span>#E1D2B8</span><span>RGB 225, 210, 184</span><span>Panels, tags, dividers</span></div></div>
+<div class="card"><div class="chip" style="background:#B38B4D"></div><div class="t"><b>Shopfront Gold</b><span>#B38B4D</span><span>RGB 179, 139, 77</span><span>Accent, hairlines only</span></div></div>
+</div>
+<p style="margin-top:14px">Usage: cream and white 65%, black 25%, sand 8%, gold 2%. Gold is never used for text.</p>
+
+<h2>Approved pairings</h2>
+<div class="pair">
+<div style="background:#F5EFE3;color:#141414">Black on Cream<small>Signature look</small></div>
+<div style="background:#FFFFFF;color:#141414">Black on White<small>Product-first</small></div>
+<div style="background:#141414;color:#FFFFFF">White on Black<small>Bold moments</small></div>
+<div style="background:#141414;color:#F5EFE3">Cream on Black<small>Premium, packaging</small></div>
+<div style="background:#E1D2B8;color:#141414">Black on Sand<small>Soft panels</small></div>
+<div style="background:#F5EFE3;color:#141414;border-color:#B38B4D">Cream with Gold line<small>Detail only</small></div>
+</div>
+<p style="margin-top:14px">Buttons and sale tags:</p>
+<span class="btn" style="background:#141414;color:#F5EFE3">Shop All</span><span class="btn" style="border:1px solid #141414;color:#141414;background:#F5EFE3">Our Story</span><span class="btn" style="background:#141414;color:#F5EFE3;font-size:12px;padding:6px 12px;border-radius:20px">Sale</span>
+
+<h2>Brand strategy</h2>
+<p><b>Positioning:</b> the Saida menswear house that has dressed every generation of the family since 1977, pairing traditional tailoring with modern fashion.</p>
+<p><b>Tagline:</b> Dressing Saida’s families since 1977.<br><b>Arabizi:</b> Men 1977, bnlebbes el 3ayle.</p>
+<ul><li><b>Heritage:</b> nearly five decades of trust.</li><li><b>Craft:</b> every piece given its due.</li><li><b>Family:</b> from the eldest to the youngest.</li><li><b>Modern:</b> traditional values, current style.</li></ul>
+
+<h2>Logo and type</h2>
+<ul><li>Keep the bold serif ADLOUNI wordmark, exported with a transparent background (no box).</li><li>Lockup: ADLOUNI, a thin line, then SAIDA · 1977. Monogram: serif A.</li><li>Headlines: Playfair Display. Body: Jost. Arabic: Cairo or IBM Plex Sans Arabic.</li></ul>
+
+<h2>Photo and video direction</h2>
+<ul><li>People first: family portraits in white knitwear in the shop.</li><li>Craft close-ups: tape measure, stitching, folded fabric.</li><li>Warm light; grade away the teal cast in the video.</li><li>Products on cream or sand flat lays, not hangers against cluttered shelves.</li><li>Reel subtitles: Arabic in white, English in cream or gold.</li></ul>
+
+<h2>Voice</h2>
+<div class="scroll"><table>
+<tr><th>Moment</th><th>English</th><th>Lebanese (Arabizi)</th></tr>
+<tr><td>Heritage</td><td>Dressing Saida since 1977.</td><td>Men 1977, bnlebbes Saida.</td></tr>
+<tr><td>Family</td><td>From the eldest to the youngest.</td><td>Men el kbir la el zghir.</td></tr>
+<tr><td>New in</td><td>New in store. Come try it on.</td><td>Jdeed bel mahal. Ta3a jarreb.</td></tr>
+<tr><td>Offer</td><td>Selected pieces, special price this week.</td><td>Qita3 mkhtara, se3er khass hal esbou3.</td></tr>
+</table></div>
+<p style="margin-top:12px">Use: family, tailored, crafted, welcome. Avoid: cheap, crazy deal, insane, hurry.</p>
+
+<h2>Website changes</h2>
+<div class="scroll"><table>
+<tr><th>Where</th><th>Change</th></tr>
+<tr><td>Theme colors</td><td>White background, cream secondary, black text and buttons, sand accent. Remove the burgundy.</td></tr>
+<tr><td>Hero and newsletter</td><td>Cream hero instead of grey. Black newsletter band with cream text.</td></tr>
+<tr><td>Sale badges</td><td>Black with cream text; discounts on selected items only.</td></tr>
+<tr><td>Logo, name, bar</td><td>Transparent logo. Replace “My Store” with Adlouni Stores. Announcement: “Lebanese menswear since 1977”.</td></tr>
+<tr><td>Branches</td><td>Add a street or landmark to Branch 1 and Branch 2.</td></tr>
+</table></div>
+<p class="note" style="margin-top:16px">If it feels loud, take something away.</p>
+</main>
+</body>
+</html>

@@ -63,7 +63,7 @@ export function Filters({ state, isSale, onChange }: { state: FilterState; isSal
                   type="button"
                   aria-pressed={on}
                   onClick={() => onChange({ sizes: on ? state.sizes.filter((x) => !ids.includes(x)).join(',') : [...state.sizes, ...ids].join(',') })}
-                  className={cx('h-11 rounded-[2px] border text-sm transition-colors', on ? 'border-ink bg-ink text-white' : 'border-line hover:border-ink')}
+                  className={cx('h-11 rounded-[2px] border text-sm transition-colors', on ? 'border-ink bg-ink text-cream' : 'border-line hover:border-ink')}
                 >
                   {s.label}
                 </button>

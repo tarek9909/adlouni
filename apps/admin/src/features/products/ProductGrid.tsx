@@ -5,7 +5,7 @@ import { cx, money } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
 import { Checkbox } from '../../ui/fields.tsx';
 import { ErrorState, Skeleton } from '../../ui/layout.tsx';
-import { StatusMenu } from './StatusMenu.tsx';
+import { ActiveSwitch, FeaturedSwitch } from './ProductToggles.tsx';
 import type { ProductRow } from './types.ts';
 
 /** Products as photo cards: the same list, filters, selection and status menu as the table. */
@@ -90,8 +90,15 @@ export function ProductGrid({
                   <span className="text-sm font-semibold tabular">{money(p.price_cents)}</span>
                   <span className={cx('text-[12px] tabular', p.stock_available <= 0 ? 'text-danger' : 'text-ink-2')}>{p.stock_available <= 0 ? '0 left' : `${p.stock_available} in stock`}</span>
                 </div>
-                <div>
-                  <StatusMenu product={p} canEdit={canEdit} />
+                <div className="flex flex-col gap-1.5 border-t border-line pt-2 text-[12px] text-ink-2">
+                  <span className="flex items-center justify-between gap-2">
+                    Active
+                    <ActiveSwitch product={p} canEdit={canEdit} />
+                  </span>
+                  <span className="flex items-center justify-between gap-2">
+                    Featured
+                    <FeaturedSwitch product={p} canEdit={canEdit} />
+                  </span>
                 </div>
               </div>
             </li>

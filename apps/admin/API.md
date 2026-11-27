@@ -156,7 +156,7 @@ No session needed except `/me`. CSRF header still required on POSTs.
   email: string;
   role: 'owner' | 'staff';
   permissions: Partial<Record<Area, 'view' | 'edit'>>; // only areas the staff member has; {} for most owners
-  flags: { assistant: false };                          // always false for now; hide assistant UI
+  flags: { assistant: false; email: boolean };         // assistant: always false for now; email: the store can email customers now (Gmail or server mail)
 }
 ```
 
@@ -682,6 +682,13 @@ Unknown ids are silently skipped; slip order is not guaranteed to match `ids` (s
 { "url": "https://wa.me/96170123456?text=Hello%20Lea%2C%20thank%20you...", "message": "Hello Lea, thank you for your order ADL-1042 ($44.00). Please reply YES to confirm delivery to: Hamra, Bliss St, bldg 4." }
 ```
 
+### POST /orders/:id/email
+- Permission: orders edit.
+- Body: `template` `'confirmOrder'|'shipped'`, default `confirmOrder`. Same words as `/orders/:id/whatsapp`, emailed to the customer's email with a "See your order" button (`PUBLIC_STORE_URL/order/<tracking token>`). A service message: also sent to customers who stopped offers by email.
+- **Sends at once** from the connected Gmail. Logged in the activity log (`order`, `email_sent`).
+- 200 `{ to, subject, message }`.
+- Errors: 404; 422 `no_email` (customer has no email), `email_off` (no Gmail connected), `email_failed` (the mail server refused; message says why).
+
 ---
 
 ## 6. Customers — `/api/v1/admin/customers` (`modules/orders-admin.ts`)
@@ -716,6 +723,11 @@ Permission: `requireArea('customers')`.
 ### POST /customers/:id/unblock
 - No body. Clears block and **resets `refused_count` to 0**.
 - 200 `{ "ok": true }`. 404.
+
+### POST /customers/:id/email
+- Permission: customers edit.
+- Body: `subject` 1–150, `text` 1–5000 (plain text; blank lines make paragraphs). Emailed at once in the store layout; replies go to the store Gmail.
+- 200 `{ to, subject }`. Errors: 404; 422 `no_email`, `email_off`, `email_failed`.
 
 ---
 
@@ -833,6 +845,12 @@ Full code row (POST/PATCH responses):
 - 200 `{ url, message }` (wa.me link as in orders).
 - Errors: 404; 422 `not_personal`.
 
+#### POST /codes/:id/email
+- No body. The same message as `/codes/:id/send`, emailed at once to the code's customer (by `customer_id`, or the customer with the code's phone) with the code large, a Shop now button and an unsubscribe link. Marks the code as sent.
+- 200 `{ to, subject, message }`.
+- Errors: 404; 422 `not_personal`, `code_inactive`, `no_email`, `email_opted_out` (customer stopped offers by email), `email_off`, `email_failed`.
+- The codes list (`GET /codes`) rows also carry `customer_email` and `email_opt_out_at` (null when the code has no customer).
+
 ### 7.3 Loyalty rules and campaigns — `/api/v1/admin/loyalty`
 
 Permission: `requireArea('codes_loyalty')`.
@@ -879,6 +897,12 @@ No DELETE (deactivate instead).
 ```json
 { "id": 3, "name": "Win-back November", "filter_json": { "minDeliveredOrders": 1, "minSpentCents": 0, "inactiveDays": 60 }, "reward_kind": "percent", "reward_value": 15, "min_order_cents": null, "valid_days": 30, "issued_count": 41, "created_by_staff_id": 1, "created_at": "2026-11-26T09:00:00.000Z", "updated_at": "2026-11-26T09:00:00.000Z" }
 ```
+
+#### Campaign customers on the WhatsApp list, by email
+Customers land on a campaign's WhatsApp list when they had no email, had stopped offers by email, or the campaign ran without email (Gmail not connected, or email switched off). `GET /loyalty/campaigns/:id` recipients also carry `customer_email` and `email_opt_out_at` (the customer as they are now), and the campaign carries `whatsapp_emailable`: WhatsApp-list customers not sent yet who have an email now.
+
+- `POST /loyalty/campaigns/:id/recipients/:rid/email` — emails that customer's code at once (the campaign email, with unsubscribe link); the recipient moves to the email list as sent. 200 `{ to, subject }`. Errors: 404; 422 `no_email`, `email_opted_out`, `email_off`, `email_failed`.
+- `POST /loyalty/campaigns/:id/email-whatsapp-list` — moves every WhatsApp-list customer not sent yet who has an email (and did not stop offers) to the email list and sends to them in the background, like a new campaign. 202 `{ moved, campaign }`. Errors: 404; 409 `campaign_running`; 422 `email_off`, `nobody_to_email`.
 
 ---
 
@@ -1201,6 +1225,11 @@ Notes: `gross_cents` = goods before item promotions; `promo_savings_cents` = ite
 | 87 | GET | /activity | owner | | |
 | 88 | GET | /reports/overview | reports view | | |
 | 89 | GET | /reports/:name (9 reports) | reports view | | |
+| 90 | POST | /orders/:id/email | orders edit | | |
+| 91 | POST | /customers/:id/email | customers edit | | |
+| 92 | POST | /codes/:id/email | codes_loyalty edit | | |
+| 93 | POST | /loyalty/campaigns/:id/recipients/:rid/email | codes_loyalty edit | | |
+| 94 | POST | /loyalty/campaigns/:id/email-whatsapp-list | codes_loyalty edit | | 409 |
 
 Note: "preview" endpoints (`/promotions/preview`, `/loyalty/campaigns/preview`) are POST and therefore need **edit** permission under `requireArea`.
 

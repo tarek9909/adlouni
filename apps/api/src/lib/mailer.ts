@@ -82,6 +82,11 @@ export async function canEmailCustomers(): Promise<boolean> {
   return (await emailMode()) !== 'off';
 }
 
+/** The From line for Gmail sending: the sender name, and the sender address when one is set. */
+export function gmailFrom(s: Pick<EmailSettings, 'fromName' | 'gmailAddress' | 'senderAddress'>): string {
+  return `"${(s.fromName || 'Store').replace(/"/g, '')}" <${s.senderAddress || s.gmailAddress}>`;
+}
+
 let transport: { stamp: string; t: Transporter; from: string } | null = null;
 
 async function getTransport(): Promise<{ t: Transporter; from: string }> {
@@ -93,7 +98,7 @@ async function getTransport(): Promise<{ t: Transporter; from: string }> {
   if (s?.appPasswordEnc) {
     // pooled: a campaign reuses a few connections instead of opening one per email
     t = nodemailer.createTransport({ service: 'gmail', pool: true, maxConnections: 2, auth: { user: s.gmailAddress, pass: decryptSecret(s.appPasswordEnc) } });
-    from = `"${(s.fromName || 'Store').replace(/"/g, '')}" <${s.senderAddress || s.gmailAddress}>`;
+    from = gmailFrom(s);
   } else {
     t = config.SMTP_URL === 'json' ? nodemailer.createTransport({ jsonTransport: true }) : nodemailer.createTransport(config.SMTP_URL);
   }

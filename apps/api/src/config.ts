@@ -56,6 +56,12 @@ const EnvSchema = z.object({
    */
   MCP_DEV_TOKEN: z.string().min(32).optional(),
   MCP_DEV_STAFF_EMAIL: z.string().trim().toLowerCase().max(190).optional(),
+  /**
+   * Opt-in for a hosted test server: keeps /mcp on in production with the bearer token above
+   * (HTTPS only, never for the client's live store). Reading photos from the server's disk
+   * stays off in production either way.
+   */
+  MCP_ALLOW_IN_PRODUCTION: bool.default(false),
 
   JOBS_ENABLED: bool.default(true),
   /** public cart-quote and order requests per IP per minute */
@@ -78,8 +84,8 @@ function load(): Config {
   if (c.MEDIA_DRIVER === 's3' && (!c.S3_BUCKET || !c.S3_ACCESS_KEY_ID || !c.S3_SECRET_ACCESS_KEY)) {
     throw new Error('MEDIA_DRIVER=s3 needs S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY');
   }
-  if (c.NODE_ENV === 'production' && c.MCP_DEV_TOKEN) {
-    throw new Error('MCP_DEV_TOKEN is for local testing only; remove it from the production environment');
+  if (c.NODE_ENV === 'production' && c.MCP_DEV_TOKEN && !c.MCP_ALLOW_IN_PRODUCTION) {
+    throw new Error('MCP_DEV_TOKEN is for local testing only; remove it from the production environment (or set MCP_ALLOW_IN_PRODUCTION=true on a test server)');
   }
   return c;
 }

@@ -6,13 +6,22 @@ import { defineConfig } from 'vitest/config';
 // so two runs at once never drop each other's database
 const PORT = process.env.TEST_DB_PORT ?? '33062';
 const ROOT_PW = PORT === '33062' ? 'testroot' : 'e2eroot';
-const TEST_DB = `mysql://%USER%@127.0.0.1:${PORT}/adlouni`;
+// A shared server (npm run test:ampps) gives its own database and user/role names, so the dev
+// database and the dev users on that server are never touched. The defaults are the Docker setup.
+const HOST = process.env.TEST_DB_HOST ?? `127.0.0.1:${PORT}`;
+const ADMIN = process.env.TEST_DB_ADMIN ?? `root:${ROOT_PW}`;
+const DB_NAME = process.env.TEST_DB_NAME ?? 'adlouni';
+const USER_PREFIX = process.env.TEST_DB_USER_PREFIX ?? 'adlouni';
+const TEST_DB = `mysql://%USER%@${HOST}/${DB_NAME}`;
 
 const testEnv: Record<string, string> = {
   NODE_ENV: 'test',
-  DATABASE_URL: TEST_DB.replace('%USER%', 'adlouni_api:test_api_pw'),
-  DATABASE_RO_URL: TEST_DB.replace('%USER%', 'adlouni_ai_ro:test_ro_pw'),
-  DATABASE_ADMIN_URL: TEST_DB.replace('%USER%', `root:${ROOT_PW}`),
+  TEST_DB_NAME: DB_NAME,
+  TEST_DB_USER_PREFIX: USER_PREFIX,
+  TEST_DB_ROLE_PREFIX: process.env.TEST_DB_ROLE_PREFIX ?? '',
+  DATABASE_URL: TEST_DB.replace('%USER%', `${USER_PREFIX}_api:test_api_pw`),
+  DATABASE_RO_URL: TEST_DB.replace('%USER%', `${USER_PREFIX}_ai_ro:test_ro_pw`),
+  DATABASE_ADMIN_URL: TEST_DB.replace('%USER%', ADMIN),
   DB_API_PASSWORD: 'test_api_pw',
   DB_RO_PASSWORD: 'test_ro_pw',
   DB_MIGRATOR_PASSWORD: 'test_migrator_pw',

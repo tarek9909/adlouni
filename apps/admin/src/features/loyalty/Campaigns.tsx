@@ -11,8 +11,9 @@ import { cx, dateTime, money, num, relative } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
 import { Field, MoneyInput, NumberInput, Segmented, Select, Switch, TextField } from '../../ui/fields.tsx';
 import { Badge, Card, EmptyState, ErrorState, InlineAlert, Skeleton, TabBar } from '../../ui/layout.tsx';
-import { Dialog } from '../../ui/overlay.tsx';
+import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
 import { rewardText } from '../orders/types.ts';
+import { emailCampaignRecipient, emailWhatsappList, useEmailOn } from '../messages/email.tsx';
 
 export type RewardKind = 'percent' | 'fixed' | 'free_delivery';
 export interface Filter {
@@ -55,6 +56,9 @@ interface Recipient {
   sent_at: string | null;
   code: string | null;
   used_count: number | null;
+  /** the customer's email now (r.email is the one the campaign used) */
+  customer_email?: string | null;
+  email_opt_out_at?: string | null;
 }
 interface Preview {
   customers: number;
@@ -521,10 +525,14 @@ function CampaignDetail({ id, canEdit, onClose }: { id: number; canEdit: boolean
   const [onlyPending, setOnlyPending] = useState(false);
   const [limit, setLimit] = useState(50);
   const retry = useAction(retryCampaign);
+  const mailOne = useAction(emailCampaignRecipient);
+  const mailList = useAction(emailWhatsappList);
+  const [confirmList, setConfirmList] = useState(false);
+  const emailOn = useEmailOn();
   const q = useQuery({
     queryKey: [...campaignKey(id), tab, onlyPending, limit],
     queryFn: ({ signal }) =>
-      api.get<Campaign & { used_count: number; recipients: Recipient[]; hasMore: boolean }>(`/loyalty/campaigns/${id}`, { query: { channel: tab, status: onlyPending ? 'pending' : undefined, limit }, signal }),
+      api.get<Campaign & { used_count: number; whatsapp_emailable?: number; recipients: Recipient[]; hasMore: boolean }>(`/loyalty/campaigns/${id}`, { query: { channel: tab, status: onlyPending ? 'pending' : undefined, limit }, signal }),
     refetchInterval: (s) => (s.state.data && RUNNING.includes(s.state.data.status) ? 2000 : false),
     placeholderData: (prev) => prev,
   });
@@ -618,6 +626,27 @@ function CampaignDetail({ id, canEdit, onClose }: { id: number; canEdit: boolean
             </p>
           )}
 
+          {canEdit && emailOn && !RUNNING.includes(c.status) && (c.whatsapp_emailable ?? 0) > 0 && (
+            <InlineAlert
+              tone="info"
+              action={
+                <Button size="sm" variant="outline" icon={<Mail className="size-4" />} onClick={() => setConfirmList(true)}>
+                  Email them
+                </Button>
+              }
+            >
+              {num(c.whatsapp_emailable!)} {c.whatsapp_emailable === 1 ? 'customer' : 'customers'} on the WhatsApp list {c.whatsapp_emailable === 1 ? 'has' : 'have'} an email now. Send their codes by email instead.
+            </InlineAlert>
+          )}
+          <ConfirmDialog
+            open={confirmList}
+            onOpenChange={setConfirmList}
+            title={`Email ${num(c.whatsapp_emailable ?? 0)} customers?`}
+            description="Their codes go out by email in the background, from the store Gmail. Customers you already sent on WhatsApp are left out."
+            confirmLabel="Send emails"
+            onConfirm={() => mailList.run({ campaignId: id, count: c.whatsapp_emailable ?? 0 }).then((r) => !!r)}
+          />
+
           <div>
             <TabBar
               tabs={[
@@ -655,6 +684,11 @@ function CampaignDetail({ id, canEdit, onClose }: { id: number; canEdit: boolean
                     {r.channel === 'whatsapp' && canEdit && (
                       <Button size="sm" variant="outline" icon={<MessageCircle className="size-4" />} onClick={() => whatsapp(r)}>
                         {r.status === 'sent' ? 'Again' : 'Send'}
+                      </Button>
+                    )}
+                    {r.channel === 'whatsapp' && canEdit && emailOn && r.customer_email && !r.email_opt_out_at && (
+                      <Button size="sm" variant="outline" icon={<Mail className="size-4" />} onClick={() => mailOne.run({ campaignId: id, recipientId: r.id, name: r.name })} title={`Email ${r.customer_email}`}>
+                        Email
                       </Button>
                     )}
                   </li>

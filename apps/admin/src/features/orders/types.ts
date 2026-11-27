@@ -72,7 +72,7 @@ export interface OrderDetail {
   updated_at: string;
   items: OrderItem[];
   history: { from_status: Status | null; to_status: Status; reason: string | null; actor_type: string; actor_name: string | null; created_at: string }[];
-  customer: { id: number; name: string; phone: string; email: string | null; order_count: number; delivered_count: number; refused_count: number; is_blocked: boolean } | null;
+  customer: { id: number; name: string; phone: string; email: string | null; email_opt_out_at?: string | null; order_count: number; delivered_count: number; refused_count: number; is_blocked: boolean } | null;
   rewardCodes: { id: number; code: string; kind: 'percent' | 'fixed' | 'free_delivery'; value: number; expires_at: string | null; sent_at: string | null; used_count: number; status: string }[];
   returns: { id: number; kind: 'return' | 'exchange'; reason: string | null; replacement_order_id: number | null; created_at: string }[];
   allowedMoves: Status[];

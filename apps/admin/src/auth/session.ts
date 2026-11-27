@@ -12,7 +12,8 @@ export interface Me {
   email: string;
   role: 'owner' | 'staff';
   permissions: Partial<Record<Area, Level>>;
-  flags: { assistant: boolean };
+  /** email: the store can email customers now (Gmail connected) */
+  flags: { assistant: boolean; email?: boolean };
   store: { name: string; timeZone: string; lowStockThreshold: number; defaultCountryCode: string };
 }
 

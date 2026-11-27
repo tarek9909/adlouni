@@ -26,6 +26,8 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
+      /** set by attachRequestId; also sent back as X-Request-Id */
+      id: string;
       staff?: StaffContext;
       /** true when the request was made by the MCP bridge on behalf of `staff` */
       viaAssistant?: boolean;

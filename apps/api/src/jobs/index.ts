@@ -77,14 +77,27 @@ export const jobs = {
   },
 };
 
+/**
+ * Runs a scheduled job without letting a failure escape: an unhandled rejection here (for example
+ * the database being down) would otherwise stop the whole API. Failures print one short line.
+ */
+function scheduled(name: string, run: () => Promise<unknown>): () => void {
+  return () => {
+    run().catch((e: { code?: string; message?: string }) => {
+      process.stderr.write(`job ${name} failed: ${e?.code ?? e?.message ?? String(e)}
+`);
+    });
+  };
+}
+
 export function startJobs(): void {
   const tz = 'UTC';
-  cron.schedule('5 * * * *', () => void runLocked('expire_codes', 10, jobs.expireCodes), { timezone: tz });
-  cron.schedule('20 3 * * *', () => void runLocked('cleanup', 30, jobs.cleanup), { timezone: tz });
-  cron.schedule('0 6 * * *', () => void runLocked('low_stock_summary', 10, jobs.lowStockSummary), { timezone: tz });
-  cron.schedule('30 0 * * *', () => void runLocked('report_rollup', 60, jobs.rollupReports), { timezone: tz });
-  cron.schedule('0 4 * * 0', () => void runLocked('analyze_tables', 30, jobs.analyzeTables), { timezone: tz });
+  cron.schedule('5 * * * *', scheduled('expire_codes', () => runLocked('expire_codes', 10, jobs.expireCodes)), { timezone: tz });
+  cron.schedule('20 3 * * *', scheduled('cleanup', () => runLocked('cleanup', 30, jobs.cleanup)), { timezone: tz });
+  cron.schedule('0 6 * * *', scheduled('low_stock_summary', () => runLocked('low_stock_summary', 10, jobs.lowStockSummary)), { timezone: tz });
+  cron.schedule('30 0 * * *', scheduled('report_rollup', () => runLocked('report_rollup', 60, jobs.rollupReports)), { timezone: tz });
+  cron.schedule('0 4 * * 0', scheduled('analyze_tables', () => runLocked('analyze_tables', 30, jobs.analyzeTables)), { timezone: tz });
   // campaigns run in the background; this picks up any a restart interrupted
-  cron.schedule('* * * * *', () => void import('./campaigns.ts').then((m) => m.resumeUnfinishedCampaigns()), { timezone: tz });
+  cron.schedule('* * * * *', scheduled('resume_campaigns', () => import('./campaigns.ts').then((m) => m.resumeUnfinishedCampaigns())), { timezone: tz });
   logger.info({ worker: WORKER }, 'scheduled jobs started');
 }

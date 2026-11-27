@@ -25,7 +25,7 @@ storeRouter.get('/store/config', async (_req, res) => {
   const data = await cache.wrap('store:config', 60_000, [TAGS.settings, TAGS.catalog, TAGS.delivery], async () => {
     const s = await getSettings();
     const [categories, areas, sizes, colours] = await Promise.all([
-      db.selectFrom('categories').select(['id', 'parent_id', 'name', 'slug']).where('is_visible', '=', 1).orderBy('sort_order').execute(),
+      db.selectFrom('categories').select(['id', 'parent_id', 'name', 'slug', 'image_key']).where('is_visible', '=', 1).orderBy('sort_order').execute(),
       db.selectFrom('delivery_areas').select(['id', 'name', 'fee_cents']).where('is_active', '=', 1).orderBy('sort_order').orderBy('name').execute(),
       // filter facets: sizes and colours that published products actually offer
       db
@@ -49,13 +49,18 @@ storeRouter.get('/store/config', async (_req, res) => {
       store: { name: s.store.name, whatsappNumber: s.store.whatsappNumber, currency: s.store.currency, contactEmail: s.store.contactEmail },
       topBarText: s.topBarText,
       freeDeliveryThresholdCents: s.freeDeliveryThresholdCents,
-      categories,
+      categories: categories.map(({ image_key, ...c }) => ({ ...c, image: image_key ? imageUrls(image_key) : null })),
       deliveryAreas: areas,
       sizes,
       colours: colours.map((c) => ({ name: c.name, hex: c.hex })),
     };
   });
-  res.set('Cache-Control', 'public, max-age=30').json(data);
+  // whether the header shows Sale: worked out per request from the cached promotions, so it
+  // flips when a promotion starts or ends instead of waiting for the config cache to expire
+  const { promotions } = await loadPromotions();
+  const now = new Date();
+  const saleOn = promotions.some((p) => p.kind !== 'order_amount' && isPromotionRunning(p, now) && (p.target === 'store' || p.productIds.length > 0 || p.categoryIds.length > 0));
+  res.set('Cache-Control', 'public, max-age=30').json({ ...data, saleOn });
 });
 
 storeRouter.get('/store/home', async (_req, res) => {

@@ -13,6 +13,9 @@ export default function MenuDrawer({ open, onClose }: { open: boolean; onClose: 
   return (
     <Drawer open={open} onClose={onClose} side="left" title="Menu" width="w-[min(360px,88vw)]">
       <nav aria-label="Menu" className="flex flex-col py-2">
+        <Link to="/" onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide hover:bg-soft">
+          Home <Icon name="chevron-right" className="size-4 text-ink-3" />
+        </Link>
         <Link to="/shop" onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide hover:bg-soft">
           New in <Icon name="chevron-right" className="size-4 text-ink-3" />
         </Link>
@@ -30,9 +33,11 @@ export default function MenuDrawer({ open, onClose }: { open: boolean; onClose: 
               ))}
           </div>
         ))}
-        <Link to="/sale" onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide text-accent hover:bg-soft">
-          Sale <Icon name="chevron-right" className="size-4" />
-        </Link>
+        {cfg.data?.saleOn !== false && (
+          <Link to="/sale" onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide text-accent hover:bg-soft">
+            Sale <Icon name="chevron-right" className="size-4" />
+          </Link>
+        )}
         <div className="mx-5 my-3 border-t border-line" />
         {[
           ['delivery', 'Delivery'],

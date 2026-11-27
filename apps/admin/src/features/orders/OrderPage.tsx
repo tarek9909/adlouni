@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, ImageOff, MessageCircle, Pencil, Phone, Printer, RotateCcw, Send, ShieldAlert, X } from 'lucide-react';
+import { Check, ImageOff, Mail, MessageCircle, Pencil, Phone, Printer, RotateCcw, Send, ShieldAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -16,6 +16,7 @@ import { MOVE_LABEL, MoveDialog, type MoveResult } from './MoveDialog.tsx';
 import { EditOrderDialog } from './EditOrderDialog.tsx';
 import { ReturnDialog } from './ReturnDialog.tsx';
 import { rewardText, type OrderDetail, type Status } from './types.ts';
+import { codeEmailable, emailCode, EmailDialog, OrderEmailDialog } from '../messages/email.tsx';
 
 const NEXT_HINT: Partial<Record<Status, string>> = {
   confirmed: 'Call or message the customer to check the order and address.',
@@ -38,6 +39,9 @@ export default function OrderPage() {
   const status = useAction(changeOrderStatus);
   const block = useAction(blockCustomer);
   const send = useAction(markCodeSent);
+  const mailCode = useAction(emailCode);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailingCode, setEmailingCode] = useState<{ id: number; code: string; kind: string; value: number } | null>(null);
   const navigate = useNavigate();
   const [move, setMove] = useState<Status | null>(null);
   const [editing, setEditing] = useState(false);
@@ -182,13 +186,18 @@ export default function OrderPage() {
                 {o.customer.refused_count > 0 && <span className="text-danger"> · {o.customer.refused_count} refused</span>}
               </p>
             )}
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className={cx('mt-3 grid gap-2', o.customer?.email && canEdit ? 'grid-cols-3' : 'grid-cols-2')}>
               <a href={`tel:${o.phone}`} className="inline-flex h-9 items-center justify-center gap-2 rounded-sm border border-line-strong text-[13px] font-medium hover:bg-muted">
                 <Phone className="size-4" /> Call
               </a>
               <Button size="sm" variant="outline" icon={<MessageCircle className="size-4" />} onClick={() => openWhatsApp(o.status === 'shipped' ? 'shipped' : 'confirmOrder')}>
                 WhatsApp
               </Button>
+              {o.customer?.email && canEdit && (
+                <Button size="sm" variant="outline" icon={<Mail className="size-4" />} onClick={() => setEmailOpen(true)}>
+                  Email
+                </Button>
+              )}
             </div>
           </Card>
           <Card title="Delivery">
@@ -287,6 +296,11 @@ export default function OrderPage() {
                           {c.sent_at ? 'Send again' : 'Send on WhatsApp'}
                         </Button>
                       )}
+                      {can(me, 'codes_loyalty', 'edit') && c.used_count === 0 && codeEmailable({ phone: o.phone, status: c.status, email: o.customer?.email, optedOut: o.customer?.email_opt_out_at }) && (
+                        <Button size="sm" variant="outline" icon={<Mail className="size-4" />} onClick={() => setEmailingCode(c)}>
+                          Email
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -323,6 +337,21 @@ export default function OrderPage() {
         </div>
       )}
 
+      {o.customer?.email && <OrderEmailDialog order={o} open={emailOpen} onOpenChange={setEmailOpen} />}
+      <EmailDialog
+        open={!!emailingCode}
+        onOpenChange={(v) => !v && setEmailingCode(null)}
+        title={`Email code ${emailingCode?.code ?? ''}`}
+        to={o.customer?.email ?? ''}
+        note="The email has the code, what it gives and when it expires, and a link to stop offers by email."
+        onSend={() => mailCode.run({ id: emailingCode!.id, code: emailingCode!.code })}
+      >
+        {emailingCode && (
+          <p className="text-[13px]">
+            <code className="rounded-xs bg-muted px-2 py-1 font-semibold">{emailingCode.code}</code> <span className="text-ink-2">{rewardText(emailingCode.kind, emailingCode.value)}</span>
+          </p>
+        )}
+      </EmailDialog>
       <MoveDialog order={o} to={move} etag={etag} onClose={() => setMove(null)} onDone={afterMove} />
 
       <Dialog open={!!issued && issued.length > 0 && !editing} onOpenChange={(v) => !v && setIssued(null)} title="Loyalty codes issued" size="sm" footer={<Button onClick={() => setIssued(null)}>Done</Button>}>
@@ -335,6 +364,11 @@ export default function OrderPage() {
               {can(me, 'codes_loyalty', 'edit') && (
                 <Button size="sm" variant="outline" className="ml-auto" icon={<Send className="size-4" />} onClick={() => sendCode(c)}>
                   WhatsApp
+                </Button>
+              )}
+              {can(me, 'codes_loyalty', 'edit') && codeEmailable({ phone: o.phone, status: 'active', email: o.customer?.email, optedOut: o.customer?.email_opt_out_at }) && (
+                <Button size="sm" variant="outline" icon={<Mail className="size-4" />} onClick={() => setEmailingCode(c)}>
+                  Email
                 </Button>
               )}
             </li>

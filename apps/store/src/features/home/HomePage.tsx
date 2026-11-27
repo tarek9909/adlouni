@@ -1,9 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useConfig, useHome, useProductList } from '../../data/queries.ts';
 import type { Home } from '../../data/types.ts';
 import { money, timeLeft } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
-import { ButtonLink, Container, ErrorBox, Photo, Skeleton } from '../../ui/kit.tsx';
+import { Button, ButtonLink, Container, ErrorBox, Photo, Skeleton } from '../../ui/kit.tsx';
 import { ProductGrid } from '../../ui/ProductCard.tsx';
 import { Carousel } from './Carousel.tsx';
 import { errorText } from '../../data/api.ts';
@@ -14,7 +15,7 @@ function SaleStrip({ promos }: { promos: Home['promotions'] }) {
   if (!item && !offer) return null;
   const ends = item ? timeLeft(item.endsAt) : null;
   return (
-    <Link to="/sale" className="block bg-accent text-white transition-colors hover:bg-[#b02a14]">
+    <Link to="/sale" className="block bg-ink text-cream transition-colors hover:bg-black">
       <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 py-3.5 text-center text-[13px] font-medium tracking-wide uppercase sm:text-sm">
         {item && <span>Sale · {item.kind === 'percent' ? `up to ${item.value}% off` : `${money(item.value)} off selected pieces`}</span>}
         {offer && <span>{money(offer.value)} off orders over {money(offer.minOrderCents)}</span>}
@@ -43,11 +44,46 @@ function Section({ title, link, children }: { title: string; link?: { to: string
   );
 }
 
+/**
+ * Every published product, newest first, 24 at a time with Load more. It asks for the same list as
+ * /shop (so opening Shop all afterwards is instant) and only starts loading when the shopper scrolls
+ * near it, so the first screen of the home page is not slowed down.
+ */
+function AllProducts() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setNear(true), { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  const list = useProductList({ sort: 'newest' }, near);
+  if (list.items?.length === 0) return null;
+  return (
+    <Section title="All products" link={{ to: '/shop', label: 'Shop all' }}>
+      <div ref={ref}>
+        <ProductGrid items={list.items} loading={!list.items} count={8} />
+        {list.hasNextPage && (
+          <div className="mt-12 flex justify-center">
+            <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+              Load more
+            </Button>
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 export default function HomePage() {
   const home = useHome();
   const cfg = useConfig();
   const fresh = useProductList({ sort: 'newest', limit: 10 });
-  useSeo(cfg.data?.store.name ?? 'Adlouni', 'Clothing with cash on delivery. No account needed.');
+  // home tab reads as the brand line: name first, then the heritage line (docs/brand-identity.html)
+  const homeTitle = `${cfg.data?.store.name ?? 'Adlouni Stores'} · Dressing Saida since 1977`;
+  useSeo(homeTitle, 'Lebanese menswear since 1977. Cash on delivery, no account needed.', homeTitle);
   const h = home.data;
 
   if (home.error && !h) return <ErrorBox message={errorText(home.error)} onRetry={() => home.refetch()} />;
@@ -60,8 +96,8 @@ export default function HomePage() {
         ) : (
           <section className="bg-soft">
             <Container className="flex flex-col items-start gap-5 py-20 sm:py-28">
-              <h1 className="font-display text-4xl font-medium tracking-tight sm:text-6xl">New season, delivered to your door</h1>
-              <p className="max-w-lg text-ink-2 sm:text-lg">Pay cash when it arrives. No account needed.</p>
+              <h1 className="font-display text-4xl font-medium tracking-tight sm:text-6xl">Dressed by family.</h1>
+              <p className="max-w-lg text-ink-2 sm:text-lg">Dressing Saida’s families since 1977, from the eldest to the youngest. Pay cash when it arrives.</p>
               <ButtonLink to="/shop">Shop new in</ButtonLink>
             </Container>
           </section>
@@ -73,9 +109,10 @@ export default function HomePage() {
 
       {h && h.categories.length > 0 && (
         <Section title="Shop by category">
-          <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+          {/* scroll-px-4 keeps snapped cards inside the page margin; without it snap-start pins them to the screen edge */}
+          <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
             {h.categories.map((c) => (
-              <li key={c.id} className="w-[42vw] shrink-0 snap-start sm:w-auto">
+              <li key={c.id} className="w-[40vw] max-w-[220px] shrink-0 snap-start sm:w-auto sm:max-w-none">
                 <Link to={`/c/${c.slug}`} className="group block">
                   <div className="relative overflow-hidden">
                     {c.image ? (
@@ -87,8 +124,8 @@ export default function HomePage() {
                     )}
                   </div>
                   <p className="mt-3 flex items-baseline justify-between gap-2">
-                    <span className="font-display text-lg font-medium">{c.name}</span>
-                    <span className="text-[13px] text-ink-3">{c.product_count}</span>
+                    <span className="min-w-0 truncate font-display text-base font-medium sm:text-lg">{c.name}</span>
+                    <span className="shrink-0 text-[13px] text-ink-3">{c.product_count}</span>
                   </p>
                 </Link>
               </li>
@@ -106,6 +143,8 @@ export default function HomePage() {
       <Section title="New arrivals" link={{ to: '/shop', label: 'See all' }}>
         <ProductGrid items={fresh.items} loading={fresh.isLoading} count={10} />
       </Section>
+
+      <AllProducts />
 
       <section className="mt-20">
         <Container className="grid gap-8 border-y border-line py-12 text-center sm:grid-cols-3">

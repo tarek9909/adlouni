@@ -56,7 +56,7 @@ export default function OrderPage() {
       <p className="mt-2 text-ink-2">Placed {dateTime(o.placed_at)}</p>
 
       {CLOSED[o.status] ? (
-        <p className="mt-8 border-l-2 border-accent bg-accent-soft px-4 py-3">{CLOSED[o.status]}</p>
+        <p className="mt-8 border-l-2 border-gold bg-cream px-4 py-3">{CLOSED[o.status]}</p>
       ) : (
         <ol className="mt-10 grid grid-cols-4 gap-2" aria-label="Order progress">
           {STEPS.map((st, i) => {

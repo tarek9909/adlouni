@@ -4,7 +4,8 @@ import { config } from '../config.ts';
 import { db, withTx } from '../db/index.ts';
 import type { DB } from '../db/schema.ts';
 import { logger } from '../lib/logger.ts';
-import { canEmailCustomers, mailErrorText, sendMailOrThrow, unsubscribeToken } from '../lib/mailer.ts';
+import { customerEmail, discountText, offerSubject } from '../lib/customer-email.ts';
+import { canEmailCustomers, mailErrorText, sendMailOrThrow } from '../lib/mailer.ts';
 import { fillTemplate, getSettings } from '../lib/settings.ts';
 import { formatMoney } from '../lib/util.ts';
 import { insertPersonalCodes } from './loyalty.ts';
@@ -175,34 +176,24 @@ export async function runCampaign(id: number): Promise<void> {
   }
 }
 
-const KIND_TEXT = (kind: string, value: number) => (kind === 'percent' ? `${value}%` : kind === 'fixed' ? formatMoney(value) : 'free delivery');
-
 /** The campaign email: the campaign WhatsApp template's words, the code large, and an unsubscribe link. */
 export function campaignEmail(
   s: Awaited<ReturnType<typeof getSettings>>,
   v: { customerId: number; name: string; code: string; kind: string; value: number; expiresAt: Date | null },
 ) {
-  const first = v.name.split(' ')[0] ?? v.name;
-  const discount = KIND_TEXT(v.kind, v.value);
+  return codeEmail(s, s.templates.campaignCode, v);
+}
+
+/** A personal or campaign code by email, from one of the code templates (loyaltyCode or campaignCode). */
+export function codeEmail(
+  s: Awaited<ReturnType<typeof getSettings>>,
+  template: string,
+  v: { customerId: number; name: string; code: string; kind: string; value: number; expiresAt: Date | null },
+) {
+  const discount = discountText(v.kind, v.value, formatMoney);
   const expiry = v.expiresAt ? v.expiresAt.toISOString().slice(0, 10) : 'no expiry';
-  const body = fillTemplate(s.templates.campaignCode, { name: first, code: v.code, discount, expiry });
-  const shop = config.PUBLIC_STORE_URL;
-  const unsubscribe = `${shop}/api/v1/unsubscribe?c=${v.customerId}&t=${unsubscribeToken(v.customerId)}`;
-  const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-  const subject = `${s.store.name}: ${discount === 'free delivery' ? 'free delivery' : `${discount} off`} for you`;
-  const text = `${body}\n\nCode: ${v.code}\nShop: ${shop}\n\nTo stop receiving offers by email: ${unsubscribe}`;
-  const html = `<!doctype html><html><body style="margin:0;background:#f6f5f2;font-family:Arial,Helvetica,sans-serif;color:#111">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:8px">
-<tr><td style="padding:28px 28px 8px;font-family:Georgia,serif;font-size:22px;font-weight:bold">${esc(s.store.name)}</td></tr>
-<tr><td style="padding:8px 28px 0;font-size:15px;line-height:1.5">${esc(body)}</td></tr>
-<tr><td align="center" style="padding:24px 28px"><div style="display:inline-block;border:2px dashed #111;border-radius:6px;padding:14px 22px;font-size:24px;font-weight:bold;letter-spacing:2px">${esc(v.code)}</div>
-<div style="margin-top:8px;font-size:12px;color:#666">Type it at checkout · valid until ${esc(expiry)}</div></td></tr>
-<tr><td align="center" style="padding:0 28px 28px"><a href="${esc(shop)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;border-radius:6px;padding:12px 24px;font-size:14px">Shop now</a></td></tr>
-</table>
-<p style="font-size:11px;color:#888;margin-top:16px">You get this because you ordered from ${esc(s.store.name)}. <a href="${esc(unsubscribe)}" style="color:#888">Stop offers by email</a></p>
-</td></tr></table></body></html>`;
-  return { subject, text, html, headers: { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
+  const body = fillTemplate(template, { name: v.name.split(' ')[0] ?? v.name, code: v.code, discount, expiry });
+  return customerEmail(s, { subject: offerSubject(s.store.name, discount), body, code: { code: v.code, expiry }, link: { url: config.PUBLIC_STORE_URL, label: 'Shop now' }, unsubscribe: v.customerId });
 }
 
 /** Campaigns left unfinished (server restart, or a run that stopped). The scheduled job resumes them. */

@@ -169,7 +169,7 @@ const items = [
   { side: S, n: N, make: (i) => ({ path: `/api/v1/search?q=${encodeURIComponent(pick(['hoodie', 'black', 'linen shirt', 'jacket', 'dress', 'wool', 'jeans', 'knit'], i))}${i % 2 ? '&limit=6' : ''}`, screen: i % 2 ? 'store/home' : 'store/search' }) },
   { side: S, n: N, make: (i) => ({ path: `/api/v1/pages/${pick(pages, i)}`, screen: 'store/pages/:slug' }) },
   { side: S, n: N, make: (i) => ({ method: 'POST', path: '/api/v1/cart/quote', body: { items: [pick(lines, i), pick(lines, i + 3)], areaId: pick(areas, i), ...(i % 4 === 0 ? { code: 'WELCOME10', phone: phone() } : {}) }, screen: 'store/checkout' }) },
-  { side: S, n: N * 3, make: (i) => order(i), done: (r) => r.json?.trackingToken && put('track', r.json.trackingToken) },
+  { side: S, n: Math.ceil(N * 3.6), make: (i) => order(i), done: (r) => r.json?.trackingToken && put('track', r.json.trackingToken) },
   { side: S, n: N, make: (i) => ({ path: `/api/v1/orders/track/${peek('track', i) ?? pick(trackTokens, i)}`, screen: 'store/order/:token' }) },
   { side: S, n: N, make: (i) => ({ path: pick(['/', `/products/${pick(slugs, i)}`, `/c/${pick(catSlugs, i)}`, '/sale', `/pages/${pick(pages, i)}`], i), screen: 'store/html' }) },
   { side: S, n: N, make: () => ({ path: '/robots.txt', screen: 'seo' }) },
@@ -464,11 +464,23 @@ const items = [
 ];
 
 // new orders placed by the bench's shoppers, for the staff to work on
-let newOrdersSeen = 0;
+// (a set of ids already handed out, not "id > last seen": orders placed at the same moment commit
+// out of id order, and a lower id that committed late was never picked up: 293 skipped requests)
+const newOrdersSeen = new Set();
+let refilling = false;
 async function refillNewOrders() {
-  const rows = await q("SELECT id FROM orders WHERE status = 'new' AND name = 'Bench Shopper' AND id > ? ORDER BY id LIMIT 500", [newOrdersSeen]);
-  for (const r of rows) put('new', r.id);
-  if (rows.length) newOrdersSeen = rows.at(-1).id;
+  if (refilling) return;
+  refilling = true;
+  try {
+    const rows = await q("SELECT id FROM orders WHERE status = 'new' AND name = 'Bench Shopper' ORDER BY id LIMIT 5000");
+    for (const r of rows) {
+      if (newOrdersSeen.has(r.id)) continue;
+      newOrdersSeen.add(r.id);
+      put('new', r.id);
+    }
+  } finally {
+    refilling = false;
+  }
 }
 function takeNewOrder() {
   return take('new');

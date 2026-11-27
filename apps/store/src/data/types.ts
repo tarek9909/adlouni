@@ -21,7 +21,9 @@ export interface StoreConfig {
   store: { name: string; whatsappNumber: string; currency: string; contactEmail: string };
   topBarText: string;
   freeDeliveryThresholdCents: number | null;
-  categories: { id: number; parent_id: number | null; name: string; slug: string }[];
+  categories: { id: number; parent_id: number | null; name: string; slug: string; image: Images | null }[];
+  /** an item promotion is running, so the header shows Sale */
+  saleOn: boolean;
   deliveryAreas: { id: number; name: string; fee_cents: number }[];
   sizes: { id: number; label: string; size_set_id: number }[];
   colours: { name: string; hex: string }[];

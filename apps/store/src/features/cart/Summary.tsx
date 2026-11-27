@@ -48,6 +48,12 @@ export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolea
   const [text, setText] = useState(code);
   const [open, setOpen] = useState(!!code);
   const status = q?.code.status;
+  const checking = !!code && !!loading;
+  // Not a <form>: at checkout this box sits inside the order form, and a nested form would
+  // submit the order form too (validation jumps the page) instead of just applying the code.
+  const apply = () => {
+    if (text.trim()) promoCode.set(text);
+  };
   if (!open)
     return (
       <button type="button" className="text-[14px] underline underline-offset-4" onClick={() => setOpen(true)}>
@@ -56,13 +62,7 @@ export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolea
     );
   return (
     <div>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          promoCode.set(text);
-        }}
-      >
+      <div className="flex gap-2">
         <label className="sr-only" htmlFor="promo">
           Promo code
         </label>
@@ -70,6 +70,13 @@ export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolea
           id="promo"
           value={text}
           onChange={(e) => setText(e.target.value.toUpperCase())}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault(); // Enter applies the code; it must not place the order
+              apply();
+            }
+          }}
+          enterKeyHint="go"
           placeholder="Promo code"
           autoCapitalize="characters"
           autoComplete="off"
@@ -88,17 +95,20 @@ export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolea
             Remove
           </button>
         ) : (
-          <button type="submit" disabled={!text.trim()} className="flex h-12 shrink-0 items-center gap-2 bg-ink px-5 text-[13px] font-medium tracking-wide text-white uppercase disabled:opacity-40">
-            {loading && code ? <Spinner /> : null}Apply
+          <button type="button" onClick={apply} disabled={!text.trim()} className="flex h-12 shrink-0 items-center gap-2 bg-ink px-5 text-[13px] font-medium tracking-wide text-cream uppercase disabled:opacity-40">
+            {checking ? <Spinner /> : null}Apply
           </button>
         )}
-      </form>
-      {code && status === 'applied' && <p className="mt-2 text-[13px] text-ok">Code {code} applied.</p>}
-      {code && q?.code.status === 'rejected' && (
-        <p className="mt-2 text-[13px] text-accent" role="alert">
+      </div>
+      <div aria-live="polite">
+      {checking && <p className="mt-2 text-[13px] text-ink-2">Checking code…</p>}
+      {code && !checking && status === 'applied' && <p className="mt-2 text-[13px] text-ok">Code {code} applied.</p>}
+      {code && !checking && q?.code.status === 'rejected' && (
+        <p className="mt-2 text-[13px] text-danger" role="alert">
           {q.code.message}
         </p>
       )}
+      </div>
     </div>
   );
 }

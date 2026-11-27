@@ -17,6 +17,7 @@ import { Dialog, Menu } from '../../ui/overlay.tsx';
 import { DataTable, type Column } from '../../ui/table.tsx';
 import { markCodeSent } from '../orders/actions.ts';
 import { rewardText } from '../orders/types.ts';
+import { codeEmailable, emailCode, EmailDialog } from '../messages/email.tsx';
 
 interface CodeRow {
   id: number;
@@ -33,6 +34,8 @@ interface CodeRow {
   sent_at: string | null;
   created_at: string;
   customer_name: string | null;
+  customer_email?: string | null;
+  email_opt_out_at?: string | null;
 }
 
 interface CodeBase {
@@ -94,6 +97,8 @@ export default function CodesPage() {
   const send = useAction(markCodeSent);
   const status = useAction(setCodeStatus);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const mail = useAction(emailCode);
+  const [emailing, setEmailing] = useState<CodeRow | null>(null);
 
   const sendCode = async (c: CodeRow) => {
     const w = window.open('about:blank', '_blank');
@@ -150,6 +155,7 @@ export default function CodesPage() {
                   label={`Actions for ${c.code}`}
                   items={[
                     { label: c.sent_at ? 'Send again on WhatsApp' : 'Send on WhatsApp', hidden: !c.phone || c.status !== 'active', onSelect: () => sendCode(c) },
+                    { label: c.sent_at ? 'Send again by email' : 'Send by email', hidden: !codeEmailable({ phone: c.phone, status: c.status, email: c.customer_email, optedOut: c.email_opt_out_at }), onSelect: () => setEmailing(c) },
                     { label: 'Disable', danger: true, hidden: c.status !== 'active', onSelect: () => status.run({ id: c.id, code: c.code, status: 'disabled' }) },
                     { label: 'Enable', hidden: c.status !== 'disabled', onSelect: () => status.run({ id: c.id, code: c.code, status: 'active' }) },
                     { label: 'Copy code', onSelect: () => navigator.clipboard.writeText(c.code).then(() => toast.success('Copied')) },
@@ -220,6 +226,20 @@ export default function CodesPage() {
       </Card>
       {canEdit && <CodeDialog open={f.new === '1'} onClose={() => setF({ new: '' })} />}
       {canEdit && <BulkDialog open={bulkOpen} onClose={() => setBulkOpen(false)} />}
+      <EmailDialog
+        open={!!emailing}
+        onOpenChange={(v) => !v && setEmailing(null)}
+        title={`Email code ${emailing?.code ?? ''}`}
+        to={emailing?.customer_email ?? ''}
+        note="The email has the code, what it gives and when it expires, and a link to stop offers by email. The code is marked as sent."
+        onSend={() => mail.run({ id: emailing!.id, code: emailing!.code })}
+      >
+        {emailing && (
+          <p className="text-[13px]">
+            <code className="rounded-xs bg-muted px-2 py-1 font-semibold">{emailing.code}</code> <span className="text-ink-2">{rewardText(emailing.kind, emailing.value)}{emailing.customer_name ? ` · for ${emailing.customer_name}` : ''}</span>
+          </p>
+        )}
+      </EmailDialog>
     </>
   );
 }

@@ -152,13 +152,30 @@ export const contentTools = [
     name: 'get_report',
     title: 'Run a report',
     description:
-      'Sales and performance reports for a range of days (inclusive, in the store time zone; the last 7 days when omitted; one year at most). overview: totals, sales by day, top 5 products, low stock. sales: per day with gross, savings, delivery fees and net. by-category, by-product, sizes-colours: units and revenue. promotions, codes, loyalty: how discounts performed. refusals: cancelled and refused rates. returning-customers: new against returning per day. Money is in cents; cancelled and refused orders are not counted as sales.',
+      'Sales and performance reports for a range of days (inclusive, in the store time zone; the last 7 days when omitted; one year at most). overview: totals, sales by day, top 5 products, low stock. sales: per day with gross, savings, delivery fees and net. by-category, by-product, sizes-colours: units and revenue. promotions, codes, loyalty: how discounts performed. refusals: cancelled and refused rates. returning-customers: new against returning per day. Money is in cents (every money field name ends in Cents); cancelled and refused orders are not counted as sales.',
     input: {
       report: z.enum(REPORTS),
       from: z.string().optional().describe('First day, YYYY-MM-DD'),
       to: z.string().optional().describe('Last day, YYYY-MM-DD'),
     },
     readOnly: true,
-    run: (a, { api }) => api.get(`/reports/${a.report}`, { from: a.from, to: a.to }),
+    run: async (a, { api }) => reportNames(await api.get(`/reports/${a.report}`, { from: a.from, to: a.to })),
   }),
 ];
+
+/**
+ * The dashboard's report field names, made consistent for the assistant: every money field ends
+ * in Cents and every id is camelCase (the same report mixed productId and product_id, and
+ * revenue or gross gave no hint they were cents).
+ */
+const MONEY_KEYS: Record<string, string> = { revenue: 'revenueCents', gross: 'grossCents', savings: 'savingsCents', codes: 'codesCents', delivery: 'deliveryCents', net: 'netCents', discount_cents: 'discountCents', sales_cents: 'salesCents' };
+function reportNames(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(reportNames);
+  if (!v || typeof v !== 'object' || v instanceof Date) return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    const key = MONEY_KEYS[k] ?? k.replace(/_(\w)/g, (_s, c: string) => c.toUpperCase());
+    out[key] = reportNames(val);
+  }
+  return out;
+}

@@ -16,7 +16,7 @@ import { adminApi, ApiError, type AdminApi } from './bridge.ts';
 import { buildMcpServer } from './server.ts';
 import { readUploadLink, type UploadLink } from './uploadLinks.ts';
 
-export const mcpEnabled = (): boolean => config.NODE_ENV !== 'production' && Boolean(config.MCP_DEV_TOKEN && config.MCP_DEV_STAFF_EMAIL);
+export const mcpEnabled = (): boolean => (config.NODE_ENV !== 'production' || config.MCP_ALLOW_IN_PRODUCTION) && Boolean(config.MCP_DEV_TOKEN && config.MCP_DEV_STAFF_EMAIL);
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 const sameToken = (a: string, b: string) => timingSafeEqual(digest(a), digest(b));

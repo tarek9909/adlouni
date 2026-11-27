@@ -14,7 +14,7 @@ import { Badge, Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '
 import { Menu } from '../../ui/overlay.tsx';
 import { duplicateProduct, storeProduct, updateProduct } from './actions.ts';
 import { PhotoManager } from './PhotoManager.tsx';
-import { DetailsCard, PriceCard, SizeGuideCard, validateProduct, VisibilityCard, type ProductFormValues } from './ProductFields.tsx';
+import { DetailsCard, PriceCard, SizeGuideCard, validateProduct, type ProductFormValues } from './ProductFields.tsx';
 import { StockSection } from './StockSection.tsx';
 import { STATUS_LABEL, STATUS_TONE, type ProductDetail } from './types.ts';
 
@@ -87,7 +87,6 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
     const c = form.changed;
     const patch: Record<string, unknown> = {};
     if ('title' in c) patch.title = v.title.trim();
-    if ('slug' in c) patch.slug = v.slug.trim();
     if ('description' in c) patch.description = v.description.trim() || null;
     if ('fabricCare' in c) patch.fabricCare = v.fabricCare.trim() || null;
     if ('categoryId' in c) patch.categoryId = v.categoryId;
@@ -181,12 +180,11 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
       )}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          <DetailsCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} showSlug />
+          <DetailsCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
           <PhotoManager product={p} canEdit={canEdit} />
           <StockSection product={p} canEdit={canEdit} lowStock={me.store?.lowStockThreshold ?? 3} />
         </div>
         <div className="flex flex-col gap-4">
-          <VisibilityCard v={v} set={form.set} disabled={!canEdit} />
           <PriceCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
           <SizeGuideCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
           {v.status === 'published' && p.photos.length === 0 && (

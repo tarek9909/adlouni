@@ -162,11 +162,31 @@ reportsRouter.get('/:name', async (req, res) => {
       return send(res, r.format, name, rows.map((x) => ({ ...x, uses: Number(x.uses), discount_cents: Number(x.discount_cents), sales_cents: Number(x.sales_cents) })));
     }
     case 'refusals': {
-      const days = await salesByDay(r, r.tz);
-      const t = sumTotals(days);
-      return send(res, r.format, name, days.map((d) => ({ day: d.day, placed: d.orders_placed, cancelled: d.orders_cancelled, refused: d.orders_refused })), {
-        cancelledRate: t.orders ? t.cancelled / t.orders : 0,
-        refusedRate: t.orders ? t.refused / t.orders : 0,
+      // Every order placed in the range, by the day it was placed and what became of it. The sales
+      // series cannot be used: its "placed" leaves cancelled and refused orders out, so the rates
+      // were divided by the wrong number (2 refused of 6 orders showed as 100%).
+      const placed = await dbRo
+        .selectFrom('orders')
+        .select(['placed_at', 'status'])
+        .where('placed_at', '>=', start)
+        .where('placed_at', '<', end)
+        .where('exchange_of_order_id', 'is', null)
+        .execute();
+      const byDay = new Map<string, { day: string; placed: number; cancelled: number; refused: number }>();
+      for (let d = r.from; d < r.to; d = addDays(d, 1)) byDay.set(d, { day: d, placed: 0, cancelled: 0, refused: 0 });
+      for (const o of placed) {
+        const row = byDay.get(localDay(o.placed_at, r.tz));
+        if (!row) continue;
+        row.placed++;
+        if (o.status === 'cancelled') row.cancelled++;
+        if (o.status === 'refused') row.refused++;
+      }
+      const rows = [...byDay.values()];
+      const total = rows.reduce((a, d) => ({ placed: a.placed + d.placed, cancelled: a.cancelled + d.cancelled, refused: a.refused + d.refused }), { placed: 0, cancelled: 0, refused: 0 });
+      return send(res, r.format, name, rows, {
+        placed: total.placed,
+        cancelledRate: total.placed ? total.cancelled / total.placed : 0,
+        refusedRate: total.placed ? total.refused / total.placed : 0,
       });
     }
     case 'returning-customers': {

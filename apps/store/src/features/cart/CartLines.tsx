@@ -30,7 +30,7 @@ export function CartLines({ lines, q, compact }: { lines: CartLine[]; q: Quote |
               </div>
               <p className="mt-1 text-[13px] text-ink-2">{l.colour ? `${l.colour} · ` : ''}{l.size}</p>
               {prob && (
-                <p className="mt-1 text-[13px] text-accent" role="alert">
+                <p className="mt-1 text-[13px] text-danger" role="alert">
                   {prob.problem === 'unavailable' ? 'No longer available.' : prob.available ? `Only ${prob.available} left.` : 'Sold out.'}{' '}
                   <button type="button" className="underline" onClick={() => (prob.problem === 'not_enough_stock' && prob.available ? cart.setQty(l, prob.available) : cart.remove(l))}>
                     {prob.problem === 'not_enough_stock' && prob.available ? `Change to ${prob.available}` : 'Remove'}

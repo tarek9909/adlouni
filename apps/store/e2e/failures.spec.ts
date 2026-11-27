@@ -149,7 +149,7 @@ test('Back from a product returns to the same filtered list', async ({ page }) =
   await expect(page).toHaveURL(/\/products\//);
   await page.goBack();
   await expect(page).toHaveURL(/\/c\/t-shirts\?sort=price_asc/);
-  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('price_asc');
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveText('Price: low to high');
 });
 
 test('an unknown product and a wrong tracking link show friendly pages', async ({ page }) => {

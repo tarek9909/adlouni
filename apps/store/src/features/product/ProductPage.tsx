@@ -178,7 +178,7 @@ function View({ p }: { p: Product }) {
             <h1 className="font-display text-3xl leading-tight font-medium tracking-tight sm:text-4xl">{p.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Price cents={p.priceCents} was={p.originalPriceCents} className="text-xl font-medium" />
-              {p.badge && <span className="bg-accent px-2 py-1 text-[12px] font-semibold text-white">{p.badge}</span>}
+              {p.badge && <span className="rounded-full bg-ink px-3 py-1 text-[12px] font-medium tracking-wide text-cream">{p.badge}</span>}
               {ends && <span suppressHydrationWarning className="text-[13px] font-medium text-accent">Sale ends in {ends}</span>}
             </div>
 
@@ -239,7 +239,7 @@ function View({ p }: { p: Product }) {
                       }}
                       className={cx(
                         'relative h-12 rounded-[2px] border text-[15px] transition-colors',
-                        s.id === sizeId ? 'border-ink bg-ink text-white' : ok ? 'border-line hover:border-ink' : 'cursor-not-allowed border-line text-ink-3 line-through',
+                        s.id === sizeId ? 'border-ink bg-ink text-cream' : ok ? 'border-line hover:border-ink' : 'cursor-not-allowed border-line text-ink-3 line-through',
                       )}
                     >
                       {s.label}
@@ -247,7 +247,7 @@ function View({ p }: { p: Product }) {
                   );
                 })}
               </div>
-              <p className={cx('mt-3 min-h-5 text-[13px]', needSize ? 'text-accent' : chosen?.left ? 'text-accent' : 'text-ink-2')} aria-live="polite">
+              <p className={cx('mt-3 min-h-5 text-[13px]', needSize ? 'text-danger' : chosen?.left ? 'font-medium text-ink' : 'text-ink-2')} aria-live="polite">
                 {needSize ? 'Choose your size first.' : chosen?.left ? `Only ${chosen.left} left in this size` : chosen?.inStock ? 'In stock · cash on delivery' : soldOutAll ? 'Sold out in every size' : ' '}
               </p>
             </fieldset>

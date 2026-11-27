@@ -7,7 +7,7 @@ import { cache, TAGS } from '../lib/cache.ts';
 import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
 import { imageKeys, imageUrls, processImage } from '../lib/images.ts';
 import { processPhoto } from '../lib/image-queue.ts';
-import { positions } from '../lib/sort-order.ts';
+import { checkFullList, positions } from '../lib/sort-order.ts';
 import { saveSettings, getSettings, SettingsSchema } from '../lib/settings.ts';
 import { storage } from '../lib/storage.ts';
 import { decodeCursor, encodeCursor } from '../lib/util.ts';
@@ -63,7 +63,8 @@ contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.
       return Number(ins.insertId);
     });
     cache.invalidate(TAGS.content);
-    res.status(201).json(await db.selectFrom('home_slides').selectAll().where('id', '=', r).executeTakeFirstOrThrow());
+    const slide = await db.selectFrom('home_slides').selectAll().where('id', '=', r).executeTakeFirstOrThrow();
+    res.status(201).json({ ...slide, is_active: Boolean(slide.is_active) });
   } catch (e) {
     await storage.remove(imageKeys(img.baseKey));
     throw e;
@@ -94,7 +95,7 @@ contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), up
   // deleted by someone else in the meantime: a 404, not a crash (found by the speed benchmark)
   const slide = await db.selectFrom('home_slides').selectAll().where('id', '=', id).executeTakeFirst();
   if (!slide) throw notFound('Slide');
-  res.json(slide);
+  res.json({ ...slide, is_active: Boolean(slide.is_active) });
 });
 
 contentRouter.delete('/home-slides/:id', requirePermission('content', 'edit'), async (req, res) => {
@@ -111,7 +112,10 @@ contentRouter.delete('/home-slides/:id', requirePermission('content', 'edit'), a
 contentRouter.put('/home-slides/order', requirePermission('content', 'edit'), async (req, res) => {
   const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(50) }), req.body);
   await withTx(async (trx) => {
+    const all = await trx.selectFrom('home_slides').select('id').forUpdate().execute();
+    checkFullList(all.map((r) => r.id), ids, 'slide');
     await trx.updateTable('home_slides').set({ sort_order: positions(ids) }).where('id', 'in', ids).execute();
+    await logActivity(trx, actorFrom(req), 'home_slide', null, 'reorder', undefined, ids);
   });
   cache.invalidate(TAGS.content);
   res.status(204).end();
@@ -155,14 +159,15 @@ contentRouter.patch('/pages/:id', requirePermission('content', 'edit'), async (r
   if (b.slug !== undefined) set.slug = b.slug;
   if (b.title !== undefined) set.title = b.title;
   if (b.bodyMarkdown !== undefined) set.body_markdown = b.bodyMarkdown;
+  const before = await db.selectFrom('pages').select(['slug', 'title', 'body_markdown']).where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Page');
   try {
-    const r = await db.updateTable('pages').set(set).where('id', '=', id).executeTakeFirst();
-    if (!Number(r.numUpdatedRows)) throw notFound('Page');
+    await db.updateTable('pages').set(set).where('id', '=', id).execute();
   } catch (e) {
     if (isDuplicateKey(e, 'uq_pages_slug')) throw conflict('A page with this address already exists.', 'slug_taken');
     throw e;
   }
-  await logActivity(db, actorFrom(req), 'page', id, 'update');
+  await logActivity(db, actorFrom(req), 'page', id, 'update', { slug: before.slug, title: before.title, bodyMarkdown: before.body_markdown }, b);
   cache.invalidate(TAGS.content);
   // deleted by someone else in the meantime: a 404, not a crash (found by the speed benchmark)
   const page = await db.selectFrom('pages').selectAll().where('id', '=', id).executeTakeFirst();
@@ -172,9 +177,10 @@ contentRouter.patch('/pages/:id', requirePermission('content', 'edit'), async (r
 
 contentRouter.delete('/pages/:id', requirePermission('content', 'edit'), async (req, res) => {
   const id = parse(Id, req.params.id);
-  const r = await db.deleteFrom('pages').where('id', '=', id).executeTakeFirst();
-  if (!Number(r.numDeletedRows)) throw notFound('Page');
-  await logActivity(db, actorFrom(req), 'page', id, 'delete');
+  const before = await db.selectFrom('pages').select(['slug', 'title', 'body_markdown']).where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Page');
+  await db.deleteFrom('pages').where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'page', id, 'delete', { slug: before.slug, title: before.title, bodyMarkdown: before.body_markdown });
   cache.invalidate(TAGS.content);
   res.status(204).end();
 });
@@ -202,18 +208,22 @@ const AreaBody = z.object({ name: z.string().trim().min(1).max(120), feeCents: z
 export const deliveryRouter = Router();
 deliveryRouter.use(requireArea('delivery'));
 
+const areaOut = <T extends { is_active: number | boolean }>(r: T) => ({ ...r, is_active: Boolean(r.is_active) });
+
 deliveryRouter.get('/', async (_req, res) => {
   const rows = await db.selectFrom('delivery_areas').selectAll().orderBy('sort_order').orderBy('name').execute();
-  res.json({ items: rows.map((r) => ({ ...r, is_active: Boolean(r.is_active) })) });
+  res.json({ items: rows.map(areaOut) });
 });
 
 deliveryRouter.post('/', async (req, res) => {
   const b = parse(AreaBody, req.body);
   try {
-    const r = await db.insertInto('delivery_areas').values({ name: b.name, fee_cents: b.feeCents, is_active: b.isActive ? 1 : 0 }).executeTakeFirstOrThrow();
+    // a new area goes to the end of the list (it used to get 0 and jump to the top)
+    const max = await db.selectFrom('delivery_areas').select((eb) => eb.fn.max('sort_order').as('m')).executeTakeFirst();
+    const r = await db.insertInto('delivery_areas').values({ name: b.name, fee_cents: b.feeCents, is_active: b.isActive ? 1 : 0, sort_order: Number(max?.m ?? 0) + 1 }).executeTakeFirstOrThrow();
     await logActivity(db, actorFrom(req), 'delivery_area', Number(r.insertId), 'create', undefined, b);
     cache.invalidate(TAGS.delivery);
-    res.status(201).json(await db.selectFrom('delivery_areas').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow());
+    res.status(201).json(areaOut(await db.selectFrom('delivery_areas').selectAll().where('id', '=', Number(r.insertId)).executeTakeFirstOrThrow()));
   } catch (e) {
     if (isDuplicateKey(e)) throw conflict('An area with this name already exists.', 'name_taken');
     throw e;
@@ -227,17 +237,21 @@ deliveryRouter.patch('/:id', async (req, res) => {
   if (b.name !== undefined) set.name = b.name;
   if (b.feeCents !== undefined) set.fee_cents = b.feeCents;
   if (b.isActive !== undefined) set.is_active = b.isActive ? 1 : 0;
-  const r = await db.updateTable('delivery_areas').set(set).where('id', '=', id).executeTakeFirst();
-  if (!Number(r.numUpdatedRows)) throw notFound('Delivery area');
-  await logActivity(db, actorFrom(req), 'delivery_area', id, 'update', undefined, b);
+  const before = await db.selectFrom('delivery_areas').select(['name', 'fee_cents', 'is_active']).where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Delivery area');
+  await db.updateTable('delivery_areas').set(set).where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'delivery_area', id, 'update', { name: before.name, feeCents: before.fee_cents, isActive: Boolean(before.is_active) }, b);
   cache.invalidate(TAGS.delivery);
-  res.json(await db.selectFrom('delivery_areas').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+  res.json(areaOut(await db.selectFrom('delivery_areas').selectAll().where('id', '=', id).executeTakeFirstOrThrow()));
 });
 
 deliveryRouter.put('/order', async (req, res) => {
   const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(200) }), req.body);
   await withTx(async (trx) => {
+    const all = await trx.selectFrom('delivery_areas').select('id').forUpdate().execute();
+    checkFullList(all.map((r) => r.id), ids, 'delivery area');
     await trx.updateTable('delivery_areas').set({ sort_order: positions(ids) }).where('id', 'in', ids).execute();
+    await logActivity(trx, actorFrom(req), 'delivery_area', null, 'reorder', undefined, ids);
   });
   cache.invalidate(TAGS.delivery);
   res.status(204).end();

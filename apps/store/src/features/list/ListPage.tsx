@@ -5,6 +5,7 @@ import { listFiltersFromUrl, useConfig, useProductList } from '../../data/querie
 import { cx, money } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
 import { Button, ButtonLink, Container, ErrorBox, Icon } from '../../ui/kit.tsx';
+import { Dropdown } from '../../ui/Dropdown.tsx';
 import { ProductGrid } from '../../ui/ProductCard.tsx';
 import { Filters, type FilterState } from './Filters.tsx';
 
@@ -88,26 +89,18 @@ export default function ListPage() {
         </div>
       )}
 
-      <div className="sticky top-16 z-20 mt-6 flex items-center justify-between gap-3 border-y border-line bg-paper/95 py-3 backdrop-blur lg:static lg:border-t-0 lg:bg-transparent">
+      {/* sticky under the header on phones only; on laptops it sits in the flow, so top and blur are reset (a relative box keeps top-16 as a 64 px shift over the grid) */}
+      <div className="sticky top-16 z-20 mt-6 flex items-center justify-between gap-3 border-y border-line bg-paper/95 py-3 backdrop-blur lg:relative lg:top-auto lg:border-t-0 lg:bg-transparent lg:backdrop-blur-none">
         <button type="button" className="inline-flex h-10 items-center gap-2 text-[13px] font-medium tracking-wider uppercase lg:hidden" onClick={() => setFiltersOpen(true)}>
           <Icon name="filter" className="size-[18px]" /> Filters{activeCount ? ` (${activeCount})` : ''}
         </button>
         <p className="hidden text-[13px] text-ink-2 lg:block">{list.items ? `${list.items.length}${list.hasNextPage ? '+' : ''} products` : ' '}</p>
-        <label className="flex items-center gap-2 text-[13px]">
-          <span className="hidden text-ink-2 sm:inline">Sort</span>
-          <select
-            value={sort}
-            onChange={(e) => set({ sort: e.target.value })}
-            className="h-10 cursor-pointer appearance-none rounded-[2px] border border-line bg-paper bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23111%22 stroke-width=%222.5%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-9 pl-3 text-[13px]"
-            aria-label="Sort by"
-          >
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-2 text-[13px]">
+          <span className="hidden text-ink-2 sm:inline" aria-hidden>
+            Sort
+          </span>
+          <Dropdown aria-label="Sort by" value={sort} onChange={(v) => set({ sort: v })} options={SORTS} align="end" className="h-10 border-line pl-3 pr-3 text-[13px]" />
+        </div>
       </div>
 
       {chips.length > 0 && (

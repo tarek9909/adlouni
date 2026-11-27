@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { MessageCircle, Phone, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Mail, MessageCircle, Phone, ShieldCheck, ShieldOff } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { can, useStaff } from '../../auth/session.ts';
@@ -12,6 +12,7 @@ import { Badge, Card, DL, EmptyState, ErrorState, InlineAlert, PageHeader, PageS
 import { ConfirmDialog } from '../../ui/overlay.tsx';
 import { blockCustomer, unblockCustomer } from '../orders/actions.ts';
 import { rewardText } from '../orders/types.ts';
+import { CustomerEmailDialog } from '../messages/email.tsx';
 
 interface Customer {
   id: number;
@@ -41,6 +42,7 @@ export default function CustomerPage() {
   const unblock = useAction(unblockCustomer);
   const [blockOpen, setBlockOpen] = useState(false);
   const [unblockOpen, setUnblockOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -65,6 +67,11 @@ export default function CustomerPage() {
             <a href={whatsappUrl(c.phone, '')} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-2 rounded-sm border border-line-strong bg-card px-3 text-[13px] font-medium hover:bg-muted">
               <MessageCircle className="size-4" /> WhatsApp
             </a>
+            {c.email && canEdit && (
+              <Button size="sm" variant="outline" icon={<Mail className="size-4" />} onClick={() => setEmailOpen(true)}>
+                Email
+              </Button>
+            )}
             {canEdit &&
               (c.is_blocked ? (
                 <Button size="sm" variant="outline" icon={<ShieldCheck className="size-4" />} onClick={() => setUnblockOpen(true)}>
@@ -172,6 +179,7 @@ export default function CustomerPage() {
         confirmLabel="Unblock"
         onConfirm={() => unblock.run({ id: c.id }).then(Boolean)}
       />
+      {c.email && <CustomerEmailDialog customer={c} storeName={me.store.name} open={emailOpen} onOpenChange={setEmailOpen} />}
     </>
   );
 }

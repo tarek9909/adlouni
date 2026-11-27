@@ -20,7 +20,8 @@ test('products: create with sizes and colours, set stock, upload photos, make co
   await page.getByRole('button', { name: 'Create product' }).click();
   await expect(page.getByText('Add at least one colour').first()).toBeVisible();
   await page.getByLabel('Title').fill(title);
-  await page.getByLabel('Category').selectOption({ index: 1 });
+  await page.getByLabel('Category').click();
+  await page.getByRole('option').nth(1).click();
   await page.getByLabel('Price', { exact: true }).fill('35');
   const colour = page.getByPlaceholder('Colour name, e.g. Sand');
   await colour.fill('Sand');

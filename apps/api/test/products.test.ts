@@ -61,6 +61,10 @@ describe('product editor', () => {
     expect(r.body.search_text).toMatch(/Hoodies.*Sand.*Black|Hoodies.*Black.*Sand/);
     const again = await owner.post('/products', { title: 'Relaxed Cotton Hoodie', categoryId: cat.id, sizeSetId: clothing.id, priceCents: 4000 });
     expect(again.body.slug).toBe('relaxed-cotton-hoodie-2');
+    const renamed = await owner.patch(`/products/${again.body.id}`, { title: 'Summer Linen Shirt' });
+    expect(renamed.body.slug).toBe('summer-linen-shirt');
+    const taken = await owner.patch(`/products/${again.body.id}`, { title: 'Relaxed Cotton Hoodie' });
+    expect(taken.body.slug).toBe('relaxed-cotton-hoodie-2');
   });
 
   it('needs a chart for the optional size guide and refuses sizes from another set', async () => {

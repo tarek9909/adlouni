@@ -19,8 +19,9 @@ export function Footer() {
     <footer className="mt-24 border-t border-line bg-soft">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="font-display text-xl tracking-[0.18em] uppercase">{cfg.data?.store.name ?? 'Adlouni'}</p>
-          <p className="mt-3 max-w-xs text-sm text-ink-2">Cash on delivery on every order. No account needed.</p>
+          <p className="font-display text-xl font-bold tracking-[0.16em] uppercase">{cfg.data?.store.name ?? 'Adlouni Stores'}</p>
+          <p className="mt-3 max-w-xs text-sm text-ink-2">Dressing Saida’s families since 1977. From the eldest to the youngest.</p>
+          <p className="mt-2 max-w-xs text-sm text-ink-2">Cash on delivery on every order. No account needed.</p>
         </div>
         <div>
           <p className="text-[12px] font-semibold tracking-widest uppercase">Shop</p>
@@ -29,7 +30,7 @@ export function Footer() {
             {(cfg.data?.categories ?? []).filter((c) => !c.parent_id).slice(0, 5).map((c) => (
               <li key={c.id}><Link className="hover:text-ink" to={`/c/${c.slug}`}>{c.name}</Link></li>
             ))}
-            <li><Link className="text-accent hover:underline" to="/sale">Sale</Link></li>
+            {cfg.data?.saleOn !== false && <li><Link className="text-accent hover:underline" to="/sale">Sale</Link></li>}
           </ul>
         </div>
         <div>
@@ -57,7 +58,7 @@ export function Footer() {
           </ul>
         </div>
       </Container>
-      <div className="border-t border-line py-5 text-center text-[12px] text-ink-3">© {new Date().getFullYear()} {cfg.data?.store.name ?? 'Adlouni'}</div>
+      <div className="border-t border-line py-5 text-center text-[12px] text-ink-3">© {new Date().getFullYear()} {cfg.data?.store.name ?? 'Adlouni Stores'}</div>
     </footer>
   );
 }

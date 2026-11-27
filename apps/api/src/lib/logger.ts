@@ -1,3 +1,4 @@
+import type { NextFunction, Request, Response } from 'express';
 import pino from 'pino';
 import { config } from '../config.ts';
 
@@ -9,3 +10,14 @@ export const logger = pino({
     censor: '[masked]',
   },
 });
+
+/** One short line per request: method, path, status, time. Example: "GET /api/v1/store/home 200 12ms". */
+export function requestLog(req: Request, res: Response, next: NextFunction): void {
+  const start = process.hrtime.bigint();
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    process.stdout.write(`${req.method} ${req.originalUrl} ${res.statusCode} ${ms.toFixed(0)}ms
+`);
+  });
+  next();
+}

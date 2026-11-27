@@ -8,6 +8,7 @@ import { useConfig, useQuote } from '../../data/queries.ts';
 import type { PlacedOrder } from '../../data/types.ts';
 import { cx, money, normalizePhone } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
+import { Dropdown } from '../../ui/Dropdown.tsx';
 import { Button, ButtonLink, Container, Icon } from '../../ui/kit.tsx';
 import { CartLines } from '../cart/CartLines.tsx';
 import { CodeBox, Totals } from '../cart/Summary.tsx';
@@ -53,7 +54,7 @@ function Field({ id, label, error, hint, children }: { id: string; label: string
       </label>
       {children}
       {error ? (
-        <p id={`${id}-err`} className="text-[13px] text-accent" role="alert">
+        <p id={`${id}-err`} className="text-[13px] text-danger" role="alert">
           {error}
         </p>
       ) : hint ? (
@@ -185,7 +186,7 @@ export default function CheckoutPage() {
         No account needed. You pay cash when your order arrives. <Link to="/pages/delivery" className="underline underline-offset-4">Delivery info</Link>
       </p>
       {notice && (
-        <div className="mt-6 border-l-2 border-accent bg-accent-soft px-4 py-3 text-[15px]" role="alert">
+        <div className="mt-6 border-l-2 border-danger bg-danger-soft px-4 py-3 text-[15px]" role="alert">
           {notice}
         </div>
       )}
@@ -197,13 +198,13 @@ export default function CheckoutPage() {
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="co-name" label="Full name" error={errors.name}>
-                <input id="co-name" autoComplete="name" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={120} className={cx(field, errors.name ? 'border-accent' : 'border-line')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'co-name-err' : undefined} />
+                <input id="co-name" autoComplete="name" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={120} className={cx(field, errors.name ? 'border-danger' : 'border-line')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'co-name-err' : undefined} />
               </Field>
               <Field id="co-phone" label="Mobile number" error={errors.phone} hint="We call or WhatsApp you to confirm.">
-                <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="70 123 456" value={d.phone} onChange={(e) => set('phone', e.target.value)} maxLength={30} className={cx(field, errors.phone ? 'border-accent' : 'border-line')} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'co-phone-err' : undefined} />
+                <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="70 123 456" value={d.phone} onChange={(e) => set('phone', e.target.value)} maxLength={30} className={cx(field, errors.phone ? 'border-danger' : 'border-line')} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'co-phone-err' : undefined} />
               </Field>
               <Field id="co-email" label="Email (optional)" error={errors.email} hint="For promo codes and offers. No spam; unsubscribe any time.">
-                <input id="co-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={d.email} onChange={(e) => set('email', e.target.value)} maxLength={190} className={cx(field, errors.email ? 'border-accent' : 'border-line')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'co-email-err' : undefined} />
+                <input id="co-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={d.email} onChange={(e) => set('email', e.target.value)} maxLength={190} className={cx(field, errors.email ? 'border-danger' : 'border-line')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'co-email-err' : undefined} />
               </Field>
             </div>
           </section>
@@ -212,17 +213,22 @@ export default function CheckoutPage() {
               2. Delivery
             </h2>
             <Field id="co-areaId" label="Area" error={errors.areaId}>
-              <select id="co-areaId" value={d.areaId} onChange={(e) => set('areaId', e.target.value)} className={cx(field, 'cursor-pointer', errors.areaId ? 'border-accent' : 'border-line')} aria-invalid={!!errors.areaId}>
-                <option value="">Choose your area</option>
-                {areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} · {a.fee_cents ? money(a.fee_cents) : 'free delivery'}
-                  </option>
-                ))}
-              </select>
+              <Dropdown
+                id="co-areaId"
+                value={d.areaId}
+                onChange={(v) => set('areaId', v)}
+                placeholder="Choose your area"
+                options={areas.map((a) => {
+                  const text = `${a.name} · ${a.fee_cents ? money(a.fee_cents) : 'free delivery'}`;
+                  return { value: String(a.id), label: text, text };
+                })}
+                className={cx('h-12', errors.areaId ? 'border-danger' : 'border-line')}
+                invalid={!!errors.areaId}
+                aria-describedby={errors.areaId ? 'co-areaId-err' : undefined}
+              />
             </Field>
             <Field id="co-address" label="Address" error={errors.address} hint="Street, building, floor, and a landmark if it helps.">
-              <textarea id="co-address" autoComplete="street-address" rows={3} value={d.address} onChange={(e) => set('address', e.target.value)} maxLength={500} className={cx(field, 'h-auto py-3', errors.address ? 'border-accent' : 'border-line')} aria-invalid={!!errors.address} aria-describedby={errors.address ? 'co-address-err' : undefined} />
+              <textarea id="co-address" autoComplete="street-address" rows={3} value={d.address} onChange={(e) => set('address', e.target.value)} maxLength={500} className={cx(field, 'h-auto py-3', errors.address ? 'border-danger' : 'border-line')} aria-invalid={!!errors.address} aria-describedby={errors.address ? 'co-address-err' : undefined} />
             </Field>
             <Field id="co-note" label="Note for the courier (optional)">
               <input id="co-note" value={d.note} onChange={(e) => set('note', e.target.value)} maxLength={500} className={cx(field, 'border-line')} placeholder="e.g. call when you arrive" />
@@ -265,7 +271,7 @@ export default function CheckoutPage() {
                 </p>
               )}
               <Totals q={q.data} loading={q.isFetching} showDelivery={!!areaId} deliveryHint="Choose your area" />
-              {q.error && <p className="text-[13px] text-accent">{errorText(q.error)}</p>}
+              {q.error && <p className="text-[13px] text-danger" role="alert">{errorText(q.error)}</p>}
               {/* laptops only: phones and tablets use the sticky bar */}
               <div className="hidden lg:block">
                 <Button type="submit" size="lg" className="w-full" loading={busy} disabled={blocked || !q.data}>
