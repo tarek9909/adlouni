@@ -6,6 +6,11 @@ import { expect, type Page } from '@playwright/test';
  * listed with the rule and the first offending element, so the report says what to fix.
  */
 export async function expectAccessible(page: Page, label: string) {
+  // a drawer or dialog half-way through fading in has low contrast for a moment: scan the settled page
+  // (at most 5 s: a page that keeps something moving, such as the carousel, is scanned as it is)
+  await page
+    .waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), undefined, { timeout: 5_000 })
+    .catch(() => {});
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   const lines = bad.map((v) => `${label}: ${v.id} (${v.impact}) ${v.help} → ${v.nodes[0]?.target.join(' ')}${v.nodes.length > 1 ? ` and ${v.nodes.length - 1} more` : ''}`);

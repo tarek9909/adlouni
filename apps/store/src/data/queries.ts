@@ -19,8 +19,27 @@ export interface ListFilters {
   limit?: number;
 }
 
+/** The API query for a product list. src/early.js (served as /early.js) builds the same one (store.test.ts checks they match). */
+export const listQuery = (f: ListFilters) => ({ category: f.category, sale: f.sale ? '1' : undefined, sizes: f.sizes, colours: f.colours, minPrice: f.minPrice, maxPrice: f.maxPrice, sort: f.sort, limit: f.limit ?? 24 });
+
+/** The filters a list page's address asks for: /shop, /sale and /c/:slug with ?sizes, colours, min, max, sale, sort. */
+export function listFiltersFromUrl(pathname: string, params: URLSearchParams): ListFilters {
+  const m = /^\/c\/([^/]+)\/?$/.exec(pathname);
+  const csv = (k: string) => (params.get(k) ?? '').split(',').filter(Boolean).join(',') || undefined;
+  const toCents = (s: string | null) => (s && Number(s) >= 0 ? Math.round(Number(s) * 100) : undefined);
+  return {
+    category: m ? decodeURIComponent(m[1]!) : undefined,
+    sale: pathname === '/sale' || params.get('sale') === '1',
+    sizes: csv('sizes'),
+    colours: csv('colours'),
+    minPrice: toCents(params.get('min')),
+    maxPrice: toCents(params.get('max')),
+    sort: params.get('sort') ?? 'newest',
+  };
+}
+
 export function useProductList(f: ListFilters, enabled = true) {
-  const query = { category: f.category, sale: f.sale ? '1' : undefined, sizes: f.sizes, colours: f.colours, minPrice: f.minPrice, maxPrice: f.maxPrice, sort: f.sort, limit: f.limit ?? 24 };
+  const query = listQuery(f);
   const q = useInfiniteQuery({
     queryKey: ['products', query],
     queryFn: ({ pageParam, signal }) => api.get<{ items: Card[]; nextCursor: string | null }>('/products', { ...query, cursor: pageParam ?? undefined }, signal),
