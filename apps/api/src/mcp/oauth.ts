@@ -20,7 +20,7 @@ import { rateLimit } from 'express-rate-limit';
 import type { OAuthRegisteredClientsStore } from '@modelcontextprotocol/sdk/server/auth/clients.js';
 import { InvalidGrantError, InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import type { AuthorizationParams, OAuthServerProvider } from '@modelcontextprotocol/sdk/server/auth/provider.js';
-import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
+import { createOAuthMetadata, mcpAuthMetadataRouter, mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
 import type { OAuthClientInformationFull, OAuthTokenRevocationRequest, OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
 import { config } from '../config.ts';
@@ -43,6 +43,16 @@ export function oauthIssuer(): URL | null {
   if (config.PUBLIC_API_URL) return new URL(config.PUBLIC_API_URL.replace(/\/+$/, ''));
   if (config.NODE_ENV === 'production') return null;
   return new URL(`http://localhost:${config.PORT}`);
+}
+
+/**
+ * The issuer exactly as clients compare it: the address the metadata is published under, with no
+ * trailing slash (RFC 8414 section 3.3). URL.href always adds one ("https://host/"), and claude.ai
+ * refuses to connect when the metadata's issuer and the iss sent back after sign-in differ.
+ */
+export function issuerId(): string | null {
+  const iss = oauthIssuer();
+  return iss ? iss.href.replace(/\/+$/, '') : null;
 }
 
 /** Where a client looks up how to sign in for /mcp (sent in the 401 of an unsigned /mcp call). */
@@ -299,8 +309,8 @@ ${problem ? `<p class="err">${esc(problem)}</p>` : ''}
 function redirectTo(res: Response, redirectUri: string, params: Record<string, string | undefined>) {
   const u = new URL(redirectUri);
   for (const [k, v] of Object.entries(params)) if (v !== undefined) u.searchParams.set(k, v);
-  const iss = oauthIssuer();
-  if (iss) u.searchParams.set('iss', iss.href.replace(/\/$/, '')); // RFC 9207: says which server answered
+  const iss = issuerId();
+  if (iss) u.searchParams.set('iss', iss); // RFC 9207: says which server answered
   res.setHeader('Cache-Control', 'no-store');
   res.redirect(302, u.href);
 }
@@ -369,13 +379,19 @@ export function oauthRouter(): Router {
     return router;
   }
   router.use(approveRouter);
+  const options = {
+    provider: oauthProvider,
+    issuerUrl: issuer,
+    resourceServerUrl: new URL('/mcp', issuer),
+    resourceName: 'Adlouni store',
+    scopesSupported: [SCOPE],
+  };
+  // Both metadata documents with the slash-less issuer (see issuerId); mounted first, so they answer
+  // before the SDK's own copies, which publish issuer.href
+  router.use(mcpAuthMetadataRouter({ ...options, oauthMetadata: { ...createOAuthMetadata(options), issuer: issuerId()! } }));
   router.use(
     mcpAuthRouter({
-      provider: oauthProvider,
-      issuerUrl: issuer,
-      resourceServerUrl: new URL('/mcp', issuer),
-      resourceName: 'Adlouni store',
-      scopesSupported: [SCOPE],
+      ...options,
       // apps register once and keep their secret; a 30-day expiry would break claude.ai's connection
       clientRegistrationOptions: { clientSecretExpirySeconds: 0, rateLimit: { validate: { xForwardedForHeader: false } } },
       authorizationOptions: { rateLimit: { validate: { xForwardedForHeader: false } } },
