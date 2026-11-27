@@ -2,6 +2,7 @@
  * The MCP endpoint, driven the way Claude drives it: a real MCP client connects over HTTP,
  * lists the tools and calls them. Every tool is called at least once (checked at the end).
  */
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -13,7 +14,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/db/index.ts';
 import { ALL_TOOLS } from '../src/mcp/server.ts';
-import { app, makeArea, makeProduct, newPhone, order, OWNER, pngBuffer, resetDb } from './helpers.ts';
+import { app, login, makeArea, makeProduct, newPhone, order, OWNER, pngBuffer, resetDb } from './helpers.ts';
 
 const TOKEN = process.env.MCP_DEV_TOKEN!;
 
@@ -74,7 +75,8 @@ describe('connecting', () => {
     const init = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'x', version: '1' } } };
     const none = await request(app).post('/mcp').send(init);
     expect(none.status).toBe(401);
-    expect(none.headers['www-authenticate']).toBe('Bearer');
+    // the challenge also says where to sign in (OAuth discovery for claude.ai)
+    expect(none.headers['www-authenticate']).toMatch(/^Bearer error="invalid_token".*resource_metadata="[^"]+\/\.well-known\/oauth-protected-resource\/mcp"$/);
     expect((await request(app).post('/mcp').set('Authorization', 'Bearer not-the-token').send(init)).status).toBe(401);
     await expect(connect('not-the-token')).rejects.toThrow();
     const get = await request(app).get('/mcp').set('Authorization', `Bearer ${TOKEN}`);
@@ -486,6 +488,204 @@ describe('every area of the dashboard', () => {
     expect((await call(client, 'get_report', { report: 'by-product' })).rows[0].qty).toBe(2);
     expect((await raw(client, 'get_report', { report: 'sales', from: '2026-02-01', to: '2026-01-01' })).data.error.code).toBe('bad_range');
     await client.close();
+  });
+});
+
+describe('upload links on a hosted server', () => {
+  it('creates a home slide from its picture once, and replaces a slide picture', async () => {
+    const client = await connect();
+    // a new slide: its fields travel in the link; the slide is made when the picture arrives
+    expect((await raw(client, 'create_slide_upload_link', { text: 'no title' })).data.error.code).toBe('title_required');
+    const link = await call(client, 'create_slide_upload_link', { title: 'Winter drop', text: 'New coats are in', linkUrl: '/c/coats', isActive: false });
+    expect(link.url.startsWith(`${base}/upload/`)).toBe(true);
+    const path = new URL(link.url).pathname;
+    expect((await request(app).get(path)).text).toContain('Winter drop');
+    expect((await request(app).post(path).attach('files', await pngBuffer(1600, 900), 'a.png').attach('files', await pngBuffer(), 'b.png')).status).toBe(400); // one picture only
+    const made = await request(app).post(path).attach('files', await pngBuffer(1600, 900), 'hero.png');
+    expect(made.status).toBe(201);
+    const slides = (await call(client, 'list_content')).homeSlides;
+    expect(slides).toHaveLength(1);
+    expect(slides[0]).toMatchObject({ title: 'Winter drop', text: 'New coats are in', link_url: '/c/coats', is_active: false });
+    // sending the form again (a refresh) does not make a second slide
+    expect((await request(app).post(path).attach('files', await pngBuffer(1600, 900), 'hero.png')).status).toBe(410);
+    expect((await call(client, 'list_content')).homeSlides).toHaveLength(1);
+
+    // an existing slide: the link only changes its picture
+    const oldImage = slides[0].image_key;
+    expect((await raw(client, 'create_slide_upload_link', { slideId: slides[0].id, title: 'x' })).data.error.code).toBe('use_save_home_slide');
+    expect((await raw(client, 'create_slide_upload_link', { slideId: 999999 })).data.error.code).toBe('not_found');
+    const swap = await call(client, 'create_slide_upload_link', { slideId: slides[0].id });
+    expect((await request(app).post(new URL(swap.url).pathname).attach('files', await pngBuffer(1600, 900), 'new.png')).status).toBe(200);
+    const after = (await call(client, 'list_content')).homeSlides[0];
+    expect(after.image_key).not.toBe(oldImage);
+    expect(after.title).toBe('Winter drop');
+    await client.close();
+  });
+
+  it('gives https links with the public host behind a proxy on the same machine', async () => {
+    const init = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create_slide_upload_link', arguments: { title: 'Proxy check' } } };
+    const r = await request(app)
+      .post('/mcp')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .set('Accept', 'application/json, text/event-stream')
+      .set('X-Forwarded-Proto', 'https')
+      .set('X-Forwarded-Host', 'adlouni-testing.duckdns.org')
+      .send(init);
+    expect(r.status).toBe(200);
+    const url = JSON.parse(r.body.result.content[0].text).url as string;
+    expect(url.startsWith('https://adlouni-testing.duckdns.org/upload/')).toBe(true);
+  });
+
+  it('keeps links working after a restart (the key comes from a server secret)', async () => {
+    const { uploadLinksSurviveRestart, createUploadLink } = await import('../src/mcp/uploadLinks.ts');
+    expect(uploadLinksSurviveRestart).toBe(true);
+    const p = await makeProduct({ title: 'Restart Coat' });
+    const { token } = createUploadLink({ kind: 'product', productId: p.productId, colourId: null }, await ownerId());
+    // a fresh copy of the module is what a restarted server loads
+    vi.resetModules();
+    const fresh = await import('../src/mcp/uploadLinks.ts');
+    expect(fresh.readUploadLink(token)).toMatchObject({ kind: 'product', productId: p.productId });
+  });
+});
+
+describe('OAuth sign-in (claude.ai)', () => {
+  const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+  const pkce = () => {
+    const verifier = randomBytes(32).toString('base64url');
+    return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
+  };
+  const hidden = (html: string) => /name="request" value="([^"]+)"/.exec(html)![1]!.replace(/&amp;/g, '&');
+
+  /** register, open the sign-in page, sign in and approve, trade the code: what claude.ai does */
+  async function signIn(password = OWNER.password) {
+    const reg = await request(app).post('/register').send({ client_name: 'Claude', redirect_uris: [REDIRECT], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] });
+    expect(reg.status).toBe(201);
+    const clientId = reg.body.client_id as string;
+    const { verifier, challenge } = pkce();
+    const auth = await request(app)
+      .get('/authorize')
+      .query({ response_type: 'code', client_id: clientId, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: 'S256', state: 'xyz', resource: `${base}/mcp` });
+    expect(auth.status).toBe(200);
+    expect(auth.text).toContain('Connect Claude to Adlouni');
+    // the form may go back to claude.ai after sign-in (Chrome checks form-action on the redirect)
+    expect(auth.headers['content-security-policy']).toContain("form-action 'self' https://claude.ai");
+    const approve = await request(app).post('/oauth/approve').type('form').send({ request: hidden(auth.text), email: OWNER.email, password, decision: 'approve' });
+    return { clientId, verifier, approve, sealed: hidden(auth.text) };
+  }
+
+  async function tokens(clientId: string, body: Record<string, string>) {
+    return request(app).post('/token').type('form').send({ client_id: clientId, ...body });
+  }
+
+  it('announces where to sign in, and a 401 points there', async () => {
+    const meta = await request(app).get('/.well-known/oauth-protected-resource/mcp');
+    expect(meta.status).toBe(200);
+    expect(meta.body.authorization_servers).toHaveLength(1);
+    const as = await request(app).get('/.well-known/oauth-authorization-server');
+    expect(as.body).toMatchObject({ code_challenge_methods_supported: ['S256'] });
+    expect(as.body.registration_endpoint).toContain('/register');
+    const none = await request(app).post('/mcp').set('Accept', 'application/json, text/event-stream').send({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    expect(none.status).toBe(401);
+    expect(none.headers['www-authenticate']).toContain('resource_metadata="');
+  });
+
+  it('signs in, calls tools as that staff member, refreshes, and ends on misuse or revoke', async () => {
+    // a wrong password shows the page again with the reason, and gives no code
+    const wrong = await signIn('not-the-password');
+    expect(wrong.approve.status).toBe(401);
+    expect(wrong.approve.text).toContain('Email or password is not correct.');
+
+    const { clientId, verifier, approve } = await signIn();
+    expect(approve.status).toBe(302);
+    const back = new URL(approve.headers.location!);
+    expect(back.origin + back.pathname).toBe(REDIRECT);
+    expect(back.searchParams.get('state')).toBe('xyz');
+    const code = back.searchParams.get('code')!;
+
+    expect((await tokens(clientId, { grant_type: 'authorization_code', code, code_verifier: 'wrong-verifier-wrong-verifier-wrong-verifier-1', redirect_uri: REDIRECT })).status).toBe(400); // PKCE
+    const t = await tokens(clientId, { grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: REDIRECT });
+    expect(t.status).toBe(200);
+    expect(t.body).toMatchObject({ token_type: 'bearer', expires_in: 3600 });
+
+    const client = await connect(t.body.access_token);
+    const me = await call(client, 'get_overview');
+    expect(me.staff.email).toBe(OWNER.email);
+    const cat = await call(client, 'save_category', { name: 'Signed in' });
+    const log = await db.selectFrom('activity_log').selectAll().where('entity', '=', 'category').where('entity_id', '=', cat.id).executeTakeFirstOrThrow();
+    expect(log).toMatchObject({ actor_type: 'assistant', on_behalf_of_staff_id: await ownerId() });
+    await client.close();
+
+    // the connection shows in the dashboard with when it was last used
+    const owner = await login();
+    const list = (await owner.get('/assistant-connections').expect(200)).body.items;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ app: 'Claude', kind: 'oauth', staff: { email: OWNER.email } });
+    expect(list[0].lastUsedAt).not.toBeNull();
+
+    // refresh gives a new pair; the old refresh token coming back ends the connection (it leaked)
+    const r1 = await tokens(clientId, { grant_type: 'refresh_token', refresh_token: t.body.refresh_token });
+    expect(r1.status).toBe(200);
+    expect(r1.body.access_token).not.toBe(t.body.access_token);
+    expect((await tokens(clientId, { grant_type: 'refresh_token', refresh_token: t.body.refresh_token })).status).toBe(400);
+    expect((await request(app).post('/mcp').set('Authorization', `Bearer ${r1.body.access_token}`).set('Accept', 'application/json, text/event-stream').send({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).status).toBe(401);
+    expect((await owner.get('/assistant-connections')).body.items).toHaveLength(0);
+
+    // the code works once; and a new connection can be ended from the dashboard
+    expect((await tokens(clientId, { grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: REDIRECT })).status).toBe(400);
+    const again = await signIn();
+    const c2 = new URL(again.approve.headers.location!).searchParams.get('code')!;
+    const t2 = await tokens(again.clientId, { grant_type: 'authorization_code', code: c2, code_verifier: again.verifier, redirect_uri: REDIRECT });
+    const id = (await owner.get('/assistant-connections')).body.items[0].id;
+    await owner.post(`/assistant-connections/${id}/revoke`).expect(204);
+    expect((await request(app).post('/mcp').set('Authorization', `Bearer ${t2.body.access_token}`).set('Accept', 'application/json, text/event-stream').send({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).status).toBe(401);
+  });
+
+  it('cancelling sends the app back with access_denied, and a tampered page is refused', async () => {
+    const reg = await request(app).post('/register').send({ client_name: 'Claude', redirect_uris: [REDIRECT], token_endpoint_auth_method: 'none' });
+    const { challenge } = pkce();
+    const auth = await request(app).get('/authorize').query({ response_type: 'code', client_id: reg.body.client_id, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: 'S256', state: 's1' });
+    const sealed = hidden(auth.text);
+    const cancel = await request(app).post('/oauth/approve').type('form').send({ request: sealed, decision: 'deny' });
+    expect(cancel.status).toBe(302);
+    expect(new URL(cancel.headers.location!).searchParams.get('error')).toBe('access_denied');
+    const tampered = sealed.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'));
+    expect((await request(app).post('/oauth/approve').type('form').send({ request: tampered, email: OWNER.email, password: OWNER.password, decision: 'approve' })).status).toBe(400);
+  });
+
+  it('lists the server token with its last use, and revoking it shuts it out', async () => {
+    const client = await connect();
+    await call(client, 'get_overview');
+    await client.close();
+    const owner = await login();
+    const row = (await owner.get('/assistant-connections')).body.items.find((c: { kind: string }) => c.kind === 'server_token');
+    expect(row.lastUsedAt).not.toBeNull();
+    await owner.post(`/assistant-connections/${row.id}/revoke`).expect(204);
+    const r = await request(app).post('/mcp').set('Authorization', `Bearer ${TOKEN}`).set('Accept', 'application/json, text/event-stream').send({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    expect(r.status).toBe(401);
+    expect(r.body.error.message).toContain('revoked');
+  });
+});
+
+describe('photos from web addresses', () => {
+  it('refuses links that point inside the network and reports each one', async () => {
+    const client = await connect();
+    const p = await makeProduct({ title: 'Linked Coat' });
+    const r = await raw(client, 'add_product_photos_from_urls', {
+      productId: p.productId,
+      urls: ['http://127.0.0.1:4000/media/x.png', 'http://localhost/x.png', 'http://169.254.169.254/latest/meta-data', 'http://10.0.0.5/a.jpg', 'ftp://example.com/a.jpg', 'https://example.com:8443/a.jpg'],
+    });
+    expect(r.data.error.code).toBe('no_photos');
+    expect(r.data.error.message).toContain('not on the public internet');
+    expect(r.data.error.message).toContain('Only http and https');
+    expect(r.data.error.message).toContain('unusual ports');
+    expect(await db.selectFrom('photos').select('id').where('product_id', '=', p.productId).execute()).toHaveLength(0);
+    await client.close();
+  });
+
+  it('knows which addresses are public', async () => {
+    const { isPublicAddress } = await import('../src/lib/fetch-image.ts');
+    for (const ip of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1']) expect(isPublicAddress(ip), ip).toBe(false);
+    for (const ip of ['8.8.8.8', '151.101.1.1', '2606:4700::1111']) expect(isPublicAddress(ip), ip).toBe(true);
   });
 });
 

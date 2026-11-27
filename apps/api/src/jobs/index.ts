@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { sql } from 'kysely';
 import { db } from '../db/index.ts';
 import { logger } from '../lib/logger.ts';
+import { deleteExpiredOauth } from '../mcp/oauth.ts';
 import { sendMail } from '../lib/notify.ts';
 import { getSettings } from '../lib/settings.ts';
 import { addDays, localDay } from '../lib/time.ts';
@@ -46,6 +47,7 @@ export const jobs = {
     await db.deleteFrom('password_resets').where('expires_at', '<', new Date(now.getTime() - 86400_000)).execute();
     // assistant conversations are kept 90 days (TRD section 14); the tables exist for the Complete package
     await db.deleteFrom('assistant_threads').where('updated_at', '<', new Date(now.getTime() - 90 * 86400_000)).execute();
+    await deleteExpiredOauth();
   },
   async lowStockSummary() {
     const s = await getSettings();

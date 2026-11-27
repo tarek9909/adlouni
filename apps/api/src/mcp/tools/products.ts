@@ -3,6 +3,7 @@ import { basename, extname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { can } from '../../types.ts';
 import { ApiError, type AdminApi } from '../bridge.ts';
+import { fetchImage, type FetchedImage } from '../../lib/fetch-image.ts';
 import { createUploadLink, UPLOAD_LINK_MINUTES } from '../uploadLinks.ts';
 import { Blocks, cents, compact, cursor, defineTool, id, isEmpty, limit, settle, type ContentBlock } from './define.ts';
 
@@ -250,7 +251,7 @@ export const productTools = [
       if (!can(staff, 'products', 'edit')) throw new ApiError(403, 'forbidden_area', "You don't have access to this.");
       const product = await api.get(`/products/${a.productId}`);
       if (a.colourId && !product.colours.some((c: any) => c.id === a.colourId)) throw new ApiError(404, 'not_found', 'Colour not found.');
-      const { token, expiresAt } = createUploadLink(a.productId, staff.id, a.colourId ?? null);
+      const { token, expiresAt } = createUploadLink({ kind: 'product', productId: a.productId, colourId: a.colourId ?? null }, staff.id);
       return { url: `${publicOrigin}/upload/${token}`, product: product.title, expiresAt, validMinutes: UPLOAD_LINK_MINUTES };
     },
   }),
@@ -275,6 +276,40 @@ export const productTools = [
         product = await api.upload('POST', `/products/${a.productId}/photos`, form);
       }
       return { added: files.length, product: tidy(product) };
+    },
+  }),
+
+  defineTool({
+    name: 'add_product_photos_from_urls',
+    title: 'Add product photos from web addresses',
+    description:
+      'Adds photos to a product from direct links to image files on the public internet (for example a supplier page\'s image link, or a photo the person shared by link). The store downloads each one itself: up to 10 links per call, 15 MB each, http or https. A link that is not an image, too big, or not public is skipped and reported; the others are added. The first photo of a product becomes its cover. Photos pasted into the chat cannot be added this way: use create_photo_upload_link for those.',
+    input: {
+      productId: id,
+      urls: z.array(z.string()).min(1).max(10).describe('Direct links to image files, for example https://example.com/coat.jpg'),
+      colourId: id.optional().describe('Link these photos to this colour'),
+    },
+    run: async (a, { api, staff }) => {
+      if (!can(staff, 'products', 'edit')) throw new ApiError(403, 'forbidden_area', "You don't have access to this.");
+      const product = await api.get(`/products/${a.productId}`); // a missing product is refused before anything is downloaded
+      if (a.colourId && !product.colours.some((c: any) => c.id === a.colourId)) throw new ApiError(404, 'not_found', 'Colour not found.');
+      const got = await Promise.all(
+        [...new Set(a.urls)].map(async (url) => {
+          try {
+            return { url, image: await fetchImage(url) };
+          } catch (e) {
+            return { url, error: e instanceof Error ? e.message : String(e) };
+          }
+        }),
+      );
+      const images = got.filter((g): g is { url: string; image: FetchedImage } => 'image' in g);
+      const failed = got.filter((g): g is { url: string; error: string } => 'error' in g);
+      if (!images.length) throw new ApiError(422, 'no_photos', `None of the links gave a photo: ${failed.map((f) => `${f.url}: ${f.error}`).join(' ')}`);
+      const form = new FormData();
+      for (const { image } of images) form.append('files', new Blob([new Uint8Array(image.data)], { type: image.contentType }), image.fileName);
+      if (a.colourId) form.append('colourId', String(a.colourId));
+      const updated = await api.upload('POST', `/products/${a.productId}/photos`, form);
+      return { added: images.length, failed, product: tidy(updated) };
     },
   }),
 

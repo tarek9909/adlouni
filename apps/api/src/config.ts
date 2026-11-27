@@ -56,12 +56,22 @@ const EnvSchema = z.object({
    */
   MCP_DEV_TOKEN: z.string().min(32).optional(),
   MCP_DEV_STAFF_EMAIL: z.string().trim().toLowerCase().max(190).optional(),
+  /** After this moment the token above is refused (OAuth sign-in keeps working), for example 2026-12-31T00:00:00Z */
+  MCP_DEV_TOKEN_EXPIRES_AT: z.coerce.date().optional(),
   /**
    * Opt-in for a hosted test server: keeps /mcp on in production with the bearer token above
    * (HTTPS only, never for the client's live store). Reading photos from the server's disk
    * stays off in production either way.
    */
   MCP_ALLOW_IN_PRODUCTION: bool.default(false),
+  /**
+   * Where people reach the API from outside, for links the assistant hands out (photo and slide
+   * upload pages), for example https://adlouni-testing.duckdns.org. When unset, the address is
+   * worked out from the request (behind nginx on the same machine, its https address).
+   */
+  PUBLIC_API_URL: z.string().url().optional(),
+  /** Signs upload links so they survive restarts; SETTINGS_SECRET or MCP_DEV_TOKEN is used when unset. */
+  UPLOAD_LINK_SECRET: z.string().min(32).optional(),
 
   JOBS_ENABLED: bool.default(true),
   /** public cart-quote and order requests per IP per minute */

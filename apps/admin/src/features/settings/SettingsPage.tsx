@@ -9,6 +9,7 @@ import { Button } from '../../ui/button.tsx';
 import { Field, MoneyInput, NumberInput, Switch, TextArea, TextField, TextInput } from '../../ui/fields.tsx';
 import { Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '../../ui/layout.tsx';
 import { useStaff } from '../../auth/session.ts';
+import { AssistantCard } from './AssistantCard.tsx';
 import { EmailCard } from './EmailCard.tsx';
 
 interface Settings {
@@ -230,6 +231,9 @@ function Form({ initial }: { initial: Settings }) {
         </Card>
         <div className="lg:col-span-2">
           <EmailCard ownerEmail={me.email} />
+        </div>
+        <div className="lg:col-span-2">
+          <AssistantCard />
         </div>
         <Card title="WhatsApp messages" className="lg:col-span-2">
           <div className="grid gap-6 lg:grid-cols-2">

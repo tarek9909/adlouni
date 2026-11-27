@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { z } from 'zod';
+import { can } from '../../types.ts';
 import { ApiError } from '../bridge.ts';
+import { createUploadLink, UPLOAD_LINK_MINUTES } from '../uploadLinks.ts';
 import { cents, compact, cursor, defineTool, id, isEmpty, isoDate, limit, settle } from './define.ts';
 
 const REPORTS = ['overview', 'sales', 'by-category', 'by-product', 'sizes-colours', 'promotions', 'codes', 'refusals', 'returning-customers', 'loyalty'] as const;
@@ -77,7 +79,7 @@ export const contentTools = [
     name: 'save_home_slide',
     title: 'Create or edit a home slide',
     description:
-      'Creates a slide (no id) or edits one (with id). A new slide needs an image, which can only be given as a file path on the computer the store server runs on (local testing); on a hosted store, new slides are still created in the dashboard. Text, link, schedule and isActive can be edited anywhere. Use null to clear text, buttonText, linkUrl, promotionId, startsAt or endsAt.',
+      'Creates a slide (no id) or edits one (with id). imagePath only works on the computer the store server runs on (local testing); everywhere else, create a slide or change its picture with create_slide_upload_link instead. Text, link, schedule and isActive can be edited here anywhere. Use null to clear text, buttonText, linkUrl, promotionId, startsAt or endsAt.',
     input: {
       id: id.optional().describe('Slide to edit; omit to create'),
       imagePath: z.string().optional().describe('Full path of the image file; required when creating'),
@@ -113,6 +115,40 @@ export const contentTools = [
       if (form) slide = await api.upload('PATCH', `/home-slides/${slideId}`, form);
       if (!isEmpty(body)) slide = await api.patch(`/home-slides/${slideId}`, body);
       return slide;
+    },
+  }),
+
+  defineTool({
+    name: 'create_slide_upload_link',
+    title: 'Get a link for a home slide picture',
+    description: `You cannot pass pictures from the chat into the store. To add a home slide, or change the picture of one, call this and give the person the link: they open it and choose one picture from their phone or computer. Without slideId it creates a new slide from the fields given (title required) when the picture arrives, and works once. With slideId it replaces that slide's picture; change its text with save_home_slide. The link works for ${UPLOAD_LINK_MINUTES} minutes. When they say they are done, call list_content to see the slide.`,
+    input: {
+      slideId: id.optional().describe('Slide whose picture to replace; omit to create a new slide'),
+      title: z.string().trim().min(1).max(160).optional().describe('Required for a new slide'),
+      text: z.string().trim().max(400).nullable().optional(),
+      buttonText: z.string().trim().max(60).nullable().optional(),
+      linkUrl: z.string().trim().max(400).nullable().optional().describe('Where the slide leads, for example /c/coats'),
+      promotionId: id.nullable().optional(),
+      startsAt: isoDate.nullable().optional(),
+      endsAt: isoDate.nullable().optional(),
+      isActive: z.boolean().optional().describe('false keeps the new slide switched off; on when omitted'),
+    },
+    run: async ({ slideId, ...fields }, { api, staff, publicOrigin }) => {
+      if (!can(staff, 'content', 'edit')) throw new ApiError(403, 'forbidden_area', "You don't have access to this.");
+      if (slideId) {
+        const extra = Object.keys(compact(fields));
+        if (extra.length) throw new ApiError(400, 'use_save_home_slide', `With slideId this link only changes the picture; change ${extra.join(', ')} with save_home_slide.`);
+        const slides = (await api.get('/home-slides')).items as Array<{ id: number; title: string }>;
+        const slide = slides.find((s) => s.id === slideId);
+        if (!slide) throw new ApiError(404, 'not_found', 'Slide not found.');
+        const { token, expiresAt } = createUploadLink({ kind: 'slide', slideId }, staff.id);
+        return { url: `${publicOrigin}/upload/${token}`, slide: slide.title, expiresAt, validMinutes: UPLOAD_LINK_MINUTES };
+      }
+      if (!fields.title) throw new ApiError(422, 'title_required', 'A new slide needs a title.');
+      if (fields.startsAt && fields.endsAt && new Date(fields.endsAt) <= new Date(fields.startsAt)) throw new ApiError(422, 'bad_window', 'The end must be after the start.');
+      if (fields.promotionId) await api.get(`/promotions/${fields.promotionId}`); // a missing promotion is refused now, not after the upload
+      const { token, expiresAt } = createUploadLink({ kind: 'slide', slideId: null, slide: { ...fields, title: fields.title } }, staff.id);
+      return { url: `${publicOrigin}/upload/${token}`, slide: fields.title, creates: 'a new slide, when the picture arrives', expiresAt, validMinutes: UPLOAD_LINK_MINUTES };
     },
   }),
 

@@ -9,7 +9,9 @@ import { db } from './db/index.ts';
 import { logger, requestLog } from './lib/logger.ts';
 import { PERF_ON, perfMiddleware } from './lib/perf.ts';
 import { attachRequestId, errorHandler, loadSession, notFoundHandler, requireCsrfHeader, requireStaff } from './middleware/core.ts';
-import { mcpRouter } from './mcp/router.ts';
+import { oauthRouter } from './mcp/oauth.ts';
+import { mcpEnabled, mcpRouter } from './mcp/router.ts';
+import { assistantConnectionsRouter } from './modules/assistant-connections.ts';
 import { authRouter } from './modules/auth.ts';
 import { campaignsRouter } from './modules/campaigns.ts';
 import { emailSettingsRouter, unsubscribeRouter } from './modules/email.ts';
@@ -88,11 +90,14 @@ export function buildApp() {
   admin.use('/activity', activityRouter);
   admin.use('/reports', reportsRouter);
   admin.use('/settings/email', emailSettingsRouter);
+  admin.use('/assistant-connections', assistantConnectionsRouter);
   admin.use('/', contentRouter);
   app.use('/api/v1/admin', admin);
   app.use('/api', notFoundHandler);
 
-  // The store's actions as MCP tools for Claude, and the photo upload page those tools link to
+  // The store's actions as MCP tools for Claude, and the photo upload page those tools link to.
+  // OAuth sign-in for it (claude.ai): /.well-known/*, /register, /authorize, /token, /revoke, /oauth/approve
+  if (mcpEnabled()) app.use(oauthRouter());
   app.use(mcpRouter);
 
   // Photos stored on local disk (development); production serves them from object storage

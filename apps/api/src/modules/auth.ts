@@ -25,6 +25,17 @@ export const NO_PASSWORD_YET = '!invited';
 
 export const PasswordSchema = z.string().min(10, 'Use at least 10 characters.').max(200);
 
+/**
+ * The id of the active staff member with this email and password, or null. Takes the same time
+ * whether or not the email exists. Used by the assistant's OAuth sign-in page.
+ */
+export async function checkStaffPassword(email: string, password: string): Promise<number | null> {
+  const staff = await db.selectFrom('staff').select(['id', 'password_hash', 'is_active']).where('email', '=', email.trim().toLowerCase()).executeTakeFirst();
+  const usable = staff?.password_hash.startsWith('$argon2') ? staff.password_hash : undefined;
+  const ok = (await verify(usable ?? DUMMY_HASH, password).catch(() => false)) && usable !== undefined;
+  return staff && ok && staff.is_active ? staff.id : null;
+}
+
 function setSessionCookie(res: Response, token: string) {
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,

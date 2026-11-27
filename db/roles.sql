@@ -31,6 +31,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.job_locks              TO 'role_
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.report_daily           TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.report_daily_items     TO 'role_app_rw';
 
+-- Assistant sign-in (OAuth): expired codes and tokens are cleaned up; connections are revoked, not deleted
+GRANT SELECT, INSERT, UPDATE ON adlouni.oauth_clients            TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE ON adlouni.oauth_connections        TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.oauth_codes      TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.oauth_tokens     TO 'role_app_rw';
+
 -- Never deleted: hidden, deactivated, paused or cancelled instead
 GRANT SELECT, INSERT, UPDATE ON adlouni.staff              TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE ON adlouni.categories         TO 'role_app_rw';

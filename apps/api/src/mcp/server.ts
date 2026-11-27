@@ -18,7 +18,7 @@ const INSTRUCTIONS = `These tools run the Adlouni online clothing store: the sam
 - Work with ids, not names: look things up first (get_overview, list_catalog, find_products, find_orders) and when a name matches more than one record, ask which one is meant.
 - Before a change that is hard to reverse or reaches customers (changing an order's status, issuing campaign codes, deleting, publishing, changing prices or stock for many products) say what you are about to do and wait for a yes. Use dryRun where a tool offers it.
 - When a tool returns an error, its message says what the store refused and why; fix the request or tell the person, and do not retry unchanged.
-- Photos cannot travel from the chat into the store. To add product photos use create_photo_upload_link and give the person the link.
+- Photos cannot travel from the chat into the store. To add product photos use create_photo_upload_link (or add_product_photos_from_urls when the photos are already online), and for a home slide's picture (or a new slide) create_slide_upload_link; give the person the link.
 - New products are drafts until their status is set to published.`;
 
 type ToolResult = { content: ContentBlock[]; isError?: boolean };
