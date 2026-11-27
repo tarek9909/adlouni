@@ -20,6 +20,8 @@ function EXPECT(method: string, path: string, p: Persona): boolean {
   switch (top) {
     case 'auth':
       return true; // /auth/me: any signed-in staff member
+    case 'assistant-connections':
+      return true; // everyone sees and ends their own assistant connections; an owner sees everyone's
     case 'staff':
     case 'activity':
     case 'settings':
