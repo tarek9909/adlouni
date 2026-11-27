@@ -126,7 +126,7 @@ describe('content and settings', () => {
   it('renaming a delivery area does not reactivate it (regression)', async () => {
     const a = await owner.post('/delivery-areas', { name: 'Coastal', feeCents: 800, isActive: false });
     const r = await owner.patch(`/delivery-areas/${a.body.id}`, { name: 'Coastal & Marina' });
-    expect(r.body).toMatchObject({ name: 'Coastal & Marina', is_active: 0 });
+    expect(r.body).toMatchObject({ name: 'Coastal & Marina', is_active: false });
   });
 
   it('home slides upload a picture, respect dates and show on the store', async () => {

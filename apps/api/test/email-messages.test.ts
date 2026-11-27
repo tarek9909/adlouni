@@ -15,7 +15,9 @@ beforeEach(async () => {
   owner = await login();
 });
 
-const mailsSince = (n: number) => sentMail.slice(n);
+// the owner's "New order" email is sent without waiting after an order is placed, so on a slower
+// database it can arrive after the test took its count: leave owner notifications out
+const mailsSince = (n: number) => sentMail.slice(n).filter((m) => !/^New order /.test(String(m.subject)));
 
 async function placeOrder(email?: string) {
   const p = await makeProduct();
