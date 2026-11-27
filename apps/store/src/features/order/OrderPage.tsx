@@ -80,7 +80,7 @@ export default function OrderPage() {
               <div>
                 <p>{it.title}</p>
                 <p className="text-[13px] text-ink-2">
-                  {it.colour} · {it.size} · Qty {it.qty}
+                  {it.colour ? `${it.colour} · ` : ''}{it.size} · Qty {it.qty}
                 </p>
               </div>
               <p className="tabular">{money(it.line_total_cents)}</p>

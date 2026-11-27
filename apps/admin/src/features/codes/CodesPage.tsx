@@ -1,4 +1,5 @@
 import { Download, Plus, Send } from 'lucide-react';
+import { HowItWorks } from '../loyalty/HowItWorks.tsx';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { can, useStaff } from '../../auth/session.ts';
@@ -166,7 +167,7 @@ export default function CodesPage() {
     <>
       <PageHeader
         title="Promo codes"
-        description="Codes customers type at checkout. Personal codes work only for one phone number."
+        description="Codes customers type at checkout. To give a code to many customers at once, use a campaign on the Loyalty page."
         actions={
           canEdit && (
             <>
@@ -180,6 +181,7 @@ export default function CodesPage() {
           )
         }
       />
+      <HowItWorks here="codes" />
       <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:flex">
         <SearchInput className="sm:col-span-2 lg:w-64" value={f.q} onChange={(q) => setF({ q })} placeholder="Search code" />
         <Select aria-label="Status" className="lg:w-40" value={f.status} onChange={(e) => setF({ status: e.target.value })}>

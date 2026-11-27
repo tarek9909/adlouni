@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ConfirmDialog } from '../ui/overlay.tsx';
 import { useBlocker, useSearchParams } from 'react-router';
 
 /**
@@ -37,17 +38,15 @@ export function useUrlState<T extends Record<string, string>>(defaults: T): [T, 
   return [value, set];
 }
 
-/** Warns before leaving a page with unsaved changes (in-app navigation and tab close). */
+/**
+ * Warns before leaving a page with unsaved changes. Moving to another dashboard page asks in
+ * our own popup (render `guard.dialog`). Closing the tab or reloading still gets the browser's
+ * own "Leave site?" box: browsers do not let a page replace that one.
+ */
 export function useUnsavedGuard(dirty: boolean) {
   // a ref, so a save can let the very next navigation through before React re-renders
   const allowed = useRef(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !allowed.current && currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state === 'blocked') {
-      if (window.confirm('You have unsaved changes. Leave without saving?')) blocker.proceed();
-      else blocker.reset();
-    }
-  }, [blocker]);
   useEffect(() => {
     if (!dirty) return;
     const h = (e: BeforeUnloadEvent) => {
@@ -56,7 +55,24 @@ export function useUnsavedGuard(dirty: boolean) {
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
   }, [dirty]);
+  const dialog = createElement(ConfirmDialog, {
+    open: blocker.state === 'blocked',
+    onOpenChange: (open: boolean) => {
+      if (!open && blocker.state === 'blocked') blocker.reset();
+    },
+    title: 'Leave without saving?',
+    description: 'You have changes on this page that are not saved yet. If you leave, they are lost.',
+    confirmLabel: 'Leave without saving',
+    cancelLabel: 'Stay on this page',
+    danger: true,
+    onConfirm: () => {
+      if (blocker.state === 'blocked') blocker.proceed();
+      return false; // the page unmounts; nothing to close
+    },
+  });
   return {
+    /** render this on the page: the "Leave without saving?" popup */
+    dialog,
     /** call right before navigating away after a successful save */
     allowLeave: () => {
       allowed.current = true;
@@ -130,4 +146,20 @@ export function useForm<T extends Record<string, unknown>>(initial: T) {
     setErrors(e);
   }, []);
   return { values, set, setValues, reset, dirty, changed, errors, setErrors, setServerErrors };
+}
+
+/** A small preference remembered on this device (for example list or grid view). */
+export function useStoredState<T extends string>(key: string, fallback: T, allowed: readonly T[]): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    const v = localStorage.getItem(key) as T | null;
+    return v && allowed.includes(v) ? v : fallback;
+  });
+  const set = useCallback(
+    (v: T) => {
+      localStorage.setItem(key, v);
+      setValue(v);
+    },
+    [key],
+  );
+  return [value, set];
 }

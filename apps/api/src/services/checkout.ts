@@ -29,7 +29,7 @@ import { loadCode, loadPromotions } from './promotions-data.ts';
 
 const Item = z.object({
   productId: z.number().int().positive(),
-  colourId: z.number().int().positive(),
+  colourId: z.number().int().positive().nullable(),
   sizeId: z.number().int().positive(),
   qty: z.number().int().min(1).max(100),
 });
@@ -46,6 +46,15 @@ export const OrderBody = z.object({
   phone: z.string().trim().min(6).max(30),
   areaId: z.number().int().positive(),
   address: z.string().trim().min(5).max(500),
+  /** optional: offers and promo codes by email (an empty field is left out) */
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(190)
+    .transform((v) => v || undefined)
+    .pipe(z.string().email('Enter a valid email, or leave it empty.').optional())
+    .optional(),
   note: z.string().trim().max(500).optional(),
   items: z.array(Item).min(1).max(50),
   code: z.string().trim().max(40).optional(),
@@ -60,7 +69,7 @@ export const OrderBody = z.object({
 interface Variant {
   stockId: number;
   productId: number;
-  colourId: number;
+  colourId: number | null;
   sizeId: number;
   qty: number;
   title: string;
@@ -83,11 +92,11 @@ async function resolveItems(q: Db | Tx, items: z.infer<typeof Item>[]): Promise<
   const rows = await q
     .selectFrom('stock as s')
     .innerJoin('products as p', 'p.id', 's.product_id')
-    .innerJoin('colours as c', 'c.id', 's.colour_id')
+    .leftJoin('colours as c', 'c.id', 's.colour_id')
     .innerJoin('sizes as z', 'z.id', 's.size_id')
     .select(['s.id as stock_id', 's.product_id', 's.colour_id', 's.size_id', 's.available', 'p.title', 'p.price_cents', 'p.category_id', 'c.name as colour', 'z.label as size'])
     .where('p.status', '=', 'published')
-    .where((eb) => eb.or(list.map((it) => eb.and([eb('s.product_id', '=', it.productId), eb('s.colour_id', '=', it.colourId), eb('s.size_id', '=', it.sizeId)]))))
+    .where((eb) => eb.or(list.map((it) => eb.and([eb('s.product_id', '=', it.productId), it.colourId === null ? eb('s.colour_id', 'is', null) : eb('s.colour_id', '=', it.colourId), eb('s.size_id', '=', it.sizeId)]))))
     .execute();
   const byKey = new Map(rows.map((r) => [`${r.product_id}:${r.colour_id}:${r.size_id}`, r]));
   const variants: Variant[] = [];
@@ -105,7 +114,7 @@ async function resolveItems(q: Db | Tx, items: z.infer<typeof Item>[]): Promise<
       sizeId: r.size_id,
       qty: it.qty,
       title: r.title,
-      colour: r.colour,
+      colour: r.colour ?? '',
       size: r.size,
       categoryId: r.category_id,
       priceCents: r.price_cents,
@@ -154,12 +163,13 @@ function presentQuote(v: Variant[], q: Quote) {
 export async function quoteCart(body: z.infer<typeof QuoteBody>) {
   const settings = await getSettings();
   const phone = body.phone ? normalizePhone(body.phone, settings.store.defaultCountryCode) : null;
-  const { variants, missing } = await resolveItems(db, body.items);
-  const area = body.areaId
-    ? await db.selectFrom('delivery_areas').select(['id', 'fee_cents']).where('id', '=', body.areaId).where('is_active', '=', 1).executeTakeFirst()
-    : undefined;
-  const { promotions } = await loadPromotions();
-  const code = body.code ? await loadCode(db, body.code, phone) : null;
+  // independent reads: one round trip instead of four in a row
+  const [{ variants, missing }, area, { promotions }, code] = await Promise.all([
+    resolveItems(db, body.items),
+    body.areaId ? db.selectFrom('delivery_areas').select(['id', 'fee_cents']).where('id', '=', body.areaId).where('is_active', '=', 1).executeTakeFirst() : undefined,
+    loadPromotions(),
+    body.code ? loadCode(db, body.code, phone) : null,
+  ]);
   const q = quote({
     lines: toLineInputs(variants),
     promotions,
@@ -232,10 +242,19 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
   const phone = normalizePhone(body.phone, settings.store.defaultCountryCode);
   if (!phone) throw new AppError(400, 'validation_failed', 'Some fields are not valid.', [{ path: 'phone', message: 'Enter a valid mobile number.' }]);
 
-  const existing = await db.selectFrom('orders').select('id').where('idempotency_key', '=', idempotencyKey).executeTakeFirst();
+  // Everything the order needs to read, in one round trip and before the transaction, so the
+  // transaction (and the stock-row locks it takes) lasts as few statements as possible. These are
+  // the same plain reads the transaction made before (fresh, not from the cache); stock is still
+  // checked and reserved inside it by the conditional UPDATE.
+  const [existing, blocked, area, items, promoSet, s] = await Promise.all([
+    db.selectFrom('orders').select('id').where('idempotency_key', '=', idempotencyKey).executeTakeFirst(),
+    db.selectFrom('customers').select('is_blocked').where('phone', '=', phone).executeTakeFirst(),
+    db.selectFrom('delivery_areas').select(['id', 'fee_cents']).where('id', '=', body.areaId).where('is_active', '=', 1).executeTakeFirst(),
+    resolveItems(db, body.items),
+    loadPromotions(db, true),
+    getSettings(db, true),
+  ]);
   if (existing) return { created: false, order: await orderSummary(db, existing.id) };
-
-  const blocked = await db.selectFrom('customers').select('is_blocked').where('phone', '=', phone).executeTakeFirst();
   if (blocked?.is_blocked) throw new AppError(403, 'blocked', 'We could not take this order online. Please contact us on WhatsApp.');
   if (!allowPhone(phone, idempotencyKey)) throw new AppError(429, 'too_many_orders', 'Too many orders from this number. Please contact us on WhatsApp.');
 
@@ -244,21 +263,19 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
   try {
     orderId = await withTx(async (trx) => {
       const now = new Date();
-      const area = await trx.selectFrom('delivery_areas').select(['id', 'fee_cents']).where('id', '=', body.areaId).where('is_active', '=', 1).executeTakeFirst();
       if (!area) throw unprocessable('bad_area', 'Choose a delivery area from the list.');
-
-      const { variants, missing } = await resolveItems(trx, body.items);
+      const { variants, missing } = items;
       if (missing.length) throw conflict('Some items are no longer available.', 'unavailable', missing);
-      const { promotions } = await loadPromotions(trx);
-      const s = await getSettings(trx);
+      const { promotions } = promoSet;
 
       // 1. Customer by phone first (upsert; LAST_INSERT_ID(id) returns the existing id on update).
       // This row is per-phone, not contended, so doing it before the stock reservation keeps
       // the hot stock-row locks held for as few statements as possible.
       const cu = await trx
         .insertInto('customers')
-        .values({ phone, name: body.name, order_count: 1, first_order_at: now, last_order_at: now })
-        .onDuplicateKeyUpdate({ name: body.name, order_count: sql`order_count + 1`, last_order_at: now, id: sql`LAST_INSERT_ID(id)` })
+        .values({ phone, name: body.name, email: body.email ?? null, order_count: 1, first_order_at: now, last_order_at: now })
+        // a new email replaces the old one; no email keeps what we had
+        .onDuplicateKeyUpdate({ name: body.name, email: body.email ?? sql<string | null>`email`, order_count: sql`order_count + 1`, last_order_at: now, id: sql`LAST_INSERT_ID(id)` })
         .executeTakeFirstOrThrow();
       const customerId = Number(cu.insertId);
       const blockedNow = await trx.selectFrom('customers').select('is_blocked').where('id', '=', customerId).executeTakeFirstOrThrow();
@@ -268,7 +285,7 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
       else await trx.insertInto('customer_addresses').values({ customer_id: customerId, area_id: area.id, address: body.address, note: body.note ?? null }).execute();
 
       // 2. Reserve stock, one conditional UPDATE per line, in stock-id order (lock order: stock → code → counter)
-      const soldOut: Array<{ productId: number; colourId: number; sizeId: number; title: string; size: string; colour: string }> = [];
+      const soldOut: Array<{ productId: number; colourId: number | null; sizeId: number; title: string; size: string; colour: string }> = [];
       for (const v of variants) {
         const r = await trx
           .updateTable('stock')
@@ -311,17 +328,14 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
         if (Number(u.numUpdatedRows) !== 1) throw unprocessable('code_rejected', codeRejectionMessage('used_up'), { reason: 'used_up' });
       }
 
-      // 4. Readable, gap-free order number from an atomic counter (the OK packet carries LAST_INSERT_ID)
-      const ctr = await sql`UPDATE counters SET value = LAST_INSERT_ID(value + 1) WHERE name = 'order_number'`.execute(trx);
-      let n = ctr.insertId !== undefined ? Number(ctr.insertId) : 0;
-      if (!n) n = (await sql<{ n: number }>`SELECT LAST_INSERT_ID() AS n`.execute(trx)).rows[0]!.n;
-      const number = `ADL-${n}`;
-
-      // 5. The order, its lines (with snapshots), code use, history and activity
+      // 4. The order, its lines (with snapshots), code use and history. The order number is set
+      // last (step 5): every order waits for the one counter row, so it is locked only for the
+      // final statements. Until then the row carries a placeholder no one ever sees (it is not
+      // committed), unique like the real one.
       const o = await trx
         .insertInto('orders')
         .values({
-          number,
+          number: `~${randomString(15)}`,
           tracking_token: randomString(24),
           idempotency_key: idempotencyKey,
           customer_id: customerId,
@@ -366,6 +380,13 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
         .execute();
       if (q.code.status === 'applied') await trx.insertInto('code_redemptions').values({ code_id: q.code.codeId, order_id: oid, phone }).execute();
       await trx.insertInto('order_status_history').values({ order_id: oid, from_status: null, to_status: 'new', actor_type: 'customer' }).execute();
+
+      // 5. Readable, gap-free order number from an atomic counter (the OK packet carries LAST_INSERT_ID)
+      const ctr = await sql`UPDATE counters SET value = LAST_INSERT_ID(value + 1) WHERE name = 'order_number'`.execute(trx);
+      let n = ctr.insertId !== undefined ? Number(ctr.insertId) : 0;
+      if (!n) n = (await sql<{ n: number }>`SELECT LAST_INSERT_ID() AS n`.execute(trx)).rows[0]!.n;
+      const number = `ADL-${n}`;
+      await trx.updateTable('orders').set({ number }).where('id', '=', oid).execute();
       await logActivity(trx, { type: 'customer', staffId: null, requestId }, 'order', oid, 'placed', undefined, { number, total: q.totalCents });
       return oid;
     });

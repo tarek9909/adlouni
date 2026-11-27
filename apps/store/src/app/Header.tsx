@@ -118,7 +118,12 @@ export function Header() {
   return (
     <>
       {/* the top bar scrolls away; only the main bar stays (64 px phone, 72 px laptop) */}
-      {cfg.data?.topBarText && <div className="bg-ink px-4 py-2 text-center text-[12px] tracking-wide text-white sm:text-[13px]">{cfg.data.topBarText}</div>}
+      {/* its height is kept while the config loads (it has text by default), so the page does not jump down when it arrives */}
+      {(cfg.isPending || cfg.data?.topBarText) && (
+        <div className="bg-ink px-4 py-2 text-center text-[12px] tracking-wide text-white sm:text-[13px]" aria-hidden={cfg.data ? undefined : true}>
+          {cfg.data?.topBarText ?? ' '}
+        </div>
+      )}
     <header className="sticky top-0 z-40 bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
       <div className="border-b border-line">
         <Container className="flex h-16 items-center gap-3 lg:h-[72px] lg:gap-8">

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Copy, Plus, Star } from 'lucide-react';
+import { Copy, LayoutGrid, List, Plus, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { can, useStaff } from '../../auth/session.ts';
@@ -8,15 +8,17 @@ import { qk } from '../../data/keys.ts';
 import { useCursorList } from '../../data/lists.ts';
 import { categoryOptions, useCategories } from '../../domain/catalog.ts';
 import { Thumb } from '../../domain/ProductPicker.tsx';
-import { useSelection, useUrlState } from '../../lib/hooks.ts';
+import { useSelection, useStoredState, useUrlState } from '../../lib/hooks.ts';
 import { money } from '../../lib/format.ts';
 import { Button, ButtonLink } from '../../ui/button.tsx';
-import { Field, SearchInput, Select } from '../../ui/fields.tsx';
-import { Badge, Card, EmptyState, PageHeader } from '../../ui/layout.tsx';
+import { Field, SearchInput, Segmented, Select } from '../../ui/fields.tsx';
+import { Card, EmptyState, PageHeader } from '../../ui/layout.tsx';
 import { Dialog, Menu } from '../../ui/overlay.tsx';
 import { BulkBar, DataTable, type Column } from '../../ui/table.tsx';
 import { bulkProducts, duplicateProduct, storeProduct, type BulkProductAction } from './actions.ts';
-import { STATUS_LABEL, STATUS_TONE, type ProductRow } from './types.ts';
+import { ProductGrid } from './ProductGrid.tsx';
+import { StatusMenu } from './StatusMenu.tsx';
+import { type ProductRow } from './types.ts';
 
 export default function ProductsPage() {
   const me = useStaff();
@@ -39,6 +41,27 @@ export default function ProductsPage() {
   const filtered = !!(f.q || f.category || f.status || f.featured || f.lowStock);
 
   const runBulk = (action: BulkProductAction, categoryId?: number) => bulk.run({ ids, action, categoryId }, { onSuccess: () => setSelected(new Set()) });
+
+  const rowMenu = (p: ProductRow) => (
+    <Menu
+      label={`Actions for ${p.title}`}
+      items={[
+        {
+          label: 'Duplicate',
+          icon: <Copy className="size-4" />,
+          onSelect: () =>
+            dup.run({ id: p.id, title: p.title }, {
+              onSuccess: (n) => {
+                storeProduct(qc, n);
+                navigate(`/products/${n.id}`);
+              },
+            }),
+        },
+        { label: p.is_featured ? 'Remove from featured' : 'Feature on home page', icon: <Star className="size-4" />, onSelect: () => bulk.run({ ids: [p.id], action: p.is_featured ? 'unfeature' : 'feature' }) },
+      ]}
+    />
+  );
+  const [view, setView] = useStoredState('adl:products-view', 'list', ['list', 'grid'] as const);
 
   const columns: Column<ProductRow>[] = [
     {
@@ -69,7 +92,7 @@ export default function ProductsPage() {
       align: 'right',
       mobile: 'side',
     },
-    { key: 'status', header: 'Status', cell: (p) => <Badge tone={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</Badge>, mobile: 'extra' },
+    { key: 'status', header: 'Status', cell: (p) => <StatusMenu product={p} canEdit={canEdit} />, mobile: 'extra' },
     ...(canEdit
       ? [
           {
@@ -77,24 +100,7 @@ export default function ProductsPage() {
             header: <span className="sr-only">Actions</span>,
             cell: (p: ProductRow) => (
               <span onClick={(e) => e.stopPropagation()}>
-                <Menu
-                  label={`Actions for ${p.title}`}
-                  items={[
-                    {
-                      label: 'Duplicate',
-                      icon: <Copy className="size-4" />,
-                      onSelect: () =>
-                        dup.run({ id: p.id, title: p.title }, {
-                          onSuccess: (n) => {
-                            storeProduct(qc, n);
-                            navigate(`/products/${n.id}`);
-                          },
-                        }),
-                    },
-                    { label: p.is_featured ? 'Remove from featured' : 'Feature on home page', icon: <Star className="size-4" />, onSelect: () => bulk.run({ ids: [p.id], action: p.is_featured ? 'unfeature' : 'feature' }) },
-                    { label: p.status === 'published' ? 'Hide from store' : 'Publish', onSelect: () => bulk.run({ ids: [p.id], action: p.status === 'published' ? 'hide' : 'publish' }) },
-                  ]}
-                />
+                {rowMenu(p)}
               </span>
             ),
             mobile: 'hide' as const,
@@ -109,11 +115,22 @@ export default function ProductsPage() {
       <PageHeader
         title="Products"
         actions={
-          canEdit && (
-            <ButtonLink to="/products/new" icon={<Plus className="size-4" />}>
-              New product
-            </ButtonLink>
-          )
+          <>
+            <Segmented
+              ariaLabel="View"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'list', label: <span className="flex items-center gap-1.5"><List className="size-4" aria-hidden />List</span> },
+                { value: 'grid', label: <span className="flex items-center gap-1.5"><LayoutGrid className="size-4" aria-hidden />Grid</span> },
+              ]}
+            />
+            {canEdit && (
+              <ButtonLink to="/products/new" icon={<Plus className="size-4" />}>
+                New product
+              </ButtonLink>
+            )}
+          </>
         }
       />
       <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap">
@@ -168,28 +185,52 @@ export default function ProductsPage() {
         </BulkBar>
       )}
 
-      <Card padded={false} className={list.placeholder ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-        <DataTable
-          rows={list.rows}
-          columns={columns}
-          rowKey={(p) => p.id}
-          rowHref={(p) => `/products/${p.id}`}
-          loading={list.loading}
-          error={list.error}
-          onRetry={() => list.refetch()}
-          selected={canEdit ? selected : undefined}
-          onSelectedChange={canEdit ? setSelected : undefined}
-          hasMore={list.hasMore}
-          onLoadMore={list.loadMore}
-          loadingMore={list.loadingMore}
-          empty={
-            <EmptyState
-              title={filtered ? 'No products match these filters' : 'No products yet'}
-              action={!filtered && canEdit ? <ButtonLink to="/products/new">Add your first product</ButtonLink> : undefined}
-            />
-          }
-        />
-      </Card>
+      {view === 'grid' ? (
+        <div className={list.placeholder ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+          <ProductGrid
+            rows={list.rows}
+            loading={list.loading}
+            error={list.error}
+            onRetry={() => list.refetch()}
+            canEdit={canEdit}
+            selected={selected}
+            onSelectedChange={setSelected}
+            hasMore={list.hasMore}
+            onLoadMore={list.loadMore}
+            loadingMore={list.loadingMore}
+            menu={rowMenu}
+            empty={
+                <EmptyState
+                  title={filtered ? 'No products match these filters' : 'No products yet'}
+                  action={!filtered && canEdit ? <ButtonLink to="/products/new">Add your first product</ButtonLink> : undefined}
+                />
+            }
+          />
+        </div>
+      ) : (
+        <Card padded={false} className={list.placeholder ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+          <DataTable
+            rows={list.rows}
+            columns={columns}
+            rowKey={(p) => p.id}
+            rowHref={(p) => `/products/${p.id}`}
+            loading={list.loading}
+            error={list.error}
+            onRetry={() => list.refetch()}
+            selected={canEdit ? selected : undefined}
+            onSelectedChange={canEdit ? setSelected : undefined}
+            hasMore={list.hasMore}
+            onLoadMore={list.loadMore}
+            loadingMore={list.loadingMore}
+            empty={
+              <EmptyState
+                title={filtered ? 'No products match these filters' : 'No products yet'}
+                action={!filtered && canEdit ? <ButtonLink to="/products/new">Add your first product</ButtonLink> : undefined}
+              />
+            }
+          />
+        </Card>
+      )}
 
       <Dialog
         open={moveOpen}

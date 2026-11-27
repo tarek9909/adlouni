@@ -12,9 +12,9 @@ import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
 import { addColour, deleteColour, saveStock, setProductSizes, storeProduct, updateColour, type StockChange } from './actions.ts';
 import type { ProductDetail } from './types.ts';
 
-const key = (c: number, s: number) => `${c}:${s}`;
+const key = (c: number | null, s: number) => `${c ?? 'none'}:${s}`;
 
-/** Sizes offered, colours, and the stock grid (colours × sizes) with low and zero cells highlighted. */
+/** Sizes offered, colours, and the stock grid (colour variants × sizes) with low and zero cells highlighted. */
 export function StockSection({ product, canEdit, lowStock }: { product: ProductDetail; canEdit: boolean; lowStock: number }) {
   const qc = useQueryClient();
   const sets = useSizeSets();
@@ -33,7 +33,12 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
   const offered = new Set(product.sizes.map((s) => s.id));
   const sizes = product.sizes;
   const byKey = useMemo(() => new Map(product.stock.map((s) => [key(s.colour_id, s.size_id), s])), [product.stock]);
+  const stockColours = [
+    ...product.colours,
+    ...(product.stock.some((s) => s.colour_id === null) ? [{ id: null, name: 'No colour', hex: '#E9E5E1', sort_order: 0 }] : []),
+  ];
   const dirty = Object.keys(edits).length > 0;
+  const cellValue = (c: number | null, s: number) => { const k = key(c, s); return (k in edits ? edits[k] : byKey.get(k)?.on_hand) ?? 0; };
 
   useEffect(() => {
     if (!flash.size) return;
@@ -52,8 +57,10 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
     const items: StockChange[] = [];
     for (const [k, v] of Object.entries(edits)) {
       if (v === null) continue;
-      const [c, s] = k.split(':').map(Number) as [number, number];
-      if (byKey.get(k)?.on_hand !== v) items.push({ colourId: c, sizeId: s, set: v });
+      const [rawColour, rawSize] = k.split(':');
+      const colourId = rawColour === 'none' ? null : Number(rawColour);
+      const sizeId = Number(rawSize);
+      if (byKey.get(k)?.on_hand !== v) items.push({ colourId, sizeId, set: v });
     }
     if (!items.length) return setEdits({});
     const r = await stock.run({ id: product.id, items }, { onSuccess: done });
@@ -66,7 +73,7 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
   function applyAll(mode: 'set' | 'add') {
     if (bulkValue === null) return;
     const next: Record<string, number | null> = { ...edits };
-    for (const c of product.colours)
+    for (const c of stockColours)
       for (const s of sizes) {
         const k = key(c.id, s.id);
         const row = byKey.get(k);
@@ -127,87 +134,140 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
           )}
         </Field>
 
-        {sizes.length > 0 && product.colours.length > 0 ? (
+        {sizes.length > 0 && stockColours.length > 0 ? (
           <div>
-            <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-              <p className="text-[13px] font-medium">On hand</p>
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[13px] font-semibold">Stock by colour and size</p>
+                <p className="mt-0.5 text-[12px] text-ink-3">Enter what is on the shelf. Available is on hand minus what open orders hold.</p>
+              </div>
               {canEdit && (
-                <div className="flex items-center gap-2">
-                  <NumberInput aria-label="Quantity for every cell" className="h-8 w-20" value={bulkValue} onChange={setBulkValue} min={0} max={100000} placeholder="Qty" />
-                  <Button size="sm" variant="outline" disabled={bulkValue === null} onClick={() => applyAll('set')}>
-                    Set all
-                  </Button>
-                  <Button size="sm" variant="outline" disabled={bulkValue === null} onClick={() => applyAll('add')}>
-                    Add to all
-                  </Button>
+                <div className="flex h-9 items-center rounded-sm border border-line-strong bg-card">
+                  <NumberInput aria-label="Quantity for every cell" className="h-full w-16 rounded-none border-0 bg-transparent px-2 text-center focus:ring-0" value={bulkValue} onChange={setBulkValue} min={0} max={100000} placeholder="Qty" />
+                  {(['set', 'add'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      disabled={bulkValue === null}
+                      onClick={() => applyAll(mode)}
+                      className="h-full border-l border-line-strong px-3 text-[13px] font-medium whitespace-nowrap transition-colors hover:bg-muted disabled:text-ink-3 disabled:hover:bg-transparent"
+                    >
+                      {mode === 'set' ? 'Set all' : 'Add to all'}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
-            <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-              <table className="w-full min-w-max border-collapse text-sm">
+            <div className="overflow-x-auto rounded-md border border-line">
+              <table className="min-w-full border-collapse text-sm">
                 <thead>
-                  <tr>
-                    <th className="sticky left-0 z-10 bg-card py-2 pr-3 text-left text-[12px] font-semibold text-ink-2">Colour</th>
+                  <tr className="bg-surface">
+                    <th className="sticky left-0 z-10 w-full min-w-32 bg-surface px-3 py-2 text-left text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{product.colours.length ? 'Colour' : 'Variant'}</th>
                     {sizes.map((s) => (
-                      <th key={s.id} className="px-1 py-2 text-center text-[12px] font-semibold text-ink-2">
+                      <th key={s.id} className="min-w-[84px] px-2 py-2 text-center text-[12px] font-semibold text-ink-2">
                         {s.label}
                       </th>
                     ))}
+                    <th className="border-l border-line px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-ink-3 uppercase">Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {product.colours.map((c) => (
-                    <tr key={c.id} className="border-t border-line">
-                      <th scope="row" className="sticky left-0 z-10 bg-card py-2 pr-3 text-left font-medium whitespace-nowrap">
-                        <span className="inline-flex items-center gap-2">
-                          <span className="size-3 rounded-full border border-black/10" style={{ background: c.hex }} />
-                          {c.name}
-                        </span>
-                      </th>
-                      {sizes.map((s) => {
-                        const k = key(c.id, s.id);
-                        const row = byKey.get(k);
-                        const edited = k in edits;
-                        const val = edited ? edits[k] : (row?.on_hand ?? 0);
-                        const avail = (val ?? 0) - (row?.reserved ?? 0);
-                        return (
-                          <td key={s.id} className={cx('px-1 py-1.5 text-center', flash.has(k) && 'animate-flash')}>
-                            <input
-                              inputMode="numeric"
-                              aria-label={`${c.name} ${s.label} on hand`}
-                              disabled={!canEdit}
-                              value={val ?? ''}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/\D/g, '');
-                                setEdits((x) => ({ ...x, [k]: raw === '' ? null : Math.min(100000, Number(raw)) }));
-                              }}
-                              onFocus={(e) => e.target.select()}
-                              className={cx(
-                                'h-9 w-16 rounded-sm border text-center tabular focus:border-ink focus:outline-none disabled:bg-transparent',
-                                edited ? 'border-ink bg-[#fffbe6]' : avail <= 0 ? 'border-danger/40 bg-danger-soft/50' : avail <= lowStock ? 'border-warn/30 bg-warn-soft/50' : 'border-line-strong bg-card',
-                              )}
-                            />
-                            {(row?.reserved ?? 0) > 0 && <div className="mt-0.5 text-[10px] text-ink-3">{row!.reserved} held</div>}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                  {stockColours.map((c) => {
+                    let rowOnHand = 0;
+                    let rowAvail = 0;
+                    return (
+                      <tr key={c.id} className="border-t border-line">
+                        <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 text-left font-medium whitespace-nowrap">
+                          <span className="inline-flex items-center gap-2">
+                            {c.id !== null && <span className="size-3.5 rounded-full border border-black/10" style={{ background: c.hex }} />}
+                            {c.name}
+                          </span>
+                        </th>
+                        {sizes.map((s) => {
+                          const k = key(c.id, s.id);
+                          const row = byKey.get(k);
+                          const edited = k in edits;
+                          const val = edited ? edits[k] : (row?.on_hand ?? 0);
+                          const held = row?.reserved ?? 0;
+                          const avail = (val ?? 0) - held;
+                          rowOnHand += val ?? 0;
+                          rowAvail += Math.max(0, avail);
+                          return (
+                            <td key={s.id} className={cx('px-2 pt-2 pb-1 text-center align-top', flash.has(k) && 'animate-flash')}>
+                              <input
+                                inputMode="numeric"
+                                aria-label={`${c.name} ${s.label} on hand`}
+                                disabled={!canEdit}
+                                value={val ?? ''}
+                                onChange={(e) => {
+                                  const raw = e.target.value.replace(/\D/g, '');
+                                  setEdits((x) => ({ ...x, [k]: raw === '' ? null : Math.min(100000, Number(raw)) }));
+                                }}
+                                onFocus={(e) => e.target.select()}
+                                className={cx(
+                                  'h-10 w-[68px] rounded-sm border text-center text-[15px] font-medium tabular transition-colors focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none disabled:cursor-default',
+                                  edited
+                                    ? 'border-ink bg-[#fffbe6] ring-1 ring-ink'
+                                    : avail <= 0
+                                      ? 'border-danger/30 bg-danger-soft/60 text-danger'
+                                      : avail <= lowStock
+                                        ? 'border-warn/30 bg-warn-soft/60 text-warn'
+                                        : 'border-line-strong bg-card hover:border-ink-3',
+                                )}
+                              />
+                              <div className="mt-1 h-3.5 text-[10px] leading-none text-ink-3">{held > 0 ? `${held} held` : ''}</div>
+                            </td>
+                          );
+                        })}
+                        <td className="border-l border-line px-3 py-2 text-right align-top whitespace-nowrap">
+                          <span className="block text-[15px] font-semibold tabular">{rowOnHand.toLocaleString('en-US')}</span>
+                          <span className="block text-[11px] text-ink-3 tabular">{rowAvail.toLocaleString('en-US')} available</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
+                {stockColours.length > 1 && (
+                  <tfoot>
+                    <tr className="border-t border-line bg-surface">
+                      <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left text-[11px] font-semibold tracking-wide text-ink-3 uppercase">
+                        All colours
+                      </th>
+                      {sizes.map((s) => (
+                        <td key={s.id} className="px-2 py-2 text-center text-[13px] font-semibold tabular">
+                          {stockColours.reduce((n, c) => n + cellValue(c.id, s.id), 0).toLocaleString('en-US')}
+                        </td>
+                      ))}
+                      <td className="border-l border-line px-3 py-2 text-right text-[13px] font-semibold tabular">
+                        {stockColours.reduce((n, c) => n + sizes.reduce((m, s) => m + cellValue(c.id, s.id), 0), 0).toLocaleString('en-US')}
+                      </td>
+                    </tr>
+                  </tfoot>
+                )}
               </table>
             </div>
-            <p className="mt-2 text-[12px] text-ink-3">
-              <span className="mr-3 inline-block size-2.5 rounded-xs bg-danger-soft align-middle" /> Sold out
-              <span className="mr-3 ml-4 inline-block size-2.5 rounded-xs bg-warn-soft align-middle" /> {lowStock} or fewer left · “held” = reserved by open orders
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-ink-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-3 rounded-xs border border-danger/30 bg-danger-soft/60" /> Sold out
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-3 rounded-xs border border-warn/30 bg-warn-soft/60" /> {lowStock} or fewer available
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-3 rounded-xs border border-ink bg-[#fffbe6]" /> Not saved yet
+              </span>
+              <span>“held” = reserved by open orders</span>
+            </div>
             {dirty && canEdit && (
-              <div className="mt-3 flex animate-pop-in flex-col gap-2 rounded-sm bg-muted p-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-[13px]">Unsaved stock changes</span>
+              <div className="sticky bottom-3 z-20 mt-4 flex animate-pop-in flex-col gap-2 rounded-md bg-ink p-3 pl-4 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-[13px] font-medium">
+                  Unsaved stock changes · {Object.keys(edits).length} {Object.keys(edits).length === 1 ? 'cell' : 'cells'}
+                </span>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setEdits({})}>
+                  <button type="button" onClick={() => setEdits({})} className="h-8 rounded-sm px-3 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white">
                     Discard
-                  </Button>
-                  <Button size="sm" loading={stock.pending} onClick={save}>
+                  </button>
+                  <Button size="sm" variant="outline" className="border-transparent" loading={stock.pending} onClick={save}>
                     Save stock
                   </Button>
                 </div>
@@ -215,7 +275,7 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
             )}
           </div>
         ) : (
-          <InlineAlert tone="warn">Tick at least one size and add a colour to enter stock.</InlineAlert>
+          <InlineAlert tone="warn">Tick at least one size to enter stock.</InlineAlert>
         )}
       </div>
 

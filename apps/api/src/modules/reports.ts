@@ -58,9 +58,9 @@ reportsRouter.get('/overview', async (req, res) => {
     dbRo
       .selectFrom('stock as s')
       .innerJoin('products as p', 'p.id', 's.product_id')
-      .innerJoin('colours as c', 'c.id', 's.colour_id')
+      .leftJoin('colours as c', 'c.id', 's.colour_id')
       .innerJoin('sizes as z', 'z.id', 's.size_id')
-      .select(['p.id as product_id', 'p.title', 'c.name as colour', 'z.label as size', 's.available'])
+      .select(['p.id as product_id', 'p.title', sql<string>`COALESCE(c.name, 'No colour')`.as('colour'), 'z.label as size', 's.available'])
       .where('s.available', '<=', s.lowStockThreshold)
       .where('p.status', '=', 'published')
       .orderBy('s.available')

@@ -6,6 +6,7 @@ import { can, useStaff } from '../../auth/session.ts';
 import { useAction } from '../../data/actions.ts';
 import { api, type WithEtag } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
+import { useCategories, useSizeCharts, useSizeSets } from '../../domain/catalog.ts';
 import { useForm, useUnsavedGuard } from '../../lib/hooks.ts';
 import { dateTime } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
@@ -42,6 +43,10 @@ export default function ProductPage() {
     staleTime: 60_000,
     enabled: Number.isInteger(id) && id > 0,
   });
+  // the editor needs these too: start them now, next to the product, instead of after it (same cache)
+  useCategories();
+  useSizeCharts();
+  useSizeSets();
   if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return <Editor key={id} data={q.data} />;
@@ -59,7 +64,7 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
   const dup = useAction(duplicateProduct);
   const base = useRef(p.updated_at);
   const [stale, setStale] = useState(false);
-  useUnsavedGuard(form.dirty);
+  const guard = useUnsavedGuard(form.dirty);
 
   // someone else (or a sub-section save) changed the main fields: refresh the form if it is untouched
   useEffect(() => {
@@ -108,6 +113,7 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
 
   return (
     <div className="pb-20">
+      {guard.dialog}
       <PageHeader
         back={{ to: '/products', label: 'Products' }}
         title={p.title}
@@ -149,7 +155,7 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
       />
       {new URLSearchParams(loc.search).get('new') && p.photos.length === 0 && (
         <div className="mb-4">
-          <InlineAlert tone="ok">Product created. Now add photos and enter the stock for each colour and size.</InlineAlert>
+          <InlineAlert tone="ok">Product created. Now add its photos. Stock can be changed below at any time.</InlineAlert>
         </div>
       )}
       {stale && (

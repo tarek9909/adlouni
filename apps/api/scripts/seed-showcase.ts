@@ -272,7 +272,7 @@ async function main() {
       }
     }
     await sql`INSERT INTO stock (product_id, colour_id, size_id, on_hand, reserved)
-      SELECT c.product_id, c.id, ps.size_id, 60, 0 FROM colours c JOIN product_sizes ps ON ps.product_id = c.product_id WHERE c.product_id = ${pid}`.execute(db);
+      SELECT c.product_id, c.id, ps.size_id, ${60 * Number(process.env.SHOWCASE_SCALE ?? 1)}, 0 FROM colours c JOIN product_sizes ps ON ps.product_id = c.product_id WHERE c.product_id = ${pid}`.execute(db);
     await sql`UPDATE products p JOIN categories c ON c.id = p.category_id
       SET p.search_text = LEFT(CONCAT_WS(' ', c.name, (SELECT GROUP_CONCAT(co.name SEPARATOR ' ') FROM colours co WHERE co.product_id = p.id)), 500)
       WHERE p.id = ${pid}`.execute(db);
@@ -425,6 +425,7 @@ async function main() {
     if (dow === 6 || dow === 0) rate *= 1.35;
     if (dayStart > NOW - 96 * D && dayStart < NOW - 76 * D) rate *= 1.25; // summer sale
     if (dayStart > NOW - 11 * D) rate *= 1.2; // outerwear sale
+    rate *= Number(process.env.SHOWCASE_SCALE ?? 1); // the speed benchmark (perf/) seeds a busier store
     const n = Math.max(0, Math.round(rate + (rand() - 0.5) * rate * 0.7));
     for (let i = 0; i < n; i++) {
       const hour = weighted([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], (h) => (h >= 16 && h <= 20 ? 3 : h >= 11 ? 2 : 1)); // Beirut time

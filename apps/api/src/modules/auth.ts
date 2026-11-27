@@ -3,18 +3,24 @@ import { Router, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../config.ts';
-import { db, withTx } from '../db/index.ts';
+import { db, withTx, type Db, type Tx } from '../db/index.ts';
 import { logActivity } from '../lib/audit.ts';
 import { AppError, parse, unauthorized } from '../lib/errors.ts';
 import { sendMail } from '../lib/notify.ts';
+import { perfStep } from '../lib/perf.ts';
 import { getSettings } from '../lib/settings.ts';
 import { randomToken, sha256 } from '../lib/util.ts';
 import { requireStaff, SESSION_COOKIE } from '../middleware/core.ts';
 import type { StaffContext } from '../types.ts';
 
-export const hashPassword = (pw: string) => hash(pw, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+export const hashPassword = (pw: string) => perfStep('password hash', () => hash(pw, { memoryCost: 19456, timeCost: 2, parallelism: 1 }));
 // verifying against a dummy hash keeps the response time the same whether or not the email exists
 const DUMMY_HASH = await hashPassword('dummy-password-for-timing');
+/**
+ * Stored for an invited staff member until they set a password: not an argon2 hash, so no
+ * password can match it. (Hashing a random password instead cost a full argon2 run per invite.)
+ */
+export const NO_PASSWORD_YET = '!invited';
 
 export const PasswordSchema = z.string().min(10, 'Use at least 10 characters.').max(200);
 
@@ -28,9 +34,9 @@ function setSessionCookie(res: Response, token: string) {
   });
 }
 
-export async function createSession(staffId: number, ip: string | undefined, userAgent: string | undefined): Promise<string> {
+export async function createSession(staffId: number, ip: string | undefined, userAgent: string | undefined, q: Db | Tx = db): Promise<string> {
   const token = randomToken(32);
-  await db
+  await q
     .insertInto('sessions')
     .values({
       staff_id: staffId,
@@ -81,11 +87,17 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
     .select(['id', 'name', 'email', 'role', 'password_hash', 'is_active'])
     .where('email', '=', body.email)
     .executeTakeFirst();
-  const ok = await verify(staff?.password_hash ?? DUMMY_HASH, body.password).catch(() => false);
+  // an account without a usable password is checked against the dummy hash, so it answers in the same time
+  const usable = staff?.password_hash.startsWith('$argon2') ? staff.password_hash : undefined;
+  const ok = (await perfStep('password hash', () => verify(usable ?? DUMMY_HASH, body.password)).catch(() => false)) && usable !== undefined;
   if (!staff || !ok || !staff.is_active) throw new AppError(401, 'bad_credentials', 'Email or password is not correct.');
-  const token = await createSession(staff.id, req.ip, req.get('user-agent'));
-  await db.updateTable('staff').set({ last_login_at: new Date() }).where('id', '=', staff.id).execute();
-  await logActivity(db, { type: 'staff', staffId: staff.id, requestId: req.id ? String(req.id) : null }, 'staff', staff.id, 'login');
+  // one transaction, so a deadlock with another sign-in of the same account is retried, not a 500
+  const token = await withTx(async (trx) => {
+    const t = await createSession(staff.id, req.ip, req.get('user-agent'), trx);
+    await trx.updateTable('staff').set({ last_login_at: new Date() }).where('id', '=', staff.id).execute();
+    await logActivity(trx, { type: 'staff', staffId: staff.id, requestId: req.id ? String(req.id) : null }, 'staff', staff.id, 'login');
+    return t;
+  });
   setSessionCookie(res, token);
   const perms = await db.selectFrom('staff_permissions').select(['area', 'level']).where('staff_id', '=', staff.id).execute();
   res.json(await meResponse({ id: staff.id, name: staff.name, email: staff.email, role: staff.role, permissions: Object.fromEntries(perms.map((p) => [p.area, p.level])), sessionId: 0 }));
@@ -102,7 +114,7 @@ authRouter.get('/me', requireStaff, async (req, res) => {
   res.json(await meResponse(req.staff!));
 });
 
-const forgotLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false });
+const forgotLimiter = rateLimit({ windowMs: 15 * 60_000, limit: config.FORGOT_RATE_PER_15MIN, standardHeaders: 'draft-8', legacyHeaders: false });
 
 authRouter.post('/forgot', forgotLimiter, async (req, res) => {
   const { email } = parse(z.object({ email: z.string().trim().toLowerCase().max(190) }), req.body);

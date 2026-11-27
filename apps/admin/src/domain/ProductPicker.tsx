@@ -25,12 +25,12 @@ export interface ProductDetailLite {
   price_cents: number;
   sizes: { id: number; label: string }[];
   colours: { id: number; name: string; hex: string }[];
-  stock: { colour_id: number; size_id: number; available: number }[];
+  stock: { colour_id: number | null; size_id: number; available: number }[];
 }
 
 export interface PickedLine {
   productId: number;
-  colourId: number;
+  colourId: number | null;
   sizeId: number;
   qty: number;
   title: string;
@@ -59,7 +59,7 @@ export function Thumb({ src, alt, className }: { src: string | null | undefined;
   );
 }
 
-/** Choose a product, then its colour, size and quantity (order edits and exchanges). */
+/** Choose a product, optional colour, size and quantity (order edits and exchanges). */
 export function ProductPicker({ open, onOpenChange, onPick, title = 'Add an item' }: { open: boolean; onOpenChange: (v: boolean) => void; onPick: (l: PickedLine) => void; title?: string }) {
   const [q, setQ] = useState('');
   const [productId, setProductId] = useState<number | null>(null);
@@ -94,6 +94,10 @@ export function ProductPicker({ open, onOpenChange, onPick, title = 'Add an item
   }, [detail.data]);
 
   const d = detail.data;
+  const colourOptions = d ? [
+    ...d.colours,
+    ...(d.stock.some((x) => x.colour_id === null) ? [{ id: null, name: 'No colour', hex: '#E9E5E1' }] : []),
+  ] : [];
   const avail = (c: number | null, s: number) => d?.stock.find((x) => x.colour_id === c && x.size_id === s)?.available ?? 0;
   const max = d && sizeId ? avail(colourId, sizeId) : 0;
 
@@ -110,16 +114,16 @@ export function ProductPicker({ open, onOpenChange, onPick, title = 'Add an item
               Back
             </Button>
             <Button
-              disabled={!d || !colourId || !sizeId || !qty || qty < 1}
+              disabled={!d || !sizeId || !qty || qty < 1}
               onClick={() => {
-                if (!d || !colourId || !sizeId || !qty) return;
+                if (!d || !sizeId || !qty) return;
                 onPick({
                   productId: d.id,
                   colourId,
                   sizeId,
                   qty,
                   title: d.title,
-                  colour: d.colours.find((c) => c.id === colourId)!.name,
+                  colour: colourOptions.find((c) => c.id === colourId)?.name === 'No colour' ? '' : colourOptions.find((c) => c.id === colourId)?.name ?? '',
                   size: d.sizes.find((s) => s.id === sizeId)!.label,
                   priceCents: d.price_cents,
                 });
@@ -161,15 +165,15 @@ export function ProductPicker({ open, onOpenChange, onPick, title = 'Add an item
           <p className="font-medium">
             {d.title} <span className="font-normal text-ink-2">· {money(d.price_cents)}</span>
           </p>
-          <Field label="Colour">
-            <Select value={colourId ?? ''} onChange={(e) => { setColourId(Number(e.target.value)); setSizeId(null); }}>
-              {d.colours.map((c) => (
-                <option key={c.id} value={c.id}>
+          {colourOptions.some((c) => c.id !== null) && <Field label="Colour">
+            <Select value={colourId ?? ''} onChange={(e) => { setColourId(e.target.value === '' ? null : Number(e.target.value)); setSizeId(null); }}>
+              {colourOptions.map((c) => (
+                <option key={c.id ?? 'none'} value={c.id ?? ''}>
                   {c.name}
                 </option>
               ))}
             </Select>
-          </Field>
+          </Field>}
           <Field label="Size">
             <div className="flex flex-wrap gap-2">
               {d.sizes.map((s) => {

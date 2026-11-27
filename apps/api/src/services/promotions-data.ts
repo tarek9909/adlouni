@@ -13,7 +13,8 @@ export interface PromotionSet {
  * Loads promotions that are running or scheduled, with their targets. Cached in memory
  * until the next start or end time, or until an admin change invalidates 'promotions'.
  */
-export async function loadPromotions(q: Db | Tx = db): Promise<PromotionSet> {
+/** Running and scheduled promotions; cached, except inside a transaction or with fresh = true. */
+export async function loadPromotions(q: Db | Tx = db, fresh = q !== db): Promise<PromotionSet> {
   const load = async (): Promise<PromotionSet> => {
     const now = new Date();
     const rows = await q
@@ -47,12 +48,12 @@ export async function loadPromotions(q: Db | Tx = db): Promise<PromotionSet> {
       .filter((x) => x > t);
     return { promotions, nextChangeAt: Math.min(Infinity, ...changes) };
   };
-  if (q !== db) return load();
+  if (fresh) return load();
   const hit = cache.get<PromotionSet>('promotions:all');
   if (hit && hit.nextChangeAt > Date.now()) return hit;
-  const fresh = await load();
-  cache.set('promotions:all', fresh, Math.min(60_000, fresh.nextChangeAt - Date.now()), [TAGS.promotions]);
-  return fresh;
+  const loaded = await load();
+  cache.set('promotions:all', loaded, Math.min(60_000, loaded.nextChangeAt - Date.now()), [TAGS.promotions]);
+  return loaded;
 }
 
 /** Loads a code by its text with the per-phone usage count; optionally locks the code row. */

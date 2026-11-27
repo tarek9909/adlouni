@@ -20,6 +20,8 @@ function mounts(): Record<string, string> {
   const app = readFileSync(join(SRC, 'app.ts'), 'utf8');
   const m: Record<string, string> = { storeRouter: '/api/v1', seoRouter: '' };
   for (const [, at, name] of app.matchAll(/admin\.use\('([^']+)', (\w+Router)\)/g)) m[name!] = `/api/v1/admin${at === '/' ? '' : at}`;
+  // other public routers mounted on the store router (the unsubscribe link)
+  for (const [, name] of app.matchAll(/store\.use\((\w+Router)\)/g)) m[name!] = '/api/v1';
   return m;
 }
 

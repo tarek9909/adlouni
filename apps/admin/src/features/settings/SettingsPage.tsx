@@ -8,6 +8,8 @@ import { money, setTimeZone } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
 import { Field, MoneyInput, NumberInput, Switch, TextArea, TextField, TextInput } from '../../ui/fields.tsx';
 import { Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '../../ui/layout.tsx';
+import { useStaff } from '../../auth/session.ts';
+import { EmailCard } from './EmailCard.tsx';
 
 interface Settings {
   store: {
@@ -120,7 +122,8 @@ function Form({ initial }: { initial: Settings }) {
   const [base, setBase] = useState<Settings>(initial);
   const [error, setError] = useState<string | null>(null);
   const dirty = useMemo(() => JSON.stringify(v) !== JSON.stringify(base), [v, base]);
-  useUnsavedGuard(dirty);
+  const guard = useUnsavedGuard(dirty);
+  const me = useStaff();
   useEffect(() => setTimeZone(base.store.timeZone), [base.store.timeZone]);
   const setStore = (p: Partial<Settings['store']>) => setV((x) => ({ ...x, store: { ...x.store, ...p } }));
 
@@ -144,6 +147,7 @@ function Form({ initial }: { initial: Settings }) {
 
   return (
     <div className="pb-20">
+      {guard.dialog}
       <PageHeader title="Settings" description="Only owners see this page." />
       {error && (
         <div className="mb-4">
@@ -224,6 +228,9 @@ function Form({ initial }: { initial: Settings }) {
             <TextField label="Email me new orders at" optional type="email" value={v.ownerNotifyEmail} maxLength={190} onChange={(e) => setV((x) => ({ ...x, ownerNotifyEmail: e.target.value }))} />
           </div>
         </Card>
+        <div className="lg:col-span-2">
+          <EmailCard ownerEmail={me.email} />
+        </div>
         <Card title="WhatsApp messages" className="lg:col-span-2">
           <div className="grid gap-6 lg:grid-cols-2">
             {TEMPLATES.map((t) => (

@@ -161,11 +161,29 @@ storeRouter.get('/products', async (req, res) => {
     if (colourNames.length) {
       q = q.where((eb) => eb.exists(eb.selectFrom('colours as co').select('co.id').whereRef('co.product_id', '=', 'p.id').where('co.name', 'in', colourNames)));
     }
+    const cur = decodeCursor<Cursor>(f.cursor);
+    // While a promotion runs, shoppers see sale prices, so the price sort and the price filter must
+    // use them too (sorting by list price showed $27.34 before a jacket on sale at $23.70). The
+    // matching products are priced here with the same function as the cards and sorted in memory:
+    // a clothing catalogue is hundreds of products, and the page is cached like any other.
+    if (running.length && (f.sort !== 'newest' || f.minPrice !== undefined || f.maxPrice !== undefined)) {
+      const all = (await q.execute())
+        .map((r) => ({ r, shown: priceLine({ key: String(r.id), productId: r.id, categoryId: r.category_id, qty: 1, unitPriceCents: r.price_cents }, running).unitCents }))
+        .filter((x) => (f.minPrice === undefined || x.shown >= f.minPrice) && (f.maxPrice === undefined || x.shown <= f.maxPrice));
+      const key = (x: (typeof all)[number]) => (f.sort === 'newest' ? x.r.published_at!.getTime() : x.shown);
+      const dir = f.sort === 'price_asc' ? 1 : -1;
+      all.sort((a, b) => dir * (key(a) - key(b)) || dir * (a.r.id - b.r.id));
+      // a cursor from the other path (a promotion started between two pages) still works
+      const cv = cur ? (f.sort === 'newest' ? new Date(cur.v).getTime() : Number(cur.v)) : 0;
+      const after = cur ? all.filter((x) => dir * (key(x) - cv) > 0 || (key(x) === cv && dir * (x.r.id - cur.id) > 0)) : all;
+      const page = after.slice(0, f.limit);
+      const last = page.at(-1);
+      return { items: await toCards(page.map((x) => x.r), running), nextCursor: after.length > f.limit && last ? encodeCursor({ v: f.sort === 'newest' ? last.r.published_at!.toISOString() : key(last), id: last.r.id } satisfies Cursor) : null };
+    }
     if (f.minPrice !== undefined) q = q.where('p.price_cents', '>=', f.minPrice);
     if (f.maxPrice !== undefined) q = q.where('p.price_cents', '<=', f.maxPrice);
 
     // Keyset paging, written as A < x OR (A = x AND id < y) so MySQL uses the index range
-    const cur = decodeCursor<Cursor>(f.cursor);
     if (f.sort === 'newest') {
       if (cur) {
         const at = new Date(String(cur.v));

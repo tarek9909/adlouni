@@ -18,7 +18,7 @@ export interface ProductDetail {
   sizes: { id: number; label: string; sort_order: number }[];
   colours: { id: number; name: string; hex: string; sort_order: number }[];
   photos: { id: number; colour_id: number | null; width: number; height: number; sort_order: number; is_cover: boolean; urls: { small: string; medium: string; large: string } }[];
-  stock: { id: number; colour_id: number; size_id: number; on_hand: number; reserved: number; available: number }[];
+  stock: { id: number; colour_id: number | null; size_id: number; on_hand: number; reserved: number; available: number }[];
 }
 
 export interface ProductRow {

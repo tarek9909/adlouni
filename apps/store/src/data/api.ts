@@ -21,6 +21,19 @@ export function qs(q?: Query): string {
   return s ? `?${s}` : '';
 }
 
+/**
+ * The store page a request comes from (e.g. store/products/:slug), for the API's speed log
+ * (perf/GOAL.md). Sent only in development builds, so production requests stay simple CORS
+ * requests with no preflight.
+ */
+export function screenName(pathname: string = typeof location === 'undefined' ? '/' : location.pathname): string {
+  const p = pathname.replace(/\/+$/, '');
+  const m = /^\/(c|products|order|pages)\/[^/]+$/.exec(p);
+  const name = m ? `/${m[1]}/${m[1] === 'order' ? ':token' : ':slug'}` : p || '/home';
+  return `store${name}`;
+}
+const SEND_SCREEN = import.meta.env.DEV || import.meta.env.VITE_PERF_SCREEN === '1';
+
 async function send<T>(method: string, path: string, opts: { query?: Query; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
   const timeout = AbortSignal.timeout(15_000);
   const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
@@ -29,7 +42,7 @@ async function send<T>(method: string, path: string, opts: { query?: Query; body
     res = await fetch(`${API}${path}${qs(opts.query)}`, {
       method,
       signal,
-      headers: { Accept: 'application/json', ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...opts.headers },
+      headers: { Accept: 'application/json', ...(SEND_SCREEN ? { 'X-Screen': screenName() } : {}), ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...opts.headers },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch (e) {

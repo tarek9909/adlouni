@@ -14,7 +14,9 @@ const EnvSchema = z.object({
   /** Read-only user (role_app_ro): reports and, later, assistant read tools */
   DATABASE_RO_URL: z.string().url(),
   DB_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
-  DB_RO_POOL_SIZE: z.coerce.number().int().min(1).max(20).default(3),
+  // reports run up to 9 queries at once (the overview), which waited in turn on 3 connections;
+  // 5 is the read-only user's own limit in db/roles.sql (MAX_USER_CONNECTIONS)
+  DB_RO_POOL_SIZE: z.coerce.number().int().min(1).max(20).default(5),
 
   /** Public URLs */
   PUBLIC_STORE_URL: z.string().url().default('http://localhost:5175'),
@@ -39,6 +41,8 @@ const EnvSchema = z.object({
   /** Email: an SMTP URL, or "json" to log messages instead of sending (development and tests) */
   SMTP_URL: z.string().default('json'),
   MAIL_FROM: z.string().default('Adlouni <no-reply@localhost>'),
+  /** Encrypts secrets kept in the database (the Gmail app password) and signs unsubscribe links. Required in production. */
+  SETTINGS_SECRET: z.string().min(32).optional(),
 
   /** Store HTML for SEO meta injection (the built store app's index.html) */
   STORE_INDEX_HTML: z.string().optional(),
@@ -54,6 +58,8 @@ const EnvSchema = z.object({
   JOBS_ENABLED: bool.default(true),
   /** public cart-quote and order requests per IP per minute */
   CHECKOUT_RATE_PER_MIN: z.coerce.number().int().positive().default(60),
+  /** password-reset requests per IP per 15 minutes (raised only in the speed benchmark's test settings) */
+  FORGOT_RATE_PER_15MIN: z.coerce.number().int().positive().default(5),
   TRUST_PROXY: bool.default(false),
 });
 

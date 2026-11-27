@@ -78,6 +78,71 @@ export async function computeDay(q: Db, day: string, tz: string): Promise<DayTot
   };
 }
 
+/**
+ * The same totals as computeDay for many days at once: four grouped queries over a table of the
+ * days' local start and end, instead of four queries per day one after another (a 30-day report
+ * with no roll-up took 120 queries in a row).
+ */
+export async function computeDays(q: Db, days: string[], tz: string): Promise<DayTotals[]> {
+  if (!days.length) return [];
+  if (days.length === 1) return [await computeDay(q, days[0]!, tz)];
+  const windows = sql.join(
+    days.map((d, i) => (i === 0 ? sql`SELECT ${d} AS day, ${localDayStart(d, tz)} AS s, ${localDayStart(addDays(d, 1), tz)} AS e` : sql`SELECT ${d}, ${localDayStart(d, tz)}, ${localDayStart(addDays(d, 1), tz)}`)),
+    sql` UNION ALL `,
+  );
+  const counted = sql.join(COUNTED.map((s) => sql`${s}`));
+  // the whole span as well, so MySQL can range-scan each date index once
+  const sorted = [...days].sort();
+  const lo = localDayStart(sorted[0]!, tz);
+  const hi = localDayStart(addDays(sorted.at(-1)!, 1), tz);
+  type Placed = { day: string; n: number; gross: number; savings: number; codes: number; delivery: number; net: number };
+  const [placed, delivered, closed, customers] = await Promise.all([
+    sql<Placed>`SELECT d.day, COUNT(o.id) AS n,
+        COALESCE(SUM(o.subtotal_cents + o.promo_savings_cents), 0) AS gross,
+        COALESCE(SUM(o.promo_savings_cents + o.order_offer_cents), 0) AS savings,
+        COALESCE(SUM(o.code_discount_cents), 0) AS codes,
+        COALESCE(SUM(o.delivery_fee_cents), 0) AS delivery,
+        COALESCE(SUM(o.total_cents), 0) AS net
+      FROM (${windows}) d
+      JOIN orders o ON o.placed_at >= d.s AND o.placed_at < d.e AND o.status IN (${counted}) AND o.exchange_of_order_id IS NULL
+      WHERE o.placed_at >= ${lo} AND o.placed_at < ${hi}
+      GROUP BY d.day`.execute(q),
+    sql<{ day: string; n: number }>`SELECT d.day, COUNT(*) AS n FROM (${windows}) d JOIN orders o ON o.delivered_at >= d.s AND o.delivered_at < d.e WHERE o.delivered_at >= ${lo} AND o.delivered_at < ${hi} GROUP BY d.day`.execute(q),
+    sql<{ day: string; status: string; n: number }>`SELECT d.day, o.status, COUNT(*) AS n FROM (${windows}) d JOIN orders o ON o.closed_at >= d.s AND o.closed_at < d.e WHERE o.closed_at >= ${lo} AND o.closed_at < ${hi} GROUP BY d.day, o.status`.execute(q),
+    sql<{ day: string; new_c: number; ret_c: number }>`SELECT d.day,
+        COUNT(DISTINCT CASE WHEN c.first_order_at >= d.s THEN c.id END) AS new_c,
+        COUNT(DISTINCT CASE WHEN c.first_order_at < d.s THEN c.id END) AS ret_c
+      FROM (${windows}) d
+      JOIN orders o ON o.placed_at >= d.s AND o.placed_at < d.e
+      JOIN customers c ON c.id = o.customer_id
+      WHERE o.placed_at >= ${lo} AND o.placed_at < ${hi}
+      GROUP BY d.day`.execute(q),
+  ]);
+  const by = <T extends { day: string }>(rows: T[]) => new Map(rows.map((r) => [String(r.day), r]));
+  const P = by(placed.rows);
+  const Dl = by(delivered.rows);
+  const C = by(customers.rows);
+  return days.map((day) => {
+    const p = P.get(day);
+    const closedN = (s: string) => Number(closed.rows.find((c) => String(c.day) === day && c.status === s)?.n ?? 0);
+    return {
+      day,
+      orders_placed: Number(p?.n ?? 0),
+      orders_delivered: Number(Dl.get(day)?.n ?? 0),
+      orders_cancelled: closedN('cancelled'),
+      orders_refused: closedN('refused'),
+      orders_returned: closedN('returned'),
+      gross_cents: Number(p?.gross ?? 0),
+      promo_savings_cents: Number(p?.savings ?? 0),
+      code_discount_cents: Number(p?.codes ?? 0),
+      delivery_fee_cents: Number(p?.delivery ?? 0),
+      net_cents: Number(p?.net ?? 0),
+      new_customers: Number(C.get(day)?.new_c ?? 0),
+      returning_customers: Number(C.get(day)?.ret_c ?? 0),
+    };
+  });
+}
+
 /** Rebuilds the roll-up for each local day in [fromDay, toDay). Re-runnable. */
 export async function rollUp(fromDay: string, toDay: string): Promise<number> {
   const tz = (await getSettings()).store.timeZone;
@@ -126,18 +191,16 @@ export async function salesByDay(range: Range, tz: string): Promise<DayTotals[]>
     .where('day', '<', range.to as unknown as Date)
     .execute();
   const byDay = new Map(stored.map((r) => [String(r.day instanceof Date ? r.day.toISOString().slice(0, 10) : r.day), r]));
-  const out: DayTotals[] = [];
-  for (const day of daysBetween(range.from, range.to)) {
-    const r = byDay.get(day);
-    if (r && day < today) {
-      const { updated_at: _u, ...rest } = r;
-      void _u;
-      out.push({ ...(rest as unknown as DayTotals), day });
-    } else if (day <= today) {
-      out.push(await computeDay(dbRo, day, tz));
-    }
-  }
-  return out;
+  const wanted = daysBetween(range.from, range.to).filter((day) => day <= today);
+  // today, and any past day the roll-up has not stored yet, computed live in one batch
+  const live = new Map((await computeDays(dbRo, wanted.filter((day) => !(byDay.has(day) && day < today)), tz)).map((t) => [t.day, t]));
+  return wanted.map((day) => {
+    const t = live.get(day);
+    if (t) return t;
+    const { updated_at: _u, ...rest } = byDay.get(day)!;
+    void _u;
+    return { ...(rest as unknown as DayTotals), day };
+  });
 }
 
 export function sumTotals(days: DayTotals[]) {

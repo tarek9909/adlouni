@@ -97,8 +97,14 @@ describe('promo codes and campaigns', () => {
     const expected = rows.filter((r) => r.delivered_count >= 3 && r.total_spent_cents >= 5000 && !r.is_blocked).length;
     expect(prev.body.customers).toBe(expected);
     const c = await owner.post('/loyalty/campaigns', { name: 'VIP', filter, rewardKind: 'percent', rewardValue: 15, validDays: 14 });
-    expect(c.status).toBe(201);
-    expect(c.body.issued_count).toBe(expected);
+    // campaigns run in the background: the request answers at once, then the codes appear
+    expect(c.status).toBe(202);
+    let done = c.body;
+    for (let i = 0; i < 200 && done.status !== 'done'; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      done = (await owner.get(`/loyalty/campaigns/${c.body.id}`)).body;
+    }
+    expect(done.issued_count).toBe(expected);
     const unsent = await owner.get('/codes?source=campaign&sent=false&limit=500');
     expect(unsent.body.items).toHaveLength(expected);
     const send = await owner.post(`/codes/${unsent.body.items[0].id}/send`);

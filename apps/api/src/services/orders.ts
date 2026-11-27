@@ -25,23 +25,26 @@ interface ItemRow {
   id: number;
   product_id: number;
   colour_id: number | null;
+  colour_snapshot: string;
   size_id: number;
   qty: number;
 }
 
 /** Locks the stock rows of an order's lines in ascending id order and returns them keyed by line. */
 async function lockStockFor(trx: Tx, items: ItemRow[]) {
-  const withColour = items.filter((i) => i.colour_id !== null);
-  if (!withColour.length) return new Map<number, number>();
+  // NULL with an empty snapshot is an uncoloured variant; NULL with a saved colour
+  // name means the colour was deleted and its stock rows have already been removed.
+  const live = items.filter((i) => i.colour_id !== null || i.colour_snapshot === '');
+  if (!live.length) return new Map<number, number>();
   const rows = await trx
     .selectFrom('stock')
     .select(['id', 'product_id', 'colour_id', 'size_id'])
-    .where((eb) => eb.or(withColour.map((i) => eb.and([eb('product_id', '=', i.product_id), eb('colour_id', '=', i.colour_id!), eb('size_id', '=', i.size_id)]))))
+    .where((eb) => eb.or(live.map((i) => eb.and([eb('product_id', '=', i.product_id), i.colour_id === null ? eb('colour_id', 'is', null) : eb('colour_id', '=', i.colour_id), eb('size_id', '=', i.size_id)]))))
     .orderBy('id')
     .forUpdate()
     .execute();
   const map = new Map<number, number>(); // order_item id -> stock id
-  for (const i of withColour) {
+  for (const i of live) {
     const s = rows.find((r) => r.product_id === i.product_id && r.colour_id === i.colour_id && r.size_id === i.size_id);
     if (s) map.set(i.id, s.id);
   }
@@ -85,7 +88,7 @@ export async function changeStatus(
       throw conflict(`An order that is ${o.status} cannot be moved to ${to}.`, 'invalid_transition', { from: o.status, to, allowed: TRANSITIONS[o.status] });
     }
     if ((to === 'cancelled' || to === 'refused') && !opts.reason) throw unprocessable('reason_required', 'Give a reason.');
-    const items = await trx.selectFrom('order_items').select(['id', 'product_id', 'colour_id', 'size_id', 'qty']).where('order_id', '=', orderId).execute();
+    const items = await trx.selectFrom('order_items').select(['id', 'product_id', 'colour_id', 'colour_snapshot', 'size_id', 'qty']).where('order_id', '=', orderId).execute();
     const now = new Date();
     const set: Record<string, unknown> = { status: to };
     let issuedCodes: IssuedCode[] = [];
@@ -151,7 +154,10 @@ export async function changeStatus(
     await logActivity(trx, actor, 'order', orderId, `status_${to}`, { status: o.status }, { status: to, reason: opts.reason, issuedCodes: issuedCodes.map((c) => c.code) });
     return { status: to, issuedCodes, suggestBlock };
   });
-  cache.invalidate(TAGS.catalog);
+  // Only these put units back on sale (available goes up), which can change what shoppers see.
+  // Confirming, shipping (on hand and reserved both go down by the same amount) and delivering
+  // leave available stock as it was, so the catalogue cache stays warm (test/cache-writes.test.ts).
+  if (to === 'cancelled' || to === 'refused' || to === 'returned') cache.invalidate(TAGS.catalog);
   return result;
 }
 
@@ -159,7 +165,7 @@ export interface EditInput {
   address?: string;
   areaId?: number;
   note?: string | null;
-  items?: Array<{ productId: number; colourId: number; sizeId: number; qty: number }>;
+  items?: Array<{ productId: number; colourId: number | null; sizeId: number; qty: number }>;
 }
 
 /**
@@ -178,9 +184,9 @@ export async function editOrder(orderId: number, input: EditInput, actor: Actor,
     const areaId = input.areaId ?? o.area_id;
     const area = await trx.selectFrom('delivery_areas').select(['id', 'fee_cents']).where('id', '=', areaId).executeTakeFirst();
     if (!area) throw unprocessable('bad_area', 'Choose a delivery area from the list.');
-    const oldItems = await trx.selectFrom('order_items').select(['id', 'product_id', 'colour_id', 'size_id', 'qty', 'unit_price_cents']).where('order_id', '=', orderId).execute();
+    const oldItems = await trx.selectFrom('order_items').select(['id', 'product_id', 'colour_id', 'colour_snapshot', 'size_id', 'qty', 'unit_price_cents']).where('order_id', '=', orderId).execute();
 
-    let lines = oldItems.filter((i) => i.colour_id !== null).map((i) => ({ productId: i.product_id, colourId: i.colour_id!, sizeId: i.size_id, qty: i.qty }));
+    let lines = oldItems.filter((i) => i.colour_id !== null || i.colour_snapshot === '').map((i) => ({ productId: i.product_id, colourId: i.colour_id, sizeId: i.size_id, qty: i.qty }));
     if (input.items) {
       // release the old reservation, then reserve the new lines (same conditional update as checkout)
       await adjustStock(trx, oldItems, (q) => ({ reserved: -q }));
@@ -194,10 +200,10 @@ export async function editOrder(orderId: number, input: EditInput, actor: Actor,
       const variants = await trx
         .selectFrom('stock as s')
         .innerJoin('products as p', 'p.id', 's.product_id')
-        .innerJoin('colours as c', 'c.id', 's.colour_id')
+        .leftJoin('colours as c', 'c.id', 's.colour_id')
         .innerJoin('sizes as z', 'z.id', 's.size_id')
         .select(['s.id', 's.product_id', 's.colour_id', 's.size_id', 'p.title', 'p.price_cents', 'p.category_id', 'c.name as colour', 'z.label as size'])
-        .where((eb) => eb.or(lines.map((l) => eb.and([eb('s.product_id', '=', l.productId), eb('s.colour_id', '=', l.colourId), eb('s.size_id', '=', l.sizeId)]))))
+        .where((eb) => eb.or(lines.map((l) => eb.and([eb('s.product_id', '=', l.productId), l.colourId === null ? eb('s.colour_id', 'is', null) : eb('s.colour_id', '=', l.colourId), eb('s.size_id', '=', l.sizeId)]))))
         .orderBy('s.id')
         .execute();
       if (variants.length !== lines.length) throw conflict('Some items are not available in that colour and size.', 'unavailable');
@@ -243,7 +249,7 @@ export async function editOrder(orderId: number, input: EditInput, actor: Actor,
               colour_id: v.colour_id,
               size_id: v.size_id,
               title_snapshot: v.title,
-              colour_snapshot: v.colour,
+              colour_snapshot: v.colour ?? '',
               size_snapshot: v.size,
               qty: l.qty,
               unit_price_cents: l.unitCents,
@@ -293,7 +299,7 @@ export interface ReturnInput {
   kind: 'return' | 'exchange';
   reason?: string;
   items: Array<{ orderItemId: number; qty: number; restock: boolean }>;
-  replacement?: Array<{ productId: number; colourId: number; sizeId: number; qty: number }>;
+  replacement?: Array<{ productId: number; colourId: number | null; sizeId: number; qty: number }>;
 }
 
 /**
@@ -306,7 +312,7 @@ export async function recordReturn(orderId: number, input: ReturnInput, actor: A
     const o = await trx.selectFrom('orders').selectAll().where('id', '=', orderId).forUpdate().executeTakeFirst();
     if (!o) throw notFound('Order');
     if (o.status !== 'delivered') throw conflict('Only delivered orders can be returned or exchanged.', 'not_delivered');
-    const items = await trx.selectFrom('order_items').select(['id', 'product_id', 'colour_id', 'size_id', 'qty']).where('order_id', '=', orderId).execute();
+    const items = await trx.selectFrom('order_items').select(['id', 'product_id', 'colour_id', 'colour_snapshot', 'size_id', 'qty']).where('order_id', '=', orderId).execute();
     const already = await trx
       .selectFrom('return_items as ri')
       .innerJoin('returns as r', 'r.id', 'ri.return_id')
@@ -358,17 +364,17 @@ async function createExchangeOrder(trx: Tx, o: { id: number; number: string; cus
   const variants = await trx
     .selectFrom('stock as s')
     .innerJoin('products as p', 'p.id', 's.product_id')
-    .innerJoin('colours as c', 'c.id', 's.colour_id')
+    .leftJoin('colours as c', 'c.id', 's.colour_id')
     .innerJoin('sizes as z', 'z.id', 's.size_id')
     .select(['s.id', 's.product_id', 's.colour_id', 's.size_id', 'p.title', 'p.price_cents', 'c.name as colour', 'z.label as size'])
-    .where((eb) => eb.or(lines.map((l) => eb.and([eb('s.product_id', '=', l.productId), eb('s.colour_id', '=', l.colourId), eb('s.size_id', '=', l.sizeId)]))))
+    .where((eb) => eb.or(lines.map((l) => eb.and([eb('s.product_id', '=', l.productId), l.colourId === null ? eb('s.colour_id', 'is', null) : eb('s.colour_id', '=', l.colourId), eb('s.size_id', '=', l.sizeId)]))))
     .orderBy('s.id')
     .execute();
   if (variants.length !== lines.length) throw conflict('Some replacement items are not available.', 'unavailable');
   for (const v of variants) {
     const qty = lines.find((l) => l.productId === v.product_id && l.colourId === v.colour_id && l.sizeId === v.size_id)!.qty;
     const r = await trx.updateTable('stock').set({ reserved: sql`reserved + ${qty}` }).where('id', '=', v.id).where('available', '>=', qty).executeTakeFirst();
-    if (Number(r.numUpdatedRows) !== 1) throw conflict(`${v.title} in ${v.colour}, ${v.size} is sold out.`, 'sold_out');
+    if (Number(r.numUpdatedRows) !== 1) throw conflict(`${v.title} in ${v.colour ?? 'No colour'}, ${v.size} is sold out.`, 'sold_out');
   }
   await sql`UPDATE counters SET value = LAST_INSERT_ID(value + 1) WHERE name = 'order_number'`.execute(trx);
   const seq = await sql<{ n: number }>`SELECT LAST_INSERT_ID() AS n`.execute(trx);
@@ -406,7 +412,7 @@ async function createExchangeOrder(trx: Tx, o: { id: number; number: string; cus
           colour_id: v.colour_id,
           size_id: v.size_id,
           title_snapshot: v.title,
-          colour_snapshot: v.colour,
+          colour_snapshot: v.colour ?? '',
           size_snapshot: v.size,
           qty,
           unit_price_cents: 0,

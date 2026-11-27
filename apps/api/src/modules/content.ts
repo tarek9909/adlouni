@@ -6,6 +6,8 @@ import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
 import { imageKeys, imageUrls, processImage } from '../lib/images.ts';
+import { processPhoto } from '../lib/image-queue.ts';
+import { positions } from '../lib/sort-order.ts';
 import { saveSettings, getSettings, SettingsSchema } from '../lib/settings.ts';
 import { storage } from '../lib/storage.ts';
 import { decodeCursor, encodeCursor } from '../lib/util.ts';
@@ -37,7 +39,8 @@ contentRouter.get('/home-slides', requireArea('content'), async (_req, res) => {
 contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.single('image'), async (req, res) => {
   const b = parse(SlideBody, req.body);
   if (!req.file) throw unprocessable('image_required', 'Add a picture for the slide.');
-  const img = await processImage(req.file.buffer, 'slides');
+  const file = req.file;
+  const img = await processPhoto(file.buffer, 'slides');
   try {
     const r = await db.transaction().execute(async (trx) => {
       const max = await trx.selectFrom('home_slides').select((eb) => eb.fn.max('sort_order').as('m')).executeTakeFirst();
@@ -72,7 +75,8 @@ contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), up
   const b = parse(patchOf(SlideBody), req.body);
   const before = await db.selectFrom('home_slides').selectAll().where('id', '=', id).executeTakeFirst();
   if (!before) throw notFound('Slide');
-  const img = req.file ? await processImage(req.file.buffer, 'slides') : null;
+  const file = req.file;
+  const img = file ? await processPhoto(file.buffer, 'slides') : null;
   const set: Record<string, unknown> = { updated_at: new Date() };
   if (img) set.image_key = img.baseKey;
   if (b.title !== undefined) set.title = b.title;
@@ -87,7 +91,10 @@ contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), up
   if (img) await storage.remove(imageKeys(before.image_key));
   await logActivity(db, actorFrom(req), 'home_slide', id, 'update', undefined, b);
   cache.invalidate(TAGS.content);
-  res.json(await db.selectFrom('home_slides').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+  // deleted by someone else in the meantime: a 404, not a crash (found by the speed benchmark)
+  const slide = await db.selectFrom('home_slides').selectAll().where('id', '=', id).executeTakeFirst();
+  if (!slide) throw notFound('Slide');
+  res.json(slide);
 });
 
 contentRouter.delete('/home-slides/:id', requirePermission('content', 'edit'), async (req, res) => {
@@ -104,7 +111,7 @@ contentRouter.delete('/home-slides/:id', requirePermission('content', 'edit'), a
 contentRouter.put('/home-slides/order', requirePermission('content', 'edit'), async (req, res) => {
   const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(50) }), req.body);
   await withTx(async (trx) => {
-    for (const [i, id] of ids.entries()) await trx.updateTable('home_slides').set({ sort_order: i + 1 }).where('id', '=', id).execute();
+    await trx.updateTable('home_slides').set({ sort_order: positions(ids) }).where('id', 'in', ids).execute();
   });
   cache.invalidate(TAGS.content);
   res.status(204).end();
@@ -157,7 +164,10 @@ contentRouter.patch('/pages/:id', requirePermission('content', 'edit'), async (r
   }
   await logActivity(db, actorFrom(req), 'page', id, 'update');
   cache.invalidate(TAGS.content);
-  res.json(await db.selectFrom('pages').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+  // deleted by someone else in the meantime: a 404, not a crash (found by the speed benchmark)
+  const page = await db.selectFrom('pages').selectAll().where('id', '=', id).executeTakeFirst();
+  if (!page) throw notFound('Page');
+  res.json(page);
 });
 
 contentRouter.delete('/pages/:id', requirePermission('content', 'edit'), async (req, res) => {
@@ -227,7 +237,7 @@ deliveryRouter.patch('/:id', async (req, res) => {
 deliveryRouter.put('/order', async (req, res) => {
   const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(200) }), req.body);
   await withTx(async (trx) => {
-    for (const [i, id] of ids.entries()) await trx.updateTable('delivery_areas').set({ sort_order: i + 1 }).where('id', '=', id).execute();
+    await trx.updateTable('delivery_areas').set({ sort_order: positions(ids) }).where('id', 'in', ids).execute();
   });
   cache.invalidate(TAGS.delivery);
   res.status(204).end();

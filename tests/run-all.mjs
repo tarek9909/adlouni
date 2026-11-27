@@ -88,7 +88,10 @@ async function servers() {
   const r = spawnSync('node reset.mjs', { cwd: at('tests'), shell: true, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('e2e reset failed');
   const appEnv = (port) => ({ PORT: port, API_URL });
-  startServer('api', 'npx tsx --env-file=../../tests/e2e.env src/server.ts', at('apps/api'), {});
+  // every request the browser suites, journeys and the load test make goes to perf/logs/<PERF_RUN>.jsonl (perf/GOAL.md)
+  const perfRun = `testall-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+  startServer('api', 'npx tsx --env-file=../../tests/e2e.env src/server.ts', at('apps/api'), { PERF_LOG: '1', PERF_RUN: perfRun });
+  console.log(`  request log: perf/logs/${perfRun}.jsonl (check it: node perf/check.mjs perf/logs/${perfRun}.jsonl)`);
   startServer('admin', 'npx vite', at('apps/admin'), appEnv(ENV.ADMIN_PORT));
   startServer('store', 'npx vite', at('apps/store'), appEnv(ENV.STORE_PORT));
   await Promise.all([waitFor(`${API_URL}/api/v1/health`, 'api'), waitFor(ADMIN_URL, 'admin'), waitFor(STORE_URL, 'store')]);

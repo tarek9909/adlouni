@@ -121,20 +121,22 @@ test('loyalty: edit a rule, toggle it, preview and create a campaign', async ({ 
   const row = page.locator('li', { hasText: name });
   await row.getByRole('switch').click();
   await expect(row.getByText('Off')).toBeVisible();
+  // a campaign in four steps: who, the list, the gift, send; it then runs in the background
   await page.getByRole('button', { name: 'New campaign' }).click();
-  await dialog(page).getByLabel('Name').fill(`E2E campaign ${uid()}`);
-  await expect(dialog(page).getByText(/matching customers/)).toBeVisible();
+  await dialog(page).getByRole('radio', { name: 'Choose…' }).click();
   await dialog(page).getByLabel('Delivered orders, at least').fill('1');
-  await expect(dialog(page).getByText(/^\d[\d,]* matching customers/)).toBeVisible();
-  await dialog(page).getByRole('button', { name: 'Create codes' }).click();
-  // two-step confirm
-  const confirm = dialog(page).getByRole('button', { name: /Yes, create/ });
-  if (await confirm.isVisible()) {
-    await confirm.click();
-    await toast(page, /codes created for/);
-  } else {
-    await expect(dialog(page).getByText('No customers match these filters.')).toBeVisible();
-  }
+  await expect(dialog(page).getByText(/^\d[\d,]* customers/)).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Next' }).click();
+  await expect(dialog(page).getByRole('table')).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Next' }).click();
+  await dialog(page).getByRole('radio', { name: 'One code for everyone' }).click();
+  await dialog(page).getByLabel('Campaign name').fill(`E2E campaign ${uid()}`);
+  await dialog(page).getByRole('button', { name: 'Next' }).click();
+  await dialog(page).getByRole('button', { name: /^Send to \d/ }).click();
+  await toast(page, /started/);
+  // the campaign's own window opens and reaches Done
+  await expect(dialog(page).getByText('Done')).toBeVisible({ timeout: 30_000 });
+  await expect(dialog(page).getByRole('tab', { name: /WhatsApp list/ })).toBeVisible();
 });
 
 test('delivery: add an area, edit the fee, switch it off and on', async ({ page }) => {
@@ -221,6 +223,7 @@ test('orders: edit quantities, print slips, bulk confirm', async ({ page, reques
   await page.goto(`/orders/print?ids=${a.id},${b.id}`);
   await expect(page.getByText('Cash to collect')).toHaveCount(2);
   await page.goto('/orders?status=new');
+  await page.getByRole('radio', { name: 'List' }).click();
   for (const n of [a.number, b.number]) await page.locator('tr', { hasText: n }).getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Mark confirmed' }).click();
   await toast(page, '2 orders updated');
@@ -245,7 +248,8 @@ test('customers: search, block and unblock', async ({ page, request }) => {
   const o = await placeOrder(request);
   const [row] = await rootSql<{ customer_id: number; phone: string }[]>('SELECT customer_id, phone FROM orders WHERE id = ?', [o.id]);
   await page.goto(`/customers?q=${row!.phone.slice(-6)}`);
-  await page.locator('tbody tr').first().click();
+  // the customer's own row (not a loading placeholder row)
+  await page.locator('tbody tr', { hasText: row!.phone }).click();
   await page.getByRole('button', { name: 'Block' }).click();
   await dialog(page).getByRole('textbox').fill('E2E test block');
   await dialog(page).getByRole('button', { name: 'Block' }).click();

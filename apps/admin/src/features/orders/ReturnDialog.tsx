@@ -76,7 +76,7 @@ export function ReturnDialog({ order, onClose }: { order: OrderDetail; onClose: 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{i.title_snapshot}</p>
                     <p className="text-[12px] text-ink-3">
-                      {i.colour_snapshot} · {i.size_snapshot} · ordered {i.qty}
+                      {i.colour_snapshot ? `${i.colour_snapshot} · ` : ''}{i.size_snapshot} · ordered {i.qty}
                     </p>
                   </div>
                   <label className="flex items-center gap-2 text-[13px]">
@@ -105,7 +105,7 @@ export function ReturnDialog({ order, onClose }: { order: OrderDetail; onClose: 
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{r.title}</p>
                       <p className="text-[12px] text-ink-3">
-                        {r.colour} · {r.size} · Qty {r.qty}
+                        {r.colour ? `${r.colour} · ` : ''}{r.size} · Qty {r.qty}
                       </p>
                     </div>
                     <IconButton size="sm" label="Remove" onClick={() => setReplacement((x) => x.filter((_, j) => j !== idx))}>

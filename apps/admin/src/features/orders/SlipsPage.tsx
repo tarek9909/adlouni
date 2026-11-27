@@ -18,7 +18,7 @@ interface Slips {
     placed_at: string;
     area: string;
     cashToCollect: string;
-    items: { title_snapshot: string; colour_snapshot: string; size_snapshot: string; qty: number }[];
+    items: { title_snapshot: string; colour_snapshot: string; size_snapshot: string; qty: number; photo: string | null }[];
   }[];
 }
 
@@ -35,6 +35,9 @@ export default function SlipsPage() {
     queryFn: ({ signal }) => api.get<Slips>('/orders/slips/print', { query: { ids: ids.join(',') }, signal }),
     enabled: ids.length > 0,
   });
+  // opened from one order: go back to it; from the list: back to the list
+  const from = Number(params.get('from'));
+  const back = Number.isInteger(from) && from > 0 ? { to: `/orders/${from}`, label: 'Order' } : { to: '/orders', label: 'Orders' };
   if (!ids.length) return <EmptyState title="No orders chosen" description="Select orders in the list, then choose Packing slips." />;
   if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -45,7 +48,7 @@ export default function SlipsPage() {
     <>
       <div className="no-print">
         <PageHeader
-          back={{ to: '/orders', label: 'Orders' }}
+          back={back}
           title="Packing slips"
           description={`${slips.length} ${slips.length === 1 ? 'slip' : 'slips'}, one per page when printed`}
           actions={
@@ -91,8 +94,14 @@ export default function SlipsPage() {
               <tbody>
                 {s.items.map((it, i) => (
                   <tr key={i} className="border-t border-line">
-                    <td className="py-2">{it.title_snapshot}</td>
-                    <td className="py-2">{it.colour_snapshot}</td>
+                    <td className="py-2">
+                      <span className="flex items-center gap-3">
+                        {/* a photo helps the packer pick the right item */}
+                        {it.photo ? <img src={it.photo} alt="" className="size-12 shrink-0 rounded-xs object-cover" /> : <span className="size-12 shrink-0 rounded-xs bg-muted" />}
+                        {it.title_snapshot}
+                      </span>
+                    </td>
+                    <td className="py-2">{it.colour_snapshot || '—'}</td>
                     <td className="py-2">{it.size_snapshot}</td>
                     <td className="py-2 text-right tabular">{it.qty}</td>
                   </tr>

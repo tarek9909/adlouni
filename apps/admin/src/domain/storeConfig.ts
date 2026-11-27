@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { screenName } from '../data/api.ts';
 
 export interface StoreConfig {
   store: { name: string; whatsappNumber: string; currency: string; contactEmail: string };
@@ -12,7 +13,7 @@ export function useStoreConfig() {
   return useQuery({
     queryKey: ['store-config'],
     queryFn: async ({ signal }) => {
-      const r = await fetch('/api/v1/store/config', { signal });
+      const r = await fetch('/api/v1/store/config', { signal, headers: import.meta.env.DEV ? { 'X-Screen': screenName() } : {} });
       if (!r.ok) throw new Error('Could not load the delivery areas.');
       return (await r.json()) as StoreConfig;
     },

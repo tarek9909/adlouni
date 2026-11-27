@@ -13,6 +13,8 @@ import { decodeCursor, encodeCursor, slugify } from '../lib/util.ts';
 import { requireArea } from '../middleware/core.ts';
 import { can } from '../types.ts';
 import { getSettings } from '../lib/settings.ts';
+import { processPhoto } from '../lib/image-queue.ts';
+import { positions } from '../lib/sort-order.ts';
 
 const Id = z.coerce.number().int().positive();
 const Hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a colour like #D8C9B0');
@@ -31,11 +33,38 @@ const ProductBody = z.object({
   sizeGuideOn: z.boolean().default(false),
   sizeChartId: z.number().int().positive().nullable().optional(),
   sizeIds: z.array(z.number().int().positive()).max(40).default([]),
-  colours: z.array(z.object({ name: z.string().trim().min(1).max(60), hex: Hex })).max(30).default([]),
+  /** Starting stock for a product's uncoloured size variants. */
+  uncolouredStock: z.array(z.object({ sizeId: z.number().int().positive(), onHand: z.number().int().min(0).max(100000) })).max(40).optional(),
+  colours: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(60),
+        hex: Hex,
+        /** starting stock per size for this colour (create only); sizes left out start at 0 */
+        stock: z.array(z.object({ sizeId: z.number().int().positive(), onHand: z.number().int().min(0).max(100000) })).max(40).optional(),
+      }),
+    )
+    .max(30)
+    .default([]),
 });
-const ProductPatch = patchOf(ProductBody.omit({ sizeIds: true, colours: true }));
+const ProductPatch = patchOf(ProductBody.omit({ sizeIds: true, colours: true, uncolouredStock: true }));
 
 /* ------------------------------- helpers -------------------------------- */
+
+/**
+ * Two saves at the same moment can both find the same free slug; the unique key refuses the
+ * second, which then simply runs again and gets the next one (found by the speed benchmark).
+ */
+async function withSlugRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (attempt < 3 && isDuplicateKey(e, 'uq_products_slug')) continue;
+      throw e;
+    }
+  }
+}
 
 async function uniqueSlug(trx: Tx, wanted: string, exceptId?: number): Promise<string> {
   const base = slugify(wanted);
@@ -57,12 +86,57 @@ async function refreshSearchText(trx: Tx, productId: number): Promise<void> {
     WHERE p.id = ${productId}`.execute(trx);
 }
 
-/** Makes sure a stock row exists for every colour x offered size (new rows start at 0). */
+/** Makes sure a stock row exists for every colour x offered size (or one uncoloured row per size). */
 async function ensureStockRows(trx: Tx, productId: number): Promise<void> {
   await sql`INSERT IGNORE INTO stock (product_id, colour_id, size_id, on_hand, reserved)
     SELECT c.product_id, c.id, ps.size_id, 0, 0
     FROM colours c JOIN product_sizes ps ON ps.product_id = c.product_id
     WHERE c.product_id = ${productId}`.execute(trx);
+  // NULL values do not conflict in MySQL's unique key, so guard these inserts with NOT EXISTS.
+  // All callers hold the product row lock (or are creating a new product), preventing duplicates.
+  await sql`INSERT INTO stock (product_id, colour_id, size_id, on_hand, reserved)
+    SELECT ps.product_id, NULL, ps.size_id, 0, 0
+    FROM product_sizes ps
+    WHERE ps.product_id = ${productId}
+      AND (
+        NOT EXISTS (SELECT 1 FROM colours c WHERE c.product_id = ps.product_id)
+        OR EXISTS (SELECT 1 FROM stock s WHERE s.product_id = ps.product_id AND s.colour_id IS NULL)
+      )
+      AND NOT EXISTS (SELECT 1 FROM stock s WHERE s.product_id = ps.product_id AND s.colour_id IS NULL AND s.size_id = ps.size_id)`
+    .execute(trx);
+}
+
+/** Starting stock typed on the new-product page, written into the rows ensureStockRows made. */
+async function applyStartingStock(trx: Tx, productId: number, colours: z.infer<typeof ProductBody>['colours'], sizeIds: number[]): Promise<void> {
+  const wanted = colours.flatMap((c) => (c.stock ?? []).filter((s) => s.onHand > 0).map((s) => ({ colour: c.name, ...s })));
+  if (!wanted.length) return;
+  const offered = new Set(sizeIds);
+  if (wanted.some((w) => !offered.has(w.sizeId))) throw unprocessable('bad_sizes', 'Stock was entered for a size the product does not offer.');
+  const ids = new Map((await trx.selectFrom('colours').select(['id', 'name']).where('product_id', '=', productId).execute()).map((c) => [c.name.toLowerCase(), c.id]));
+  for (const w of wanted) {
+    await trx.updateTable('stock').set({ on_hand: w.onHand }).where('product_id', '=', productId).where('colour_id', '=', ids.get(w.colour.toLowerCase())!).where('size_id', '=', w.sizeId).execute();
+  }
+}
+
+/** Starting stock for products without a colour, written into their null-colour size rows. */
+async function applyUncolouredStartingStock(trx: Tx, productId: number, stock: z.infer<typeof ProductBody>['uncolouredStock'], sizeIds: number[]): Promise<void> {
+  const wanted = stock ?? [];
+  if (!wanted.length) return;
+  const offered = new Set(sizeIds);
+  if (wanted.some((w) => !offered.has(w.sizeId))) throw unprocessable('bad_sizes', 'Stock was entered for a size the product does not offer.');
+  for (const w of wanted) {
+    if (w.onHand > 0) await trx.updateTable('stock').set({ on_hand: w.onHand }).where('product_id', '=', productId).where('colour_id', 'is', null).where('size_id', '=', w.sizeId).execute();
+  }
+}
+
+/**
+ * Every write to a product's colours, sizes or stock locks the product row first, then its stock
+ * rows: one lock order, so two staff editing the same product wait for each other instead of
+ * deadlocking (the speed benchmark hit "stock grid save" vs "change sizes"). Orders only lock
+ * stock rows, never the product, so checkout is not slowed by this.
+ */
+async function lockProduct(trx: Tx, id: number): Promise<void> {
+  await trx.selectFrom('products').select('id').where('id', '=', id).forUpdate().executeTakeFirst();
 }
 
 async function assertSizesInSet(trx: Tx, sizeSetId: number, sizeIds: number[]): Promise<void> {
@@ -181,8 +255,9 @@ productsRouter.get('/:id', async (req, res) => {
 
 productsRouter.post('/', async (req, res) => {
   const b = parse(ProductBody, req.body);
+  if (b.colours.length && b.uncolouredStock?.length) throw unprocessable('mixed_colour_stock', 'Enter starting stock for coloured variants or uncoloured sizes, not both.');
   guideCheck(b.sizeGuideOn, b.sizeChartId);
-  const id = await withTx(async (trx) => {
+  const id = await withSlugRetry(() => withTx(async (trx) => {
     await assertSizesInSet(trx, b.sizeSetId, b.sizeIds);
     const slug = await uniqueSlug(trx, b.slug || b.title);
     const r = await trx
@@ -202,10 +277,12 @@ productsRouter.post('/', async (req, res) => {
     if (b.sizeIds.length) await trx.insertInto('product_sizes').values([...new Set(b.sizeIds)].map((size_id) => ({ product_id: pid, size_id }))).execute();
     if (b.colours.length) await trx.insertInto('colours').values(b.colours.map((c, i) => ({ product_id: pid, name: c.name, hex: c.hex, sort_order: i + 1 }))).execute();
     await ensureStockRows(trx, pid);
+    await applyStartingStock(trx, pid, b.colours, b.sizeIds);
+    await applyUncolouredStartingStock(trx, pid, b.uncolouredStock, b.sizeIds);
     await refreshSearchText(trx, pid);
     await logActivity(trx, actorFrom(req), 'product', pid, 'create', undefined, b);
     return pid;
-  });
+  }));
   cache.invalidate(TAGS.catalog);
   const p = await loadProduct(id);
   setEtag(res, p.updated_at);
@@ -306,6 +383,7 @@ productsRouter.patch('/:id/colours/:colourId', async (req, res) => {
   if (!Object.keys(set).length) throw badRequest('Nothing to change: send a name, hex or sortOrder.');
   try {
     await withTx(async (trx) => {
+      await lockProduct(trx, id);
       const r = await trx.updateTable('colours').set(set).where('id', '=', colourId).where('product_id', '=', id).executeTakeFirst();
       if (!Number(r.numUpdatedRows)) throw notFound('Colour');
       await refreshSearchText(trx, id);
@@ -323,6 +401,7 @@ productsRouter.delete('/:id/colours/:colourId', async (req, res) => {
   const id = parse(Id, req.params.id);
   const colourId = parse(Id, req.params.colourId);
   await withTx(async (trx) => {
+    await lockProduct(trx, id);
     const held = await trx.selectFrom('stock').select('id').where('colour_id', '=', colourId).where('reserved', '>', 0).forUpdate().executeTakeFirst();
     if (held) throw conflict('Open orders are holding this colour. Ship or cancel them first.', 'stock_reserved');
     const r = await trx.deleteFrom('colours').where('id', '=', colourId).where('product_id', '=', id).executeTakeFirst();
@@ -344,7 +423,7 @@ productsRouter.put('/:id/stock', async (req, res) => {
   const b = parse(
     z.object({
       items: z
-        .array(z.object({ colourId: z.number().int().positive(), sizeId: z.number().int().positive(), set: z.number().int().min(0).max(100000).optional(), add: z.number().int().min(-100000).max(100000).optional() }))
+        .array(z.object({ colourId: z.number().int().positive().nullable(), sizeId: z.number().int().positive(), set: z.number().int().min(0).max(100000).optional(), add: z.number().int().min(-100000).max(100000).optional() }))
         .min(1)
         .max(400),
     }),
@@ -352,12 +431,13 @@ productsRouter.put('/:id/stock', async (req, res) => {
   );
   try {
     await withTx(async (trx) => {
-      // lock in id order (deadlock-safe), then apply
+      // the product first, then its stock rows in id order (deadlock-safe), then apply
+      await lockProduct(trx, id);
       const rows = await trx.selectFrom('stock').select(['id', 'colour_id', 'size_id', 'on_hand', 'reserved']).where('product_id', '=', id).orderBy('id').forUpdate().execute();
-      const byKey = new Map(rows.map((r) => [`${r.colour_id}:${r.size_id}`, r]));
+      const byKey = new Map(rows.map((r) => [`${r.colour_id ?? 'none'}:${r.size_id}`, r]));
       const changes: unknown[] = [];
       for (const it of b.items) {
-        const row = byKey.get(`${it.colourId}:${it.sizeId}`);
+        const row = byKey.get(`${it.colourId ?? 'none'}:${it.sizeId}`);
         if (!row) throw unprocessable('bad_variant', 'That colour and size is not offered for this product.');
         const next = it.set !== undefined ? it.set : row.on_hand + (it.add ?? 0);
         if (next < row.reserved) throw conflict(`Open orders hold ${row.reserved} of this size; stock cannot go below that.`, 'below_reserved', { colourId: it.colourId, sizeId: it.sizeId, reserved: row.reserved });
@@ -381,7 +461,7 @@ productsRouter.put('/:id/stock', async (req, res) => {
 
 productsRouter.post('/:id/duplicate', async (req, res) => {
   const id = parse(Id, req.params.id);
-  const newId = await withTx(async (trx) => {
+  const newId = await withSlugRetry(() => withTx(async (trx) => {
     const p = await trx.selectFrom('products').selectAll().where('id', '=', id).executeTakeFirst();
     if (!p) throw notFound('Product');
     const { id: _old, created_at: _c, updated_at: _u, published_at: _p, available: _a, ...rest } = p as typeof p & { available?: number };
@@ -391,11 +471,17 @@ productsRouter.post('/:id/duplicate', async (req, res) => {
     const nid = Number(r.insertId);
     await sql`INSERT INTO product_sizes (product_id, size_id) SELECT ${nid}, size_id FROM product_sizes WHERE product_id = ${id}`.execute(trx);
     await sql`INSERT INTO colours (product_id, name, hex, sort_order) SELECT ${nid}, name, hex, sort_order FROM colours WHERE product_id = ${id}`.execute(trx);
+    await sql`INSERT IGNORE INTO stock (product_id, colour_id, size_id, on_hand, reserved)
+      SELECT ${nid}, NULL, ps.size_id, 0, 0
+      FROM product_sizes ps
+      WHERE ps.product_id = ${nid}
+        AND EXISTS (SELECT 1 FROM stock source WHERE source.product_id = ${id} AND source.colour_id IS NULL)`
+      .execute(trx);
     await ensureStockRows(trx, nid);
     await refreshSearchText(trx, nid);
     await logActivity(trx, actorFrom(req), 'product', nid, 'duplicate', undefined, { from: id });
     return nid;
-  });
+  }));
   res.status(201).json(await loadProduct(newId));
 });
 
@@ -457,7 +543,7 @@ productsRouter.post('/:id/photos', upload.array('files', 10), async (req, res) =
   // Process images before the transaction so the database is never held during slow work
   const stored: StoredImage[] = [];
   try {
-    for (const f of files) stored.push(await processImage(f.buffer, `products/${id}`));
+    for (const f of files) stored.push(await processPhoto(f.buffer, `products/${id}`));
   } catch (e) {
     await storage.remove(stored.flatMap((s) => imageKeys(s.baseKey)));
     throw e;
@@ -486,7 +572,7 @@ productsRouter.put('/:id/photos/order', async (req, res) => {
   const id = parse(Id, req.params.id);
   const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(100) }), req.body);
   await withTx(async (trx) => {
-    for (const [i, pid] of ids.entries()) await trx.updateTable('photos').set({ sort_order: i + 1 }).where('id', '=', pid).where('product_id', '=', id).execute();
+    await trx.updateTable('photos').set({ sort_order: positions(ids) }).where('id', 'in', ids).where('product_id', '=', id).execute();
   });
   cache.invalidate(TAGS.catalog);
   res.json(await loadProduct(id));

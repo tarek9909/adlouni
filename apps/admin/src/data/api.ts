@@ -60,8 +60,23 @@ export interface WithEtag<T> {
   etag: string | null;
 }
 
+/**
+ * The dashboard screen a request comes from (e.g. admin/orders/:id), for the API's speed log
+ * (perf/GOAL.md). Sent only in development builds, so production requests are unchanged.
+ */
+export function screenName(pathname: string = typeof location === 'undefined' ? '/' : location.pathname): string {
+  const p = pathname
+    .replace(/\/+$/, '')
+    .replace(/\/\d+(?=\/|$)/g, '/:id')
+    .replace(/^\/reset\/[^/]+$/, '/reset/:token')
+    .replace(/^\/reports\/[^/]+$/, '/reports/:name');
+  return `admin${p || '/overview'}`;
+}
+const SEND_SCREEN = import.meta.env.DEV || import.meta.env.VITE_PERF_SCREEN === '1';
+
 async function send(method: string, path: string, o: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = { 'X-Requested-With': 'adlouni-admin', Accept: 'application/json' };
+  if (SEND_SCREEN) headers['X-Screen'] = screenName();
   let body: BodyInit | undefined;
   if (o.form) body = o.form;
   else if (o.body !== undefined) {
@@ -120,7 +135,7 @@ export const api = {
   async del<T = void>(path: string, o?: RequestOptions): Promise<T> {
     return json<T>(await send('DELETE', path, o));
   },
-  async upload<T>(method: 'POST' | 'PATCH', path: string, form: FormData): Promise<T> {
+  async upload<T>(method: 'POST' | 'PATCH' | 'PUT', path: string, form: FormData): Promise<T> {
     return json<T>(await send(method, path, { form }));
   },
   async raw(path: string, o?: RequestOptions): Promise<Response> {

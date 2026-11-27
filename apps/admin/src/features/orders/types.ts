@@ -10,6 +10,8 @@ export interface OrderRow {
   total_cents: number;
   placed_at: string;
   item_count: number;
+  /** up to four line photos (small URLs) */
+  thumbs: string[];
 }
 
 export interface OrderItem {
@@ -25,7 +27,20 @@ export interface OrderItem {
   original_price_cents: number;
   line_total_cents: number;
   promotion_id: number | null;
+  /** the line's colour photo, else the product cover; null when the product has no photos */
+  photo: string | null;
 }
+
+/** Moves the API allows from each status (same table as the server's TRANSITIONS). */
+export const TRANSITIONS: Record<Status, Status[]> = {
+  new: ['confirmed', 'cancelled'],
+  confirmed: ['shipped', 'cancelled'],
+  shipped: ['delivered', 'refused'],
+  delivered: ['returned'],
+  cancelled: [],
+  refused: [],
+  returned: [],
+};
 
 export interface OrderDetail {
   id: number;
@@ -57,7 +72,7 @@ export interface OrderDetail {
   updated_at: string;
   items: OrderItem[];
   history: { from_status: Status | null; to_status: Status; reason: string | null; actor_type: string; actor_name: string | null; created_at: string }[];
-  customer: { id: number; name: string; phone: string; order_count: number; delivered_count: number; refused_count: number; is_blocked: boolean } | null;
+  customer: { id: number; name: string; phone: string; email: string | null; order_count: number; delivered_count: number; refused_count: number; is_blocked: boolean } | null;
   rewardCodes: { id: number; code: string; kind: 'percent' | 'fixed' | 'free_delivery'; value: number; expires_at: string | null; sent_at: string | null; used_count: number; status: string }[];
   returns: { id: number; kind: 'return' | 'exchange'; reason: string | null; replacement_order_id: number | null; created_at: string }[];
   allowedMoves: Status[];

@@ -8,6 +8,8 @@ export interface Category {
   name: string;
   slug: string;
   image_key: string | null;
+  /** small picture URL, or null */
+  image: string | null;
   sort_order: number;
   is_visible: boolean;
   updated_at: string;

@@ -15,7 +15,7 @@ import type { OrderDetail } from './types.ts';
 interface Line {
   key: string;
   productId: number;
-  colourId: number;
+  colourId: number | null;
   sizeId: number;
   qty: number;
   title: string;
@@ -31,8 +31,8 @@ export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; 
   const initial = useMemo<Line[]>(
     () =>
       order.items
-        .filter((i) => i.colour_id !== null)
-        .map((i) => ({ key: `i${i.id}`, productId: i.product_id, colourId: i.colour_id!, sizeId: i.size_id, qty: i.qty, title: i.title_snapshot, variant: `${i.colour_snapshot} · ${i.size_snapshot}`, unitCents: i.unit_price_cents })),
+        .filter((i) => i.colour_id !== null || i.colour_snapshot === '')
+        .map((i) => ({ key: `i${i.id}`, productId: i.product_id, colourId: i.colour_id, sizeId: i.size_id, qty: i.qty, title: i.title_snapshot, variant: i.colour_snapshot ? `${i.colour_snapshot} · ${i.size_snapshot}` : i.size_snapshot, unitCents: i.unit_price_cents })),
     [order.items],
   );
   const [lines, setLines] = useState<Line[]>(initial);
@@ -41,7 +41,7 @@ export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; 
   const [areaId, setAreaId] = useState(order.area_id);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const lostColour = order.items.some((i) => i.colour_id === null);
+  const lostColour = order.items.some((i) => i.colour_id === null && i.colour_snapshot !== '');
 
   const linesChanged = JSON.stringify(lines.map((l) => [l.productId, l.colourId, l.sizeId, l.qty])) !== JSON.stringify(initial.map((l) => [l.productId, l.colourId, l.sizeId, l.qty]));
   const changed = linesChanged || address.trim() !== order.address || (note.trim() || null) !== order.note || areaId !== order.area_id;
@@ -150,7 +150,7 @@ export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; 
           setLines((ls) => {
             const same = ls.find((x) => x.productId === p.productId && x.colourId === p.colourId && x.sizeId === p.sizeId);
             if (same) return ls.map((x) => (x === same ? { ...x, qty: Math.min(100, x.qty + p.qty) } : x));
-            return [...ls, { key: `n${Date.now()}`, productId: p.productId, colourId: p.colourId, sizeId: p.sizeId, qty: p.qty, title: p.title, variant: `${p.colour} · ${p.size}`, unitCents: p.priceCents }];
+            return [...ls, { key: `n${Date.now()}`, productId: p.productId, colourId: p.colourId, sizeId: p.sizeId, qty: p.qty, title: p.title, variant: p.colour ? `${p.colour} · ${p.size}` : p.size, unitCents: p.priceCents }];
           })
         }
       />

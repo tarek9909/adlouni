@@ -10,7 +10,7 @@ import { relative, cx } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
 import { Segmented, TextField } from '../../ui/fields.tsx';
 import { Badge, Card, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
-import { ConfirmDialog, Drawer } from '../../ui/overlay.tsx';
+import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
 import { DataTable, type Column } from '../../ui/table.tsx';
 
 interface StaffRow {
@@ -95,8 +95,8 @@ export default function StaffPage() {
       <Card padded={false}>
         <DataTable rows={q.data} columns={columns} rowKey={(s) => s.id} onRowClick={(s) => setF({ id: String(s.id) })} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} />
       </Card>
-      {f.id === 'new' && <InviteDrawer onClose={() => setF({ id: '' })} />}
-      {f.id && f.id !== 'new' && <EditDrawer id={Number(f.id)} onClose={() => setF({ id: '' })} />}
+      {f.id === 'new' && <InviteDialog onClose={() => setF({ id: '' })} />}
+      {f.id && f.id !== 'new' && <EditDialog id={Number(f.id)} onClose={() => setF({ id: '' })} />}
     </>
   );
 }
@@ -126,7 +126,7 @@ function Matrix({ perms, onChange, disabled }: { perms: Perms; onChange: (p: Per
   );
 }
 
-function InviteDrawer({ onClose }: { onClose: () => void }) {
+function InviteDialog({ onClose }: { onClose: () => void }) {
   const run = useAction(invite);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -134,7 +134,8 @@ function InviteDrawer({ onClose }: { onClose: () => void }) {
   const [perms, setPerms] = useState<Perms>({ orders: 'edit' });
   const [error, setError] = useState<string | null>(null);
   return (
-    <Drawer
+    <Dialog
+      size="lg"
       open
       onOpenChange={(o) => !o && onClose()}
       title="Invite a staff member"
@@ -172,17 +173,17 @@ function InviteDrawer({ onClose }: { onClose: () => void }) {
         />
         {role === 'owner' ? <InlineAlert tone="warn">Owners can do everything, including settings and staff.</InlineAlert> : <Matrix perms={perms} onChange={setPerms} />}
       </div>
-    </Drawer>
+    </Dialog>
   );
 }
 
-function EditDrawer({ id, onClose }: { id: number; onClose: () => void }) {
+function EditDialog({ id, onClose }: { id: number; onClose: () => void }) {
   const me = useStaff();
   const q = useQuery({ queryKey: qk.staff.detail(id), queryFn: ({ signal }) => api.getWithEtag<StaffDetail>(`/staff/${id}`, { signal }) });
   return (
-    <Drawer open onOpenChange={(o) => !o && onClose()} title={q.data?.data.name ?? 'Staff member'}>
+    <Dialog size="lg" open onOpenChange={(o) => !o && onClose()} title={q.data?.data.name ?? 'Staff member'}>
       {q.isLoading ? <Skeleton className="h-64" /> : q.error || !q.data ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <EditForm key={q.data.data.updated_at} data={q.data} self={me.id === id} onClose={onClose} />}
-    </Drawer>
+    </Dialog>
   );
 }
 

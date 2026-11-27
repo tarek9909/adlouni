@@ -65,6 +65,53 @@ export async function insertPersonalCode(
 }
 
 /**
+ * The same personal single-use codes for many customers in one INSERT (a campaign inserted one
+ * per customer). A clash of random suffixes refuses the statement, which then runs again with
+ * new codes. Returns how many were issued.
+ */
+export async function insertPersonalCodes(
+  trx: Tx,
+  v: { prefix: string; kind: RewardKind; value: number; minOrderCents: number | null; validDays: number; source: 'loyalty' | 'campaign' | 'welcome' | 'manual'; campaignId?: number | null; createdBy?: number | null },
+  people: Array<{ phone: string; customerId: number }>,
+): Promise<number> {
+  if (!people.length) return 0;
+  const expiresAt = new Date(Date.now() + v.validDays * 86400_000);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const codes = new Set<string>();
+    while (codes.size < people.length) codes.add(`${v.prefix}-${promoCodeSuffix(6)}`);
+    const list = [...codes];
+    try {
+      await trx
+        .insertInto('promo_codes')
+        .values(
+          people.map((p, i) => ({
+            code: list[i]!,
+            kind: v.kind,
+            value: v.kind === 'free_delivery' ? 0 : v.value,
+            min_order_cents: v.minOrderCents,
+            expires_at: expiresAt,
+            max_uses: 1,
+            max_uses_per_phone: 1,
+            phone: p.phone,
+            customer_id: p.customerId,
+            source: v.source,
+            loyalty_rule_id: null,
+            campaign_id: v.campaignId ?? null,
+            source_order_id: null,
+            created_by_staff_id: v.createdBy ?? null,
+          })),
+        )
+        .execute();
+      return people.length;
+    } catch (e) {
+      if (isDuplicateKey(e, 'uq_promo_codes_code')) continue;
+      throw e;
+    }
+  }
+  throw new Error('could not generate unique codes');
+}
+
+/**
  * Issues loyalty rewards for a delivered order (BRD LO-02, LO-03). Runs inside the
  * status-change transaction; uq_promo_codes_reward guarantees one code per order and rule,
  * even if the status is set twice.

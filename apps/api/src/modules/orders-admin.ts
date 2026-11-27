@@ -9,6 +9,7 @@ import { whatsappLink } from '../lib/notify.ts';
 import { fillTemplate, getSettings } from '../lib/settings.ts';
 import { decodeCursor, encodeCursor, formatMoney } from '../lib/util.ts';
 import { requireArea, requirePermission } from '../middleware/core.ts';
+import { linePhotos } from '../services/linePhotos.ts';
 import { changeStatus, editOrder, recordReturn, TRANSITIONS, type OrderStatus } from '../services/orders.ts';
 
 const Id = z.coerce.number().int().positive();
@@ -37,7 +38,12 @@ ordersRouter.get('/counts', async (_req, res) => {
 });
 
 const ListQuery = z.object({
-  status: z.enum(STATUSES).optional(),
+  /** one status, or several separated by commas (the board's Closed column) */
+  status: z
+    .string()
+    .transform((v) => v.split(',').filter(Boolean))
+    .pipe(z.array(z.enum(STATUSES)).min(1).max(STATUSES.length))
+    .optional(),
   q: z.string().trim().max(100).optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
@@ -54,7 +60,7 @@ ordersRouter.get('/', async (req, res) => {
     .orderBy('o.placed_at', 'desc')
     .orderBy('o.id', 'desc')
     .limit(f.limit + 1);
-  if (f.status) q = q.where('o.status', '=', f.status);
+  if (f.status) q = q.where('o.status', 'in', f.status);
   if (f.from) q = q.where('o.placed_at', '>=', f.from);
   if (f.to) q = q.where('o.placed_at', '<', f.to);
   if (f.q) {
@@ -76,7 +82,17 @@ ordersRouter.get('/', async (req, res) => {
   }
   const rows = await q.execute();
   const more = rows.length > f.limit;
-  const items = rows.slice(0, f.limit).map((r) => ({ ...r, item_count: Number(r.item_count ?? 0) }));
+  const page = rows.slice(0, f.limit);
+  // up to four line photos per order, for the board's cards
+  const lines = page.length
+    ? await db.selectFrom('order_items').select(['order_id', 'product_id', 'colour_id']).where('order_id', 'in', page.map((r) => r.id)).orderBy('id').execute()
+    : [];
+  const photoOf = await linePhotos(lines);
+  const items = page.map((r) => ({
+    ...r,
+    item_count: Number(r.item_count ?? 0),
+    thumbs: [...new Set(lines.filter((l) => l.order_id === r.id).map(photoOf).filter((u): u is string => !!u))].slice(0, 4),
+  }));
   const last = items[items.length - 1];
   res.json({ items, nextCursor: more && last ? encodeCursor({ at: last.placed_at.toISOString(), id: last.id }) : null });
 });
@@ -100,13 +116,14 @@ async function loadOrder(id: number) {
       .where('h.order_id', '=', id)
       .orderBy('h.id')
       .execute(),
-    db.selectFrom('customers').select(['id', 'name', 'phone', 'order_count', 'delivered_count', 'refused_count', 'is_blocked']).where('id', '=', o.customer_id).executeTakeFirst(),
+    db.selectFrom('customers').select(['id', 'name', 'phone', 'email', 'email_opt_out_at', 'order_count', 'delivered_count', 'refused_count', 'is_blocked']).where('id', '=', o.customer_id).executeTakeFirst(),
     db.selectFrom('promo_codes').select(['id', 'code', 'kind', 'value', 'expires_at', 'sent_at', 'used_count', 'status']).where('source_order_id', '=', id).execute(),
     db.selectFrom('returns').selectAll().where('order_id', '=', id).execute(),
   ]);
+  const photoOf = await linePhotos(items);
   return {
     ...o,
-    items,
+    items: items.map((i) => ({ ...i, photo: photoOf(i) })),
     history,
     customer: customer ? { ...customer, is_blocked: Boolean(customer.is_blocked) } : null,
     rewardCodes: rewards,
@@ -161,7 +178,7 @@ ordersRouter.patch('/:id', requirePermission('orders', 'edit'), async (req, res)
       areaId: z.number().int().positive().optional(),
       note: z.string().trim().max(500).nullable().optional(),
       items: z
-        .array(z.object({ productId: z.number().int().positive(), colourId: z.number().int().positive(), sizeId: z.number().int().positive(), qty: z.number().int().min(1).max(100) }))
+        .array(z.object({ productId: z.number().int().positive(), colourId: z.number().int().positive().nullable(), sizeId: z.number().int().positive(), qty: z.number().int().min(1).max(100) }))
         .min(1)
         .max(50)
         .optional(),
@@ -181,7 +198,7 @@ ordersRouter.post('/:id/returns', requirePermission('orders', 'edit'), async (re
       kind: z.enum(['return', 'exchange']),
       reason: z.string().trim().max(255).optional(),
       items: z.array(z.object({ orderItemId: z.number().int().positive(), qty: z.number().int().min(1).max(100), restock: z.boolean().default(true) })).min(1).max(50),
-      replacement: z.array(z.object({ productId: z.number().int().positive(), colourId: z.number().int().positive(), sizeId: z.number().int().positive(), qty: z.number().int().min(1).max(100) })).max(50).optional(),
+      replacement: z.array(z.object({ productId: z.number().int().positive(), colourId: z.number().int().positive().nullable(), sizeId: z.number().int().positive(), qty: z.number().int().min(1).max(100) })).max(50).optional(),
     }),
     req.body,
   );
@@ -199,11 +216,16 @@ ordersRouter.get('/slips/print', async (req, res) => {
     .select(['o.id', 'o.number', 'o.name', 'o.phone', 'o.address', 'o.note', 'o.total_cents', 'o.placed_at', 'a.name as area'])
     .where('o.id', 'in', list)
     .execute();
-  const items = orders.length ? await db.selectFrom('order_items').select(['order_id', 'title_snapshot', 'colour_snapshot', 'size_snapshot', 'qty']).where('order_id', 'in', orders.map((o) => o.id)).execute() : [];
+  const items = orders.length ? await db.selectFrom('order_items').select(['order_id', 'product_id', 'colour_id', 'title_snapshot', 'colour_snapshot', 'size_snapshot', 'qty']).where('order_id', 'in', orders.map((o) => o.id)).orderBy('id').execute() : [];
+  const photoOf = await linePhotos(items);
   const s = await getSettings();
   res.json({
     store: s.store.name,
-    slips: orders.map((o) => ({ ...o, cashToCollect: formatMoney(o.total_cents), items: items.filter((i) => i.order_id === o.id) })),
+    slips: orders.map((o) => ({
+      ...o,
+      cashToCollect: formatMoney(o.total_cents),
+      items: items.filter((i) => i.order_id === o.id).map(({ order_id, product_id: _p, colour_id: _c, ...i }) => ({ order_id, ...i, photo: photoOf({ product_id: _p, colour_id: _c }) })),
+    })),
   });
 });
 
@@ -235,7 +257,7 @@ customersRouter.get('/', async (req, res) => {
   );
   let q = db
     .selectFrom('customers')
-    .select(['id', 'name', 'phone', 'order_count', 'delivered_count', 'refused_count', 'total_spent_cents', 'last_order_at', 'is_blocked'])
+    .select(['id', 'name', 'phone', 'email', 'order_count', 'delivered_count', 'refused_count', 'total_spent_cents', 'last_order_at', 'is_blocked'])
     .orderBy('id', 'desc')
     .limit(f.limit + 1);
   if (f.q) {

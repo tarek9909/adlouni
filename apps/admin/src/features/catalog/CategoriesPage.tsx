@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ImageOff, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { can, useStaff } from '../../auth/session.ts';
 import { defineAction, useAction } from '../../data/actions.ts';
@@ -29,6 +29,20 @@ const saveCategory = defineAction({
   run: (i: { id?: number; body: CatBody; etag?: string }) => (i.id ? api.patch<Category>(`/categories/${i.id}`, i.body, { ifMatch: i.etag }) : api.post<Category>('/categories', i.body)),
   invalidates: () => keys(),
   success: (_o, i) => (i.id ? 'Category saved' : `${i.body.name} created`),
+});
+const setCategoryImage = defineAction({
+  id: 'catalog.categoryImage',
+  area: 'catalog',
+  level: 'edit',
+  describe: (i: { id: number; file: File | null }) => (i.file ? `Change the picture of category #${i.id}` : `Remove the picture of category #${i.id}`),
+  run: (i: { id: number; file: File | null }) => {
+    if (!i.file) return api.del(`/categories/${i.id}/image`).then(() => true);
+    const f = new FormData();
+    f.append('image', i.file);
+    return api.upload('PUT', `/categories/${i.id}/image`, f).then(() => true);
+  },
+  invalidates: () => keys(),
+  success: false,
 });
 const reorderCategories = defineAction({
   id: 'catalog.reorderCategories',
@@ -113,12 +127,18 @@ function CatRow({ c, handle, canEdit, onEdit }: { c: Category; handle?: React.Re
   return (
     <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
       {handle ?? <span className="w-8" />}
+      {c.image ? (
+        <img src={c.image} alt="" loading="lazy" className="size-11 shrink-0 rounded-xs border border-line object-cover" />
+      ) : (
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xs border border-dashed border-line-strong text-ink-3" title="No picture">
+          <ImageOff className="size-4" aria-label="No picture" />
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 font-medium">
           <span className="truncate">{c.name}</span>
           {!c.is_visible && <Badge>Hidden</Badge>}
         </p>
-        <p className="text-[12px] text-ink-3">/{c.slug}</p>
       </div>
       <Link to={`/products?category=${c.id}`} className="text-[13px] text-ink-2 hover:underline">
         {c.product_count} products
@@ -134,8 +154,12 @@ function CatRow({ c, handle, canEdit, onEdit }: { c: Category; handle?: React.Re
 
 function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Category[]; onClose: () => void }) {
   const save = useAction(saveCategory);
+  const image = useAction(setCategoryImage);
+  // the picture: undefined = unchanged, File = new one, null = remove it
+  const [file, setFile] = useState<File | null | undefined>(undefined);
+  const [preview, setPreview] = useState<string | null>(cat?.image ?? null);
+  useEffect(() => () => void (preview?.startsWith('blob:') && URL.revokeObjectURL(preview)), [preview]);
   const [name, setName] = useState(cat?.name ?? '');
-  const [slug, setSlug] = useState(cat?.slug ?? '');
   const [parentId, setParentId] = useState<number | null>(cat?.parent_id ?? null);
   const [visible, setVisible] = useState(cat?.is_visible ?? true);
   const [error, setError] = useState<string | null>(null);
@@ -146,9 +170,11 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
     setError(null);
     if (!name.trim()) return setError('Enter a name.');
     const body: CatBody = { name: name.trim(), parentId, isVisible: visible };
-    if (cat && slug.trim() && slug.trim() !== cat.slug) body.slug = slug.trim();
     const r = await save.run({ id: cat?.id, body, etag: cat ? `W/"${Date.parse(cat.updated_at)}"` : undefined }, { onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')) });
-    if (r) onClose();
+    if (!r) return;
+    // the picture goes up once the category exists (a new one has no id before this)
+    if (file !== undefined && (file || cat?.image) && !(await image.run({ id: r.id, file }))) return;
+    onClose();
   }
 
   return (
@@ -162,7 +188,7 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button loading={save.pending} onClick={submit}>
+          <Button loading={save.pending || image.pending} onClick={submit}>
             Save
           </Button>
         </>
@@ -170,8 +196,48 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
     >
       <div className="flex flex-col gap-4">
         {error && <InlineAlert tone="danger">{error}</InlineAlert>}
-        <TextField label="Name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus />
-        {cat && <TextField label="Web address" hint="Changing it breaks links already shared." value={slug} maxLength={140} onChange={(e) => setSlug(e.target.value)} />}
+        <TextField label="Name" hint={cat && name.trim() !== cat.name ? 'The web address changes with the name, so links already shared stop working.' : undefined} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus />
+        <Field label="Picture" optional hint="Shown on the store's home page. A square photo works best.">
+          <div className="flex items-center gap-3">
+            <label className="relative flex size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-sm border-2 border-dashed border-line-strong bg-muted text-[12px] text-ink-2 hover:border-ink">
+              {preview ? (
+                <img src={preview} alt="" className="absolute inset-0 size-full object-cover" />
+              ) : (
+                <span className="flex flex-col items-center gap-1">
+                  <ImagePlus className="size-5" />
+                  Choose
+                </span>
+              )}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/avif"
+                className="sr-only"
+                aria-label="Choose a picture"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  if (f.size > 15 * 1024 * 1024) return setError('The picture is larger than 15 MB.');
+                  setFile(f);
+                  setPreview(URL.createObjectURL(f));
+                }}
+              />
+            </label>
+            {preview && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<Trash2 className="size-4" />}
+                onClick={() => {
+                  setFile(null);
+                  setPreview(null);
+                }}
+              >
+                Remove
+              </Button>
+            )}
+          </div>
+        </Field>
         <Field label="Inside" hint={hasChildren ? 'This category has sub-categories, so it stays at the top level.' : undefined}>
           <Select value={parentId ?? ''} disabled={hasChildren} onChange={(e) => setParentId(e.target.value ? Number(e.target.value) : null)}>
             <option value="">Top level</option>

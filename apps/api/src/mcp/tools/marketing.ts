@@ -179,7 +179,7 @@ export const marketingTools = [
     name: 'create_campaign',
     title: 'Issue gift codes to a group of customers',
     description:
-      'Issues one personal single-use gift code to every customer matching the filter (blocked customers are always left out). This cannot be undone. Always call it with dryRun true first to get the number of customers, tell the person that number, and only then run it for real. Afterwards the codes are waiting in find_codes with source campaign and sent false.',
+      'Issues one personal single-use gift code to every customer matching the filter (blocked customers are always left out) and emails each code to customers who gave an email, when Gmail is connected in Settings; the rest wait in find_codes with source campaign and sent false, to be sent on WhatsApp. This cannot be undone. Always call it with dryRun true first to get the number of customers, tell the person that number, and only then run it for real. The campaign runs in the background; this waits up to 20 seconds and returns its state (status done, or still issuing/sending).',
     input: {
       dryRun: z.boolean().optional().describe('true: only count the matching customers; nothing is issued'),
       name: z.string().optional().describe('Required unless dryRun'),
@@ -189,7 +189,19 @@ export const marketingTools = [
       minOrderCents: cents.nullable().optional(),
       validDays: z.number().int().min(1).max(365).optional().describe('How long each code works (default 30)'),
     },
-    run: ({ dryRun, filter, ...fields }, { api }) =>
-      dryRun ? api.post('/loyalty/campaigns/preview', { filter: compact(filter) }) : api.post('/loyalty/campaigns', { ...compact(fields), filter: compact(filter) }),
+    run: async ({ dryRun, filter, ...fields }, { api }) => {
+      if (dryRun) {
+        const p = (await api.post('/loyalty/campaigns/preview', { filter: compact(filter), limit: 1 })) as { customers: number };
+        return { customers: p.customers };
+      }
+      let c = (await api.post('/loyalty/campaigns', { ...compact(fields), filter: compact(filter) })) as { id: number; status: string };
+      // the campaign runs in the background: wait a little for it to finish
+      for (let i = 0; i < 40 && ['queued', 'issuing', 'sending'].includes(c.status); i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        const { recipients: _r, hasMore: _h, ...rest } = (await api.get(`/loyalty/campaigns/${c.id}`, { limit: 1 })) as { id: number; status: string; recipients: unknown; hasMore: unknown };
+        c = rest;
+      }
+      return c;
+    },
   }),
 ];

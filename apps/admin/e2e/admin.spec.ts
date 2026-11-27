@@ -40,8 +40,8 @@ test('cancelling needs a reason and gives the stock back', async ({ page, reques
   const o = await placeOrder(request);
   await signIn(page);
   await page.goto(`/orders/${o.id}`);
-  await page.getByRole('button', { name: 'More order actions' }).click();
-  await page.getByRole('menuitem', { name: 'Cancel order' }).click();
+  // the other moves sit under the Next step button on the order page
+  await page.getByRole('button', { name: 'Cancel order' }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Cancel order' })).toBeDisabled();
   await dialog.getByRole('textbox').fill('Customer changed their mind');
@@ -95,6 +95,8 @@ test('staff with Orders only see Orders and cannot open Products', async ({ page
 test('the order list is usable on a phone @phoneonly', async ({ page }) => {
   await signIn(page);
   await page.goto('/orders?status=new');
+  // the board is the default; the list keeps the status tabs
+  await page.getByRole('radio', { name: 'List' }).click();
   await expect(page.getByRole('tab', { name: /New/ })).toHaveAttribute('aria-selected', 'true');
   const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(width).toBeLessThanOrEqual(1);

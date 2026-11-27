@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
  */
 export interface CartLine {
   productId: number;
-  colourId: number;
+  colourId: number | null;
   sizeId: number;
   qty: number;
   title: string;
@@ -24,7 +24,7 @@ function read(): CartLine[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
     if (!Array.isArray(raw)) return [];
-    return raw.filter((l): l is CartLine => !!l && Number.isInteger(l.productId) && Number.isInteger(l.colourId) && Number.isInteger(l.sizeId) && Number.isInteger(l.qty) && l.qty > 0).slice(0, 50);
+    return raw.filter((l): l is CartLine => !!l && Number.isInteger(l.productId) && (l.colourId === null || Number.isInteger(l.colourId)) && Number.isInteger(l.sizeId) && Number.isInteger(l.qty) && l.qty > 0).slice(0, 50);
   } catch {
     return [];
   }

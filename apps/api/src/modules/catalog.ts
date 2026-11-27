@@ -1,11 +1,16 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { db, isDuplicateKey, withTx } from '../db/index.ts';
+import { db, isDuplicateKey, withTx, type Tx } from '../db/index.ts';
 import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { checkIfMatch, setEtag } from '../lib/etag.ts';
-import { conflict, notFound, parse, patchOf } from '../lib/errors.ts';
+import { processPhoto } from '../lib/image-queue.ts';
+import { positions } from '../lib/sort-order.ts';
+import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
+import { imageKeys, imageUrls, processImage } from '../lib/images.ts';
+import { storage } from '../lib/storage.ts';
 import { slugify } from '../lib/util.ts';
 import { requireArea } from '../middleware/core.ts';
 import type { NextFunction, Request, Response } from 'express';
@@ -36,6 +41,20 @@ const CategoryBody = z.object({
   isVisible: z.boolean().optional(),
 });
 
+/**
+ * The web address follows the name ("Summer Dresses" -> summer-dresses). When another
+ * category already has it, -2, -3 ... is added instead of refusing the save.
+ */
+async function freeCategorySlug(trx: Tx, base: string, exceptId?: number): Promise<string> {
+  const taken = new Set(
+    (await trx.selectFrom('categories').select(['id', 'slug']).where((eb) => eb.or([eb('slug', '=', base), eb('slug', 'like', `${base}-%`)])).execute())
+      .filter((r) => r.id !== exceptId)
+      .map((r) => r.slug),
+  );
+  if (!taken.has(base)) return base;
+  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
+}
+
 export const categoriesRouter = Router();
 categoriesRouter.use(catalogAccess);
 
@@ -49,7 +68,7 @@ categoriesRouter.get('/', async (_req, res) => {
     .orderBy('c.sort_order')
     .orderBy('c.id')
     .execute();
-  res.json({ items: rows.map((r) => ({ ...r, is_visible: Boolean(r.is_visible), product_count: Number(r.product_count) })) });
+  res.json({ items: rows.map((r) => ({ ...r, is_visible: Boolean(r.is_visible), product_count: Number(r.product_count), image: r.image_key ? imageUrls(r.image_key).small : null })) });
 });
 
 categoriesRouter.post('/', async (req, res) => {
@@ -61,7 +80,7 @@ categoriesRouter.post('/', async (req, res) => {
         .insertInto('categories')
         .values({
           name: b.name,
-          slug: b.slug ? slugify(b.slug) : slugify(b.name),
+          slug: b.slug ? slugify(b.slug) : await freeCategorySlug(trx, slugify(b.name)),
           parent_id: b.parentId ?? null,
           image_key: b.imageKey ?? null,
           is_visible: b.isVisible === false ? 0 : 1,
@@ -91,6 +110,7 @@ categoriesRouter.patch('/:id', async (req, res) => {
       const set: Record<string, unknown> = { updated_at: new Date() };
       if (b.name !== undefined) set.name = b.name;
       if (b.slug !== undefined) set.slug = slugify(b.slug);
+      else if (b.name !== undefined && b.name !== before.name) set.slug = await freeCategorySlug(trx, slugify(b.name), id);
       if (b.parentId !== undefined) set.parent_id = b.parentId;
       if (b.imageKey !== undefined) set.image_key = b.imageKey;
       if (b.isVisible !== undefined) set.is_visible = b.isVisible ? 1 : 0;
@@ -107,10 +127,46 @@ categoriesRouter.patch('/:id', async (req, res) => {
   res.json(row);
 });
 
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
+
+/** The category's picture (shown on the store's home page). Replacing it deletes the old files. */
+categoriesRouter.put('/:id/image', upload.single('image'), async (req, res) => {
+  const id = parse(Id, req.params.id);
+  if (!req.file) throw unprocessable('image_required', 'Choose a picture.');
+  const before = await db.selectFrom('categories').select(['image_key']).where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Category');
+  const file = req.file;
+  const img = await processPhoto(file.buffer, 'categories');
+  try {
+    await db.updateTable('categories').set({ image_key: img.baseKey, updated_at: new Date() }).where('id', '=', id).execute();
+  } catch (e) {
+    await storage.remove(imageKeys(img.baseKey));
+    throw e;
+  }
+  if (before.image_key) await storage.remove(imageKeys(before.image_key));
+  await logActivity(db, actorFrom(req), 'category', id, 'image', { image_key: before.image_key }, { image_key: img.baseKey });
+  cache.invalidate(TAGS.catalog);
+  const row = await db.selectFrom('categories').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+  res.json({ ...row, image: imageUrls(img.baseKey).small });
+});
+
+categoriesRouter.delete('/:id/image', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const before = await db.selectFrom('categories').select(['image_key']).where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Category');
+  if (before.image_key) {
+    await db.updateTable('categories').set({ image_key: null, updated_at: new Date() }).where('id', '=', id).execute();
+    await storage.remove(imageKeys(before.image_key));
+    await logActivity(db, actorFrom(req), 'category', id, 'image_remove', { image_key: before.image_key }, undefined);
+    cache.invalidate(TAGS.catalog);
+  }
+  res.status(204).end();
+});
+
 categoriesRouter.put('/order', async (req, res) => {
   const { ids } = parse(IdList, req.body);
   await withTx(async (trx) => {
-    for (const [i, id] of ids.entries()) await trx.updateTable('categories').set({ sort_order: i + 1 }).where('id', '=', id).execute();
+    await trx.updateTable('categories').set({ sort_order: positions(ids) }).where('id', 'in', ids).execute();
     await logActivity(trx, actorFrom(req), 'category', null, 'reorder', undefined, ids);
   });
   cache.invalidate(TAGS.catalog);
@@ -203,7 +259,7 @@ sizeSetsRouter.put('/:id/order', async (req, res) => {
   const setId = parse(Id, req.params.id);
   const { ids } = parse(IdList, req.body);
   await withTx(async (trx) => {
-    for (const [i, id] of ids.entries()) await trx.updateTable('sizes').set({ sort_order: i + 1 }).where('id', '=', id).where('size_set_id', '=', setId).execute();
+    await trx.updateTable('sizes').set({ sort_order: positions(ids) }).where('id', 'in', ids).where('size_set_id', '=', setId).execute();
   });
   cache.invalidate(TAGS.catalog);
   res.json((await loadSizeSets(setId))[0]);

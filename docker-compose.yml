@@ -64,6 +64,20 @@ services:
     tmpfs:
       - /var/lib/mysql
 
+  # Throwaway database for the speed benchmark (perf/): its own server, so the benchmark's load
+  # and data never touch test:all (33064) or another session's test runs
+  mysql-perf:
+    image: mysql:8.4
+    container_name: adlouni-mysql-perf
+    command: *mysql-flags
+    environment:
+      MYSQL_ROOT_PASSWORD: e2eroot
+      MYSQL_DATABASE: adlouni
+    ports:
+      - "33065:3306"
+    tmpfs:
+      - /var/lib/mysql
+
   # S3-compatible storage for photos and backups in development and tests
   s3:
     image: adobe/s3mock:latest

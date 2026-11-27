@@ -42,7 +42,7 @@ export interface EditOrderInput {
   address?: string;
   areaId?: number;
   note?: string | null;
-  items?: { productId: number; colourId: number; sizeId: number; qty: number }[];
+  items?: { productId: number; colourId: number | null; sizeId: number; qty: number }[];
 }
 export const editOrder = defineAction({
   id: 'orders.edit',
@@ -59,7 +59,7 @@ export interface ReturnInput {
   kind: 'return' | 'exchange';
   reason?: string;
   items: { orderItemId: number; qty: number; restock: boolean }[];
-  replacement?: { productId: number; colourId: number; sizeId: number; qty: number }[];
+  replacement?: { productId: number; colourId: number | null; sizeId: number; qty: number }[];
 }
 export const recordReturn = defineAction({
   id: 'orders.return',

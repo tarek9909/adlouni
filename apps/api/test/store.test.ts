@@ -97,6 +97,31 @@ describe('search, home, config, pages', () => {
   });
 });
 
+describe('price sort and filter while a promotion runs', () => {
+  it('sort, filter and paging follow the price shoppers see', async () => {
+    const owner = await login();
+    const a = await makeProduct({ title: 'Sort A', priceCents: 3000 });
+    const b = await makeProduct({ title: 'Sort B', priceCents: 5000 }); // 50% off: shown $25
+    const c = await makeProduct({ title: 'Sort C', priceCents: 4000 });
+    await owner.post('/promotions', { name: 'Half B', kind: 'percent', value: 50, target: 'products', productIds: [b.productId], startsAt: new Date(Date.now() - 1000) }).expect(201);
+    const shown = async (q: string) => ((await store().get(`/api/v1/products?${q}`).expect(200)).body.items as Array<{ title: string; priceCents: number }>).filter((x) => x.title.startsWith('Sort '));
+    expect((await shown('sort=price_asc')).map((x) => x.title)).toEqual(['Sort B', 'Sort A', 'Sort C']);
+    expect((await shown('sort=price_desc')).map((x) => x.title)).toEqual(['Sort C', 'Sort A', 'Sort B']);
+    expect((await shown('sort=price_asc&maxPrice=2600')).map((x) => x.title)).toEqual(['Sort B']);
+    // paging one at a time visits each product once, in order
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const r: { body: { items: Array<{ title: string }>; nextCursor: string | null } } = await store().get(`/api/v1/products?sort=price_asc&limit=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`).expect(200);
+      seen.push(...r.body.items.map((x) => x.title));
+      cursor = r.body.nextCursor;
+    } while (cursor);
+    expect(seen.filter((t) => t.startsWith('Sort '))).toEqual(['Sort B', 'Sort A', 'Sort C']);
+    void a;
+    void c;
+  });
+});
+
 describe('SEO for the single-page store', () => {
   it('writes title, preview tags and Product JSON-LD into the HTML', async () => {
     const p = await makeProduct({ title: 'Relaxed Cotton Hoodie', priceCents: 4000 });
@@ -110,6 +135,17 @@ describe('SEO for the single-page store', () => {
     const sm = await store().get('/sitemap.xml');
     expect(sm.text).toContain(`/p/${p.slug}`);
     expect((await store().get('/robots.txt')).text).toContain('Disallow: /checkout');
+  });
+
+  it('preloads the first data each page asks for, and the home page hero', async () => {
+    const p = await makeProduct({ title: 'Preload Tee' });
+    const product = await store().get(`/products/${p.slug}`).expect(200);
+    expect(product.text).toContain('<link rel="preload" as="fetch" href="/api/v1/store/config" crossorigin="anonymous">');
+    expect(product.text).toContain(`<link rel="preload" as="fetch" href="/api/v1/products/${p.slug}" crossorigin="anonymous">`);
+    const home = await store().get('/').expect(200);
+    expect(home.text).toContain('href="/api/v1/store/home"');
+    expect(home.text).toContain('href="/api/v1/products?sort=newest&amp;limit=10"');
+    expect((await store().get('/pages/delivery').expect(200)).text).toContain('href="/api/v1/pages/delivery"');
   });
 
   it('escapes HTML in product titles', async () => {

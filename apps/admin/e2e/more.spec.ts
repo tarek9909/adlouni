@@ -80,19 +80,22 @@ test('products: leaving with unsaved changes asks first', async ({ page }) => {
   await signIn(page);
   await page.goto('/products/new');
   await page.getByLabel('Title').fill('Half typed');
-  // the browser's own confirm box: first "Cancel" (stay), then "OK" (leave)
-  const asked: string[] = [];
-  page.once('dialog', (d) => {
-    asked.push(d.message());
+  // our own popup (not the browser's confirm box): first "Stay on this page", then "Leave without saving"
+  const browserBox: string[] = [];
+  page.on('dialog', (d) => {
+    browserBox.push(d.message());
     void d.dismiss();
   });
   await page.getByRole('link', { name: /^Orders/ }).first().click();
-  await expect.poll(() => asked.length).toBe(1);
-  expect(asked[0]).toMatch(/unsaved changes/);
+  const leave = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: 'Stay on this page' }).click();
+  await expect(leave).toBeHidden();
   await expect(page).toHaveURL(/\/products\/new/);
   await expect(page.getByLabel('Title')).toHaveValue('Half typed');
-  page.once('dialog', (d) => void d.accept());
   await page.getByRole('link', { name: /^Orders/ }).first().click();
+  await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave without saving' }).click();
+  expect(browserBox).toEqual([]);
   await expect(page).toHaveURL(/\/orders/);
 });
 
@@ -190,8 +193,7 @@ test('orders: refuse with a reason from the order page; customer page shows the 
   await page.getByLabel('Courier name').fill('E2E Courier');
   await dialog(page).getByRole('button', { name: 'Mark shipped' }).click();
   await toast(page, `${o.number} is now Shipped`);
-  await page.getByRole('button', { name: 'More order actions' }).click();
-  await page.getByRole('menuitem', { name: 'Mark refused' }).click();
+  await page.getByRole('button', { name: 'Mark refused' }).click();
   await dialog(page).getByLabel('Reason').fill('Not at home twice');
   await dialog(page).getByRole('button', { name: 'Mark refused' }).click();
   await toast(page, `${o.number} is now Refused`);

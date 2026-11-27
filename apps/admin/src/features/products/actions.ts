@@ -29,7 +29,8 @@ export interface ProductBody {
   sizeGuideOn: boolean;
   sizeChartId: number | null;
   sizeIds?: number[];
-  colours?: { name: string; hex: string }[];
+  colours?: { name: string; hex: string; stock?: { sizeId: number; onHand: number }[] }[];
+  uncolouredStock?: { sizeId: number; onHand: number }[];
 }
 
 export const createProduct = defineAction({
@@ -95,7 +96,7 @@ export const deleteColour = defineAction({
   success: (_o, i) => `${i.name} removed`,
 });
 
-export type StockChange = { colourId: number; sizeId: number; set?: number; add?: number };
+export type StockChange = { colourId: number | null; sizeId: number; set?: number; add?: number };
 export const saveStock = defineAction({
   id: 'products.stock',
   area: 'products',

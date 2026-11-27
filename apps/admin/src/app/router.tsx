@@ -45,6 +45,7 @@ export const routes: RouteObject[] = [
       guarded('products', [
         { path: '/products', lazy: lazy(() => import('../features/products/ProductsPage.tsx')) },
         { path: '/products/new', lazy: lazy(() => import('../features/products/NewProductPage.tsx')) },
+        { path: '/stock', lazy: lazy(() => import('../features/products/StockPage.tsx')) },
         { path: '/products/:id', lazy: lazy(() => import('../features/products/ProductPage.tsx')) },
       ]),
       guarded('catalog', [

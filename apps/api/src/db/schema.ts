@@ -78,18 +78,43 @@ export interface AssistantThreads {
   updated_at: Generated<Date>;
 }
 
+export interface CampaignRecipients {
+  campaign_id: number;
+  channel: "email" | "whatsapp";
+  code_id: number | null;
+  created_at: Generated<Date>;
+  customer_id: number;
+  email: string | null;
+  error: string | null;
+  id: Generated<number>;
+  sent_at: Date | null;
+  status: Generated<"failed" | "pending" | "sent">;
+}
+
 export interface Campaigns {
+  code_mode: Generated<"personal" | "shared">;
   created_at: Generated<Date>;
   created_by_staff_id: number | null;
+  email_failed_count: Generated<number>;
+  emailed_count: Generated<number>;
+  error: string | null;
   filter_json: Json;
+  finished_at: Date | null;
   id: Generated<number>;
+  issued_at: Date | null;
   issued_count: Generated<number>;
   min_order_cents: number | null;
   name: string;
+  recipient_count: Generated<number>;
   reward_kind: "fixed" | "free_delivery" | "percent";
   reward_value: Generated<number>;
+  send_email: Generated<number>;
+  shared_code_id: number | null;
+  started_at: Date | null;
+  status: Generated<"done" | "failed" | "issuing" | "queued" | "sending">;
   updated_at: Generated<Date>;
   valid_days: Generated<number>;
+  whatsapp_count: Generated<number>;
 }
 
 export interface Categories {
@@ -141,6 +166,8 @@ export interface Customers {
   blocked_at: Date | null;
   created_at: Generated<Date>;
   delivered_count: Generated<number>;
+  email: string | null;
+  email_opt_out_at: Date | null;
   first_order_at: Date | null;
   id: Generated<number>;
   is_blocked: Generated<number>;
@@ -482,7 +509,7 @@ export interface StaffPermissions {
 
 export interface Stock {
   available: ColumnType<number, never, never>;
-  colour_id: number;
+  colour_id: number | null;
   id: Generated<number>;
   on_hand: Generated<number>;
   product_id: number;
@@ -497,6 +524,7 @@ export interface DB {
   assistant_actions: AssistantActions;
   assistant_messages: AssistantMessages;
   assistant_threads: AssistantThreads;
+  campaign_recipients: CampaignRecipients;
   campaigns: Campaigns;
   categories: Categories;
   code_redemptions: CodeRedemptions;

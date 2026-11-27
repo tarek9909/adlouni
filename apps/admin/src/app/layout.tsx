@@ -20,6 +20,9 @@ const SOUND_KEY = 'adl:new-order-sound';
 /** New-order count, polled every 30 s while the tab is visible (plan section 12). */
 function useNewOrders(enabled: boolean) {
   const visible = useDocumentVisible();
+  // On the orders page, its own per-status counts (polled every 30 s there) already include "new":
+  // read the figure from that query instead of polling a second endpoint next to it.
+  const onOrders = useLocation().pathname === '/orders';
   const q = useQuery({
     queryKey: qk.orders.newCount,
     queryFn: ({ signal }) =>
@@ -27,16 +30,24 @@ function useNewOrders(enabled: boolean) {
         query: { status: 'new' },
         signal,
       }),
-    enabled,
+    enabled: enabled && !onOrders,
     staleTime: 25_000,
     refetchInterval: visible ? 30_000 : false,
     refetchOnWindowFocus: true,
   });
-  const count = q.data?.count ?? 0;
+  const counts = useQuery({
+    queryKey: qk.orders.counts,
+    queryFn: ({ signal }) => api.get<Record<string, number>>('/orders/counts', { signal }),
+    enabled: enabled && onOrders,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
+  });
+  const data = onOrders ? (counts.data ? { count: counts.data.new ?? 0 } : undefined) : q.data;
+  const count = data?.count ?? 0;
   const prev = useRef<number | null>(null);
   const navigate = useNavigate();
   useEffect(() => {
-    if (!q.data) return;
+    if (!data) return;
     if (prev.current !== null && count > prev.current) {
       const added = count - prev.current;
       toast(`${added === 1 ? 'A new order' : `${added} new orders`} came in`, {
@@ -49,7 +60,7 @@ function useNewOrders(enabled: boolean) {
       if (localStorage.getItem(SOUND_KEY) === '1') beep();
     }
     prev.current = count;
-  }, [q.data, count, navigate]);
+  }, [data, count, navigate]);
   useEffect(() => {
     document.title = count > 0 ? `(${count}) Adlouni Admin` : 'Adlouni Admin';
   }, [count]);
@@ -119,6 +130,52 @@ function NavItems({ links, newCount, compact, onNavigate }: { links: AreaLink[];
           </div>
         );
       })}
+    </nav>
+  );
+}
+
+/** The phone menu: each group's areas as tiles, three to a row. */
+function NavGrid({ links, newCount, onNavigate }: { links: AreaLink[]; newCount: number; onNavigate: () => void }) {
+  const groups = links.reduce<{ group: AreaLink['group']; items: AreaLink[] }[]>((acc, l) => {
+    const last = acc[acc.length - 1];
+    if (last && last.group === l.group) last.items.push(l);
+    else acc.push({ group: l.group, items: [l] });
+    return acc;
+  }, []);
+  return (
+    <nav aria-label="Main">
+      {groups.map((g) => (
+        <section key={g.group}>
+          {GROUP_LABEL[g.group] && <p className="mt-4 mb-2 text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{GROUP_LABEL[g.group]}</p>}
+          <div className={cx('grid grid-cols-3 gap-2', !GROUP_LABEL[g.group] && 'mt-4')}>
+            {g.items.map((l) => {
+              const Icon = l.icon;
+              return (
+                <NavLink
+                  key={l.to}
+                  to={l.to}
+                  end={l.to === '/'}
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    cx(
+                      'relative flex aspect-[4/3] flex-col items-center justify-center gap-1.5 rounded-sm border px-1 text-center text-[12px] font-medium transition-colors',
+                      isActive ? 'border-primary bg-primary text-white' : 'border-line text-ink-2 hover:border-ink hover:text-ink',
+                    )
+                  }
+                >
+                  <Icon className="size-5 shrink-0" strokeWidth={1.75} />
+                  <span className="leading-tight">{l.label}</span>
+                  {l.to === '/orders' && newCount > 0 && (
+                    <span className="absolute top-1.5 right-1.5 rounded-full bg-danger px-1.5 text-[11px] leading-5 font-semibold text-white tabular" aria-label={`${newCount} new orders`}>
+                      {newCount > 99 ? '99+' : newCount}
+                    </span>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </nav>
   );
 }
@@ -218,23 +275,25 @@ export function AppLayout() {
         </div>
       </aside>
 
-      {/* phone drawer */}
+      {/* phone menu: a centred popup with the areas as a grid of tiles */}
       <RDialog.Root open={drawer} onOpenChange={setDrawer}>
         <RDialog.Portal>
           <RDialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-black/40 md:hidden" />
-          <RDialog.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] animate-slide-left flex-col bg-card shadow-xl focus:outline-none md:hidden">
-            <RDialog.Title className="sr-only">Menu</RDialog.Title>
+          <RDialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-24px)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-pop-in flex-col rounded-md bg-card shadow-xl focus:outline-none md:hidden">
             <RDialog.Description className="sr-only">Areas of the dashboard</RDialog.Description>
-            <div className="flex items-center justify-between pr-2">
-              <Brand />
+            <div className="flex items-center justify-between border-b border-line py-1 pr-2 pl-5">
+              <RDialog.Title className="sr-only">Menu</RDialog.Title>
+              <span className="font-serif text-xl font-semibold tracking-tight" aria-hidden>
+                Adlouni
+              </span>
               <RDialog.Close asChild>
                 <IconButton label="Close menu">
                   <X className="size-5" />
                 </IconButton>
               </RDialog.Close>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-              <NavItems links={links} newCount={newCount} onNavigate={() => setDrawer(false)} />
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-5">
+              <NavGrid links={links} newCount={newCount} onNavigate={() => setDrawer(false)} />
             </div>
           </RDialog.Content>
         </RDialog.Portal>

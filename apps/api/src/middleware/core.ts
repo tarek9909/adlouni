@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { sql } from 'kysely';
 import { config } from '../config.ts';
 import { db, mysqlErrno } from '../db/index.ts';
 import { AppError, forbidden, unauthorized } from '../lib/errors.ts';
@@ -40,17 +41,19 @@ export async function loadSession(req: Request, _res: Response, next: NextFuncti
     .selectFrom('sessions as s')
     .innerJoin('staff as st', 'st.id', 's.staff_id')
     .select(['s.id as session_id', 's.last_seen_at', 'st.id', 'st.name', 'st.email', 'st.role', 'st.is_active'])
+    // the permissions in the same round trip (this runs on every dashboard request)
+    .select(sql<Record<string, Level> | null>`(SELECT JSON_OBJECTAGG(p.area, p.level) FROM staff_permissions p WHERE p.staff_id = st.id)`.as('perms'))
     .where('s.token_hash', '=', sha256(token))
     .where('s.expires_at', '>', new Date())
     .executeTakeFirst();
   if (!row || !row.is_active) return next();
-  const perms = await db.selectFrom('staff_permissions').select(['area', 'level']).where('staff_id', '=', row.id).execute();
+  const perms = typeof row.perms === 'string' ? (JSON.parse(row.perms) as Record<string, Level>) : row.perms;
   req.staff = {
     id: row.id,
     name: row.name,
     email: row.email,
     role: row.role,
-    permissions: Object.fromEntries(perms.map((p) => [p.area, p.level])),
+    permissions: perms ?? {},
     sessionId: row.session_id,
   };
   // Sliding expiry, written at most every 5 minutes to keep requests cheap

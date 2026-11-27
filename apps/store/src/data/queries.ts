@@ -59,12 +59,12 @@ export const useTracking = (token: string) =>
   useQuery({ queryKey: ['track', token], queryFn: ({ signal }) => api.get<Tracking>(`/orders/track/${token}`, undefined, signal), refetchInterval: 60_000, retry: false });
 
 /** Server quote for the cart: the only source of prices, savings and totals. */
-export function useQuote(lines: CartLine[], opts: { areaId?: number; code?: string; phone?: string } = {}) {
+export function useQuote(lines: CartLine[], opts: { areaId?: number; code?: string; phone?: string; enabled?: boolean } = {}) {
   const items = lines.map((l) => ({ productId: l.productId, colourId: l.colourId, sizeId: l.sizeId, qty: l.qty }));
   return useQuery({
     queryKey: ['quote', items, opts.areaId ?? null, opts.code ?? '', opts.phone ?? ''],
     queryFn: () => api.post<Quote>('/cart/quote', { items, areaId: opts.areaId, code: opts.code || undefined, phone: opts.phone || undefined }),
-    enabled: items.length > 0,
+    enabled: items.length > 0 && opts.enabled !== false,
     staleTime: 15_000,
     placeholderData: keepPreviousData,
   });

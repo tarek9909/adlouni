@@ -569,6 +569,39 @@
    "updated_at"
   ]
  },
+ "DELETE /api/v1/admin/settings/email": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "gmailAddress": {
+    "t": [
+     "string"
+    ]
+   },
+   "fromName": {
+    "t": [
+     "string"
+    ]
+   },
+   "hasPassword": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "mode": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "fromName",
+   "gmailAddress",
+   "hasPassword",
+   "mode"
+  ]
+ },
  "GET /api/v1/admin/activity": {
   "t": [
    "object"
@@ -661,6 +694,11 @@
         "object"
        ],
        "keys": {
+        "refusalLimit": {
+         "t": [
+          "number"
+         ]
+        },
         "status": {
          "t": [
           "string"
@@ -740,11 +778,6 @@
         "sizeGuideOn": {
          "t": [
           "boolean"
-         ]
-        },
-        "refusalLimit": {
-         "t": [
-          "number"
          ]
         }
        },
@@ -962,7 +995,8 @@
       },
       "image_key": {
        "t": [
-        "null"
+        "null",
+        "string"
        ]
       },
       "sort_order": {
@@ -986,10 +1020,17 @@
        "t": [
         "number"
        ]
+      },
+      "image": {
+       "t": [
+        "null",
+        "string"
+       ]
       }
      },
      "req": [
       "id",
+      "image",
       "image_key",
       "is_visible",
       "name",
@@ -1156,6 +1197,11 @@
         "string"
        ]
       },
+      "email": {
+       "t": [
+        "null"
+       ]
+      },
       "order_count": {
        "t": [
         "number"
@@ -1191,6 +1237,7 @@
      },
      "req": [
       "delivered_count",
+      "email",
       "id",
       "is_blocked",
       "last_order_at",
@@ -1231,6 +1278,16 @@
    "name": {
     "t": [
      "string"
+    ]
+   },
+   "email": {
+    "t": [
+     "null"
+    ]
+   },
+   "email_opt_out_at": {
+    "t": [
+     "null"
     ]
    },
    "order_count": {
@@ -1466,6 +1523,8 @@
    "codes",
    "created_at",
    "delivered_count",
+   "email",
+   "email_opt_out_at",
    "first_order_at",
    "id",
    "is_blocked",
@@ -1729,6 +1788,26 @@
         "minSpentCents"
        ]
       },
+      "code_mode": {
+       "t": [
+        "string"
+       ]
+      },
+      "shared_code_id": {
+       "t": [
+        "null"
+       ]
+      },
+      "send_email": {
+       "t": [
+        "number"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
       "reward_kind": {
        "t": [
         "string"
@@ -1754,6 +1833,52 @@
         "number"
        ]
       },
+      "recipient_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "emailed_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "email_failed_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "whatsapp_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "error": {
+       "t": [
+        "null"
+       ]
+      },
+      "started_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "finished_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "issued_at": {
+       "t": [
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
       "created_by_staff_id": {
        "t": [
         "number"
@@ -1772,26 +1897,325 @@
        ],
        "keys": {},
        "req": []
+      },
+      "shared_code": {
+       "t": [
+        "null"
+       ]
       }
      },
      "req": [
+      "code_mode",
       "created_at",
       "created_by_staff_id",
+      "email_failed_count",
+      "emailed_count",
+      "error",
       "filter_json",
+      "finished_at",
       "id",
+      "issued_at",
       "issued_count",
       "min_order_cents",
       "name",
+      "recipient_count",
       "reward_kind",
       "reward_value",
+      "send_email",
+      "shared_code",
+      "shared_code_id",
+      "started_at",
+      "status",
       "updated_at",
-      "valid_days"
+      "valid_days",
+      "whatsapp_count"
      ]
     }
    }
   },
   "req": [
    "items"
+  ]
+ },
+ "GET /api/v1/admin/loyalty/campaigns/:id": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "filter_json": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "minSpentCents": {
+      "t": [
+       "number"
+      ]
+     },
+     "minDeliveredOrders": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "minDeliveredOrders",
+     "minSpentCents"
+    ]
+   },
+   "code_mode": {
+    "t": [
+     "string"
+    ]
+   },
+   "shared_code_id": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "send_email": {
+    "t": [
+     "number"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "reward_kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "reward_value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "valid_days": {
+    "t": [
+     "number"
+    ]
+   },
+   "issued_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "recipient_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "emailed_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "email_failed_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "whatsapp_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "error": {
+    "t": [
+     "null"
+    ]
+   },
+   "started_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "finished_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "issued_at": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "shared_code": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "used_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "recipients": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "customer_id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "phone": {
+       "t": [
+        "string"
+       ]
+      },
+      "email": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "channel": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "error": {
+       "t": [
+        "null"
+       ]
+      },
+      "sent_at": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "code": {
+       "t": [
+        "string"
+       ]
+      },
+      "used_count": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "req": [
+      "channel",
+      "code",
+      "customer_id",
+      "email",
+      "error",
+      "id",
+      "name",
+      "phone",
+      "sent_at",
+      "status",
+      "used_count"
+     ]
+    }
+   },
+   "hasMore": {
+    "t": [
+     "boolean"
+    ]
+   }
+  },
+  "req": [
+   "code_mode",
+   "created_at",
+   "created_by_staff_id",
+   "email_failed_count",
+   "emailed_count",
+   "error",
+   "filter_json",
+   "finished_at",
+   "hasMore",
+   "id",
+   "issued_at",
+   "issued_count",
+   "min_order_cents",
+   "name",
+   "recipient_count",
+   "recipients",
+   "reward_kind",
+   "reward_value",
+   "send_email",
+   "shared_code",
+   "shared_code_id",
+   "started_at",
+   "status",
+   "updated_at",
+   "used_count",
+   "valid_days",
+   "whatsapp_count"
   ]
  },
  "GET /api/v1/admin/loyalty/rules": {
@@ -1944,6 +2368,16 @@
        "t": [
         "number"
        ]
+      },
+      "thumbs": {
+       "t": [
+        "array"
+       ],
+       "items": {
+        "t": [
+         "string"
+        ]
+       }
       }
      },
      "req": [
@@ -1954,6 +2388,7 @@
       "phone",
       "placed_at",
       "status",
+      "thumbs",
       "total_cents"
      ]
     }
@@ -2079,6 +2514,7 @@
    },
    "confirmed_at": {
     "t": [
+     "null",
      "object"
     ],
     "keys": {},
@@ -2086,6 +2522,7 @@
    },
    "shipped_at": {
     "t": [
+     "null",
      "object"
     ],
     "keys": {},
@@ -2093,6 +2530,7 @@
    },
    "delivered_at": {
     "t": [
+     "null",
      "object"
     ],
     "keys": {},
@@ -2223,6 +2661,12 @@
        ],
        "keys": {},
        "req": []
+      },
+      "photo": {
+       "t": [
+        "null",
+        "string"
+       ]
       }
      },
      "req": [
@@ -2233,6 +2677,7 @@
       "line_total_cents",
       "order_id",
       "original_price_cents",
+      "photo",
       "product_id",
       "promotion_id",
       "qty",
@@ -2317,6 +2762,16 @@
        "string"
       ]
      },
+     "email": {
+      "t": [
+       "null"
+      ]
+     },
+     "email_opt_out_at": {
+      "t": [
+       "null"
+      ]
+     },
      "order_count": {
       "t": [
        "number"
@@ -2340,6 +2795,8 @@
     },
     "req": [
      "delivered_count",
+     "email",
+     "email_opt_out_at",
      "id",
      "is_blocked",
      "name",
@@ -2665,11 +3122,18 @@
           "t": [
            "number"
           ]
+         },
+         "photo": {
+          "t": [
+           "null",
+           "string"
+          ]
          }
         },
         "req": [
          "colour_snapshot",
          "order_id",
+         "photo",
          "qty",
          "size_snapshot",
          "title_snapshot"
@@ -3487,22 +3951,32 @@
       "object"
      ],
      "keys": {
-      "productId": {
+      "id": {
        "t": [
         "number"
        ]
       },
-      "title": {
+      "name": {
        "t": [
         "string"
        ]
       },
-      "qty": {
+      "orders": {
        "t": [
         "number"
        ]
       },
-      "revenue": {
+      "units": {
+       "t": [
+        "number"
+       ]
+      },
+      "sales_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "discount_cents": {
        "t": [
         "number"
        ]
@@ -3568,6 +4042,26 @@
        ]
       },
       "returning_customers": {
+       "t": [
+        "number"
+       ]
+      },
+      "productId": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "qty": {
+       "t": [
+        "number"
+       ]
+      },
+      "revenue": {
        "t": [
         "number"
        ]
@@ -3943,6 +4437,39 @@
    "topBarText"
   ]
  },
+ "GET /api/v1/admin/settings/email": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "gmailAddress": {
+    "t": [
+     "string"
+    ]
+   },
+   "fromName": {
+    "t": [
+     "string"
+    ]
+   },
+   "hasPassword": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "mode": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "fromName",
+   "gmailAddress",
+   "hasPassword",
+   "mode"
+  ]
+ },
  "GET /api/v1/admin/size-charts": {
   "t": [
    "object"
@@ -4129,6 +4656,69 @@
       "name",
       "sizes",
       "updated_at"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
+ "GET /api/v1/admin/staff": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "email": {
+       "t": [
+        "string"
+       ]
+      },
+      "role": {
+       "t": [
+        "string"
+       ]
+      },
+      "is_active": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "last_login_at": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      }
+     },
+     "req": [
+      "email",
+      "id",
+      "is_active",
+      "last_login_at",
+      "name",
+      "role"
      ]
     }
    }
@@ -5293,7 +5883,8 @@
       },
       "image_key": {
        "t": [
-        "null"
+        "null",
+        "string"
        ]
       },
       "product_count": {
@@ -5303,7 +5894,30 @@
       },
       "image": {
        "t": [
-        "null"
+        "null",
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
        ]
       }
      },
@@ -5337,6 +5951,7 @@
    },
    "parent_id": {
     "t": [
+     "null",
      "number"
     ]
    },
@@ -5940,6 +6555,11 @@
        ],
        "keys": {},
        "req": []
+      },
+      "photo": {
+       "t": [
+        "null"
+       ]
       }
      },
      "req": [
@@ -5950,6 +6570,7 @@
       "line_total_cents",
       "order_id",
       "original_price_cents",
+      "photo",
       "product_id",
       "promotion_id",
       "qty",
@@ -6033,6 +6654,16 @@
        "string"
       ]
      },
+     "email": {
+      "t": [
+       "null"
+      ]
+     },
+     "email_opt_out_at": {
+      "t": [
+       "null"
+      ]
+     },
      "order_count": {
       "t": [
        "number"
@@ -6056,6 +6687,8 @@
     },
     "req": [
      "delivered_count",
+     "email",
+     "email_opt_out_at",
      "id",
      "is_blocked",
      "name",
@@ -7681,17 +8314,12 @@
      "object"
     ],
     "keys": {
-     "products": {
-      "t": [
-       "string"
-      ]
-     },
      "orders": {
       "t": [
        "string"
       ]
      },
-     "customers": {
+     "products": {
       "t": [
        "string"
       ]
@@ -7712,6 +8340,11 @@
       ]
      },
      "codes_loyalty": {
+      "t": [
+       "string"
+      ]
+     },
+     "customers": {
       "t": [
        "string"
       ]
@@ -8280,6 +8913,27 @@
      "minSpentCents"
     ]
    },
+   "code_mode": {
+    "t": [
+     "string"
+    ]
+   },
+   "shared_code_id": {
+    "t": [
+     "null",
+     "number"
+    ]
+   },
+   "send_email": {
+    "t": [
+     "number"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
    "reward_kind": {
     "t": [
      "string"
@@ -8305,6 +8959,46 @@
      "number"
     ]
    },
+   "recipient_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "emailed_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "email_failed_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "whatsapp_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "error": {
+    "t": [
+     "null"
+    ]
+   },
+   "started_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "finished_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "issued_at": {
+    "t": [
+     "null"
+    ]
+   },
    "created_by_staff_id": {
     "t": [
      "number"
@@ -8326,17 +9020,221 @@
    }
   },
   "req": [
+   "code_mode",
    "created_at",
    "created_by_staff_id",
+   "email_failed_count",
+   "emailed_count",
+   "error",
    "filter_json",
+   "finished_at",
    "id",
+   "issued_at",
    "issued_count",
    "min_order_cents",
    "name",
+   "recipient_count",
    "reward_kind",
    "reward_value",
+   "send_email",
+   "shared_code_id",
+   "started_at",
+   "status",
    "updated_at",
-   "valid_days"
+   "valid_days",
+   "whatsapp_count"
+  ]
+ },
+ "POST /api/v1/admin/loyalty/campaigns/:id/recipients/:rid/whatsapp": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "url": {
+    "t": [
+     "string"
+    ]
+   },
+   "message": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "message",
+   "url"
+  ]
+ },
+ "POST /api/v1/admin/loyalty/campaigns/:id/retry": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "filter_json": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "minSpentCents": {
+      "t": [
+       "number"
+      ]
+     },
+     "minDeliveredOrders": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "minDeliveredOrders",
+     "minSpentCents"
+    ]
+   },
+   "code_mode": {
+    "t": [
+     "string"
+    ]
+   },
+   "shared_code_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "send_email": {
+    "t": [
+     "number"
+    ]
+   },
+   "status": {
+    "t": [
+     "string"
+    ]
+   },
+   "reward_kind": {
+    "t": [
+     "string"
+    ]
+   },
+   "reward_value": {
+    "t": [
+     "number"
+    ]
+   },
+   "min_order_cents": {
+    "t": [
+     "null"
+    ]
+   },
+   "valid_days": {
+    "t": [
+     "number"
+    ]
+   },
+   "issued_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "recipient_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "emailed_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "email_failed_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "whatsapp_count": {
+    "t": [
+     "number"
+    ]
+   },
+   "error": {
+    "t": [
+     "null"
+    ]
+   },
+   "started_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "finished_at": {
+    "t": [
+     "null"
+    ]
+   },
+   "issued_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "created_by_staff_id": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   }
+  },
+  "req": [
+   "code_mode",
+   "created_at",
+   "created_by_staff_id",
+   "email_failed_count",
+   "emailed_count",
+   "error",
+   "filter_json",
+   "finished_at",
+   "id",
+   "issued_at",
+   "issued_count",
+   "min_order_cents",
+   "name",
+   "recipient_count",
+   "reward_kind",
+   "reward_value",
+   "send_email",
+   "shared_code_id",
+   "started_at",
+   "status",
+   "updated_at",
+   "valid_days",
+   "whatsapp_count"
   ]
  },
  "POST /api/v1/admin/loyalty/campaigns/preview": {
@@ -8348,10 +9246,101 @@
     "t": [
      "number"
     ]
+   },
+   "byEmail": {
+    "t": [
+     "number"
+    ]
+   },
+   "byWhatsapp": {
+    "t": [
+     "number"
+    ]
+   },
+   "emailMode": {
+    "t": [
+     "string"
+    ]
+   },
+   "people": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "phone": {
+       "t": [
+        "string"
+       ]
+      },
+      "email": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "email_opt_out_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "delivered_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "total_spent_cents": {
+       "t": [
+        "number"
+       ]
+      },
+      "last_order_at": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {},
+       "req": []
+      },
+      "channel": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "channel",
+      "delivered_count",
+      "email",
+      "email_opt_out_at",
+      "id",
+      "last_order_at",
+      "name",
+      "phone",
+      "total_spent_cents"
+     ]
+    }
    }
   },
   "req": [
-   "customers"
+   "byEmail",
+   "byWhatsapp",
+   "customers",
+   "emailMode",
+   "people"
   ]
  },
  "POST /api/v1/admin/loyalty/rules": {
@@ -8710,6 +9699,11 @@
          ],
          "keys": {},
          "req": []
+        },
+        "photo": {
+         "t": [
+          "null"
+         ]
         }
        },
        "req": [
@@ -8720,6 +9714,7 @@
         "line_total_cents",
         "order_id",
         "original_price_cents",
+        "photo",
         "product_id",
         "promotion_id",
         "qty",
@@ -8805,6 +9800,16 @@
          "string"
         ]
        },
+       "email": {
+        "t": [
+         "null"
+        ]
+       },
+       "email_opt_out_at": {
+        "t": [
+         "null"
+        ]
+       },
        "order_count": {
         "t": [
          "number"
@@ -8828,6 +9833,8 @@
       },
       "req": [
        "delivered_count",
+       "email",
+       "email_opt_out_at",
        "id",
        "is_blocked",
        "name",
@@ -9286,6 +10293,11 @@
          ],
          "keys": {},
          "req": []
+        },
+        "photo": {
+         "t": [
+          "null"
+         ]
         }
        },
        "req": [
@@ -9296,6 +10308,7 @@
         "line_total_cents",
         "order_id",
         "original_price_cents",
+        "photo",
         "product_id",
         "promotion_id",
         "qty",
@@ -9381,6 +10394,16 @@
          "string"
         ]
        },
+       "email": {
+        "t": [
+         "null"
+        ]
+       },
+       "email_opt_out_at": {
+        "t": [
+         "null"
+        ]
+       },
        "order_count": {
         "t": [
          "number"
@@ -9404,6 +10427,8 @@
       },
       "req": [
        "delivered_count",
+       "email",
+       "email_opt_out_at",
        "id",
        "is_blocked",
        "name",
@@ -10965,6 +11990,27 @@
    "productCount"
   ]
  },
+ "POST /api/v1/admin/settings/email/test": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "ok": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "mode": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "mode",
+   "ok"
+  ]
+ },
  "POST /api/v1/admin/size-charts": {
   "t": [
    "object"
@@ -11378,6 +12424,16 @@
        "string"
       ]
      },
+     "discountCents": {
+      "t": [
+       "number"
+      ]
+     },
+     "freeDelivery": {
+      "t": [
+       "boolean"
+      ]
+     },
      "reason": {
       "t": [
        "string"
@@ -11621,6 +12677,79 @@
    "totalCents",
    "trackingToken",
    "trackingUrl"
+  ]
+ },
+ "PUT /api/v1/admin/categories/:id/image": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "id": {
+    "t": [
+     "number"
+    ]
+   },
+   "parent_id": {
+    "t": [
+     "null"
+    ]
+   },
+   "name": {
+    "t": [
+     "string"
+    ]
+   },
+   "slug": {
+    "t": [
+     "string"
+    ]
+   },
+   "image_key": {
+    "t": [
+     "string"
+    ]
+   },
+   "sort_order": {
+    "t": [
+     "number"
+    ]
+   },
+   "is_visible": {
+    "t": [
+     "number"
+    ]
+   },
+   "created_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "updated_at": {
+    "t": [
+     "object"
+    ],
+    "keys": {},
+    "req": []
+   },
+   "image": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "created_at",
+   "id",
+   "image",
+   "image_key",
+   "is_visible",
+   "name",
+   "parent_id",
+   "slug",
+   "sort_order",
+   "updated_at"
   ]
  },
  "PUT /api/v1/admin/loyalty/rules/:id": {
@@ -12522,6 +13651,39 @@
    "stock",
    "title",
    "updated_at"
+  ]
+ },
+ "PUT /api/v1/admin/settings/email": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "gmailAddress": {
+    "t": [
+     "string"
+    ]
+   },
+   "fromName": {
+    "t": [
+     "string"
+    ]
+   },
+   "hasPassword": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "mode": {
+    "t": [
+     "string"
+    ]
+   }
+  },
+  "req": [
+   "fromName",
+   "gmailAddress",
+   "hasPassword",
+   "mode"
   ]
  },
  "PUT /api/v1/admin/size-sets/:id/order": {

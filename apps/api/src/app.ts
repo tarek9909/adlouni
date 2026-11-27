@@ -8,9 +8,12 @@ import { sql } from 'kysely';
 import { config } from './config.ts';
 import { db } from './db/index.ts';
 import { logger } from './lib/logger.ts';
+import { PERF_ON, perfMiddleware } from './lib/perf.ts';
 import { attachRequestId, errorHandler, loadSession, notFoundHandler, requireCsrfHeader, requireStaff } from './middleware/core.ts';
 import { mcpRouter } from './mcp/router.ts';
 import { authRouter } from './modules/auth.ts';
+import { campaignsRouter } from './modules/campaigns.ts';
+import { emailSettingsRouter, unsubscribeRouter } from './modules/email.ts';
 import { categoriesRouter, sizeChartsRouter, sizeSetsRouter } from './modules/catalog.ts';
 import { activityRouter, contentRouter, deliveryRouter } from './modules/content.ts';
 import { codesRouter, loyaltyRouter, promotionsRouter } from './modules/marketing.ts';
@@ -27,6 +30,7 @@ export function buildApp() {
   app.set('trust proxy', config.TRUST_PROXY ? 1 : false);
   app.set('etag', false); // record ETags are set explicitly where they mean something
 
+  if (PERF_ON) app.use(perfMiddleware); // first, so its clock covers every other middleware
   app.use(attachRequestId);
   if (config.NODE_ENV !== 'test') app.use(pinoHttp({ logger, genReqId: (req) => (req as express.Request).id ?? '' }));
   app.use(
@@ -59,6 +63,7 @@ export function buildApp() {
   // preflights with the store's origin before the admin router's own CORS is reached
   store.use((req, _res, next) => (req.path === '/admin' || req.path.startsWith('/admin/') ? next('router') : next()));
   store.use(cors({ origin: config.STORE_ORIGIN, credentials: false }));
+  store.use(unsubscribeRouter);
   store.use(storeRouter);
   app.use('/api/v1', store);
 
@@ -78,10 +83,12 @@ export function buildApp() {
   admin.use('/customers', customersRouter);
   admin.use('/promotions', promotionsRouter);
   admin.use('/codes', codesRouter);
+  admin.use('/loyalty/campaigns', campaignsRouter);
   admin.use('/loyalty', loyaltyRouter);
   admin.use('/delivery-areas', deliveryRouter);
   admin.use('/activity', activityRouter);
   admin.use('/reports', reportsRouter);
+  admin.use('/settings/email', emailSettingsRouter);
   admin.use('/', contentRouter);
   app.use('/api/v1/admin', admin);
   app.use('/api', notFoundHandler);

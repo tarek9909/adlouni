@@ -17,6 +17,8 @@ interface Customer {
   id: number;
   name: string;
   phone: string;
+  email: string | null;
+  email_opt_out_at: string | null;
   order_count: number;
   delivered_count: number;
   refused_count: number;
@@ -111,7 +113,13 @@ export default function CustomerPage() {
         </Card>
         <div className="flex flex-col gap-4">
           <Card title="Contact">
-            <DL items={[['Phone', <span className="tabular">{c.phone}</span>], ['Last order', relative(c.last_order_at)]]} />
+            <DL
+              items={[
+                ['Phone', <span className="tabular">{c.phone}</span>],
+                ['Email', c.email ? <span>{c.email}{c.email_opt_out_at && <span className="ml-1 text-[12px] text-ink-3">(no offers by email)</span>}</span> : <span className="text-ink-3">Not given</span>],
+                ['Last order', relative(c.last_order_at)],
+              ]}
+            />
           </Card>
           <Card title="Addresses" padded={false}>
             {c.addresses.length ? (

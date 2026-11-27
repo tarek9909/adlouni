@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../src/db/index.ts';
 import { jobs, runLocked } from '../src/jobs/index.ts';
 import { localDay } from '../src/lib/time.ts';
-import { rollUp } from '../src/services/reports.ts';
+import { computeDay, computeDays, rollUp } from '../src/services/reports.ts';
 import { login, makeArea, makeProduct, newPhone, order, resetDb, rootQuery, type Admin } from './helpers.ts';
 
 let owner: Admin;
@@ -49,6 +49,30 @@ describe('reports', () => {
     const units = (await rootQuery("SELECT SUM(i.qty) q FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status <> 'cancelled'"))[0]!;
     expect(byProduct.body.rows[0].qty).toBe(Number(units.q));
     expect(numbers).toHaveLength(12);
+  });
+
+  it('days missing from the roll-up are computed in one batch with the same totals as one by one', async () => {
+    await someOrders(16);
+    const ids = (await db.selectFrom('orders').select('id').orderBy('id').execute()).map((o) => o.id);
+    for (const [i, id] of ids.entries()) await rootQuery('UPDATE orders SET placed_at = DATE_SUB(placed_at, INTERVAL ? DAY) WHERE id = ?', [i % 5, id]);
+    await owner.post(`/orders/${ids[0]}/status`, { to: 'cancelled', reason: 'test' }).expect(200);
+    await owner.post(`/orders/${ids[1]}/status`, { to: 'confirmed' }).expect(200);
+    await owner.post(`/orders/${ids[1]}/status`, { to: 'shipped' }).expect(200);
+    await owner.post(`/orders/${ids[1]}/status`, { to: 'delivered' }).expect(200);
+    await owner.post(`/orders/${ids[2]}/status`, { to: 'confirmed' }).expect(200);
+    await owner.post(`/orders/${ids[2]}/status`, { to: 'shipped' }).expect(200);
+    await owner.post(`/orders/${ids[2]}/status`, { to: 'refused', reason: 'test' }).expect(200);
+    const tz = 'Asia/Beirut';
+    const days = Array.from({ length: 7 }, (_, i) => localDay(new Date(Date.now() - (6 - i) * 86400_000), tz));
+    const one = [];
+    for (const d of days) one.push(await computeDay(db, d, tz));
+    expect(await computeDays(db, days, tz)).toEqual(one);
+    // and through the API with nothing rolled up: every day live
+    const r = await owner.get(`/reports/sales?from=${days[0]}&to=${days.at(-1)}`).expect(200);
+    const direct = (await rootQuery("SELECT COUNT(*) n, SUM(total_cents) s FROM orders WHERE status NOT IN ('cancelled','refused')"))[0]!;
+    expect(r.body.totals.orders).toBe(Number(direct.n));
+    expect(r.body.totals.net).toBe(Number(direct.s));
+    expect(r.body.totals).toMatchObject({ cancelled: 1, refused: 1, delivered: 1 });
   });
 
   it('overview figures and CSV export', async () => {

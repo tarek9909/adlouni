@@ -18,6 +18,7 @@ const IDEM = 'adl:checkout-key';
 interface Details {
   name: string;
   phone: string;
+  email: string;
   areaId: string;
   address: string;
   note: string;
@@ -26,9 +27,9 @@ interface Details {
 function loadDetails(): Details {
   try {
     const saved = JSON.parse(localStorage.getItem(DETAILS) ?? '{}') as Partial<Details>;
-    return { name: saved.name ?? '', phone: saved.phone ?? '', areaId: saved.areaId ?? '', address: saved.address ?? '', note: '' };
+    return { name: saved.name ?? '', phone: saved.phone ?? '', email: saved.email ?? '', areaId: saved.areaId ?? '', address: saved.address ?? '', note: '' };
   } catch {
-    return { name: '', phone: '', areaId: '', address: '', note: '' };
+    return { name: '', phone: '', email: '', areaId: '', address: '', note: '' };
   }
 }
 
@@ -94,6 +95,7 @@ export default function CheckoutPage() {
     const e: typeof errors = {};
     if (d.name.trim().length < 2) e.name = 'Enter your name.';
     if (!normalizePhone(d.phone)) e.phone = 'Enter a mobile number, for example 70 123 456.';
+    if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Check your email, or leave it empty.';
     if (!d.areaId) e.areaId = 'Choose your area.';
     if (d.address.trim().length < 5) e.address = 'Enter your full address (street, building, floor).';
     setErrors(e);
@@ -112,12 +114,13 @@ export default function CheckoutPage() {
     if (!validate() || !q.data || blocked) return;
     setBusy(true);
     try {
-      localStorage.setItem(DETAILS, JSON.stringify({ name: d.name.trim(), phone: d.phone.trim(), areaId: d.areaId, address: d.address.trim() }));
+      localStorage.setItem(DETAILS, JSON.stringify({ name: d.name.trim(), phone: d.phone.trim(), email: d.email.trim(), areaId: d.areaId, address: d.address.trim() }));
       const order = await api.post<PlacedOrder>(
         '/orders',
         {
           name: d.name.trim(),
           phone: d.phone.trim(),
+          email: d.email.trim() || undefined,
           areaId,
           address: d.address.trim(),
           note: d.note.trim() || undefined,
@@ -198,6 +201,9 @@ export default function CheckoutPage() {
               </Field>
               <Field id="co-phone" label="Mobile number" error={errors.phone} hint="We call or WhatsApp you to confirm.">
                 <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="70 123 456" value={d.phone} onChange={(e) => set('phone', e.target.value)} maxLength={30} className={cx(field, errors.phone ? 'border-accent' : 'border-line')} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'co-phone-err' : undefined} />
+              </Field>
+              <Field id="co-email" label="Email (optional)" error={errors.email} hint="For promo codes and offers. No spam; unsubscribe any time.">
+                <input id="co-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={d.email} onChange={(e) => set('email', e.target.value)} maxLength={190} className={cx(field, errors.email ? 'border-accent' : 'border-line')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'co-email-err' : undefined} />
               </Field>
             </div>
           </section>

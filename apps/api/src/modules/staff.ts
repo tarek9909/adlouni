@@ -5,10 +5,9 @@ import { actorFrom, logActivity } from '../lib/audit.ts';
 import { checkIfMatch, setEtag } from '../lib/etag.ts';
 import { conflict, notFound, parse } from '../lib/errors.ts';
 import { sendMail } from '../lib/notify.ts';
-import { randomToken } from '../lib/util.ts';
 import { requirePermission } from '../middleware/core.ts';
 import { AREAS } from '../types.ts';
-import { createResetLink, hashPassword } from './auth.ts';
+import { createResetLink, NO_PASSWORD_YET } from './auth.ts';
 
 const PermissionsSchema = z.partialRecord(z.enum(AREAS), z.enum(['view', 'edit']).nullable());
 
@@ -54,8 +53,8 @@ staffRouter.post('/', async (req, res) => {
     id = await withTx(async (trx) => {
       const r = await trx
         .insertInto('staff')
-        // unusable random password until the invite link is used
-        .values({ name: body.name, email: body.email, role: body.role, password_hash: await hashPassword(randomToken(24)) })
+        // no usable password until the invite link is used
+        .values({ name: body.name, email: body.email, role: body.role, password_hash: NO_PASSWORD_YET })
         .executeTakeFirstOrThrow();
       const newId = Number(r.insertId);
       for (const [area, level] of Object.entries(body.permissions)) {

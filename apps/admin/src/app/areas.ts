@@ -34,6 +34,7 @@ export const AREA_LINKS: AreaLink[] = [
   { to: '/orders', label: 'Orders', icon: ClipboardList, need: 'orders', group: 'main' },
   { to: '/customers', label: 'Customers', icon: Users, need: 'customers', group: 'main' },
   { to: '/products', label: 'Products', icon: ShoppingBag, need: 'products', group: 'catalogue' },
+  { to: '/stock', label: 'Stock', icon: Boxes, need: 'products', group: 'catalogue' },
   { to: '/categories', label: 'Categories', icon: Boxes, need: 'catalog', group: 'catalogue' },
   { to: '/sizes', label: 'Sizes & charts', icon: Ruler, need: 'catalog', group: 'catalogue' },
   { to: '/promotions', label: 'Promotions', icon: Tag, need: 'promotions', group: 'marketing' },

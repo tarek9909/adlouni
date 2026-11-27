@@ -5,8 +5,8 @@ import { cx } from '../lib/format.ts';
 import { Button, IconButton } from './button.tsx';
 
 /**
- * Dialog: centred on desktop, a bottom sheet on phones. Radix handles focus trap,
- * Escape, scroll lock and aria wiring.
+ * Dialog: a centred popup on every screen size (the dashboard has no side panels or
+ * bottom sheets). Radix handles focus trap, Escape, scroll lock and aria wiring.
  */
 export function Dialog({
   open,
@@ -23,7 +23,7 @@ export function Dialog({
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -31,11 +31,9 @@ export function Dialog({
         <RDialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-black/40" />
         <RDialog.Content
           className={cx(
-            'fixed z-50 flex max-h-[92dvh] w-full flex-col bg-card shadow-xl focus:outline-none',
-            'inset-x-0 bottom-0 animate-pop-in rounded-t-md sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-md',
-            size === 'sm' ? 'sm:max-w-md' : size === 'md' ? 'sm:max-w-lg' : 'sm:max-w-3xl',
+            'fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-24px)] -translate-x-1/2 -translate-y-1/2 animate-pop-in flex-col rounded-md bg-card shadow-xl focus:outline-none',
+            size === 'sm' ? 'max-w-md' : size === 'md' ? 'max-w-lg' : size === 'lg' ? 'max-w-3xl' : 'max-w-5xl',
           )}
-          aria-describedby={description ? undefined : undefined}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div className="min-w-0">
@@ -48,32 +46,8 @@ export function Dialog({
               </IconButton>
             </RDialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">{footer}</div>}
-        </RDialog.Content>
-      </RDialog.Portal>
-    </RDialog.Root>
-  );
-}
-
-/** Right-hand drawer (full screen on phones) */
-export function Drawer({ open, onOpenChange, title, children, footer, width = 'max-w-xl' }: { open: boolean; onOpenChange: (v: boolean) => void; title: ReactNode; children: ReactNode; footer?: ReactNode; width?: string }) {
-  return (
-    <RDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RDialog.Portal>
-        <RDialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-black/40" />
-        <RDialog.Content className={cx('fixed inset-y-0 right-0 z-50 flex w-full animate-slide-in flex-col bg-card shadow-xl focus:outline-none', width)}>
-          <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
-            <RDialog.Title className="text-base font-semibold">{title}</RDialog.Title>
-            <RDialog.Description className="sr-only">{typeof title === 'string' ? title : 'Panel'}</RDialog.Description>
-            <RDialog.Close asChild>
-              <IconButton label="Close" size="sm">
-                <X className="size-4" />
-              </IconButton>
-            </RDialog.Close>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">{footer}</div>}
+          {children != null && children !== false && <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>}
+          {footer && <div className={cx('flex flex-col-reverse gap-2 px-5 py-3 sm:flex-row sm:justify-end', children != null && children !== false && 'border-t border-line')}>{footer}</div>}
         </RDialog.Content>
       </RDialog.Portal>
     </RDialog.Root>
@@ -87,6 +61,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   danger,
   onConfirm,
   reason,
@@ -97,6 +72,7 @@ export function ConfirmDialog({
   title: ReactNode;
   description?: ReactNode;
   confirmLabel?: string;
+  cancelLabel?: string;
   danger?: boolean;
   onConfirm: (reason: string) => Promise<unknown> | unknown;
   reason?: { label: string; required?: boolean; placeholder?: string };
@@ -118,7 +94,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancel
+            {cancelLabel}
           </Button>
           <Button
             variant={danger ? 'danger' : 'primary'}
@@ -142,15 +118,18 @@ export function ConfirmDialog({
         </>
       }
     >
-      {children}
-      {reason && (
-        <label className="mt-1 flex flex-col gap-1.5 text-[13px] font-medium">
-          {reason.label}
-          {!reason.required && <span className="-mt-1 text-[12px] font-normal text-ink-3">Optional</span>}
-          <textarea className="min-h-20 w-full rounded-sm border border-line-strong p-2 text-sm font-normal focus:border-ink focus:outline-none" value={text} placeholder={reason.placeholder} onChange={(e) => setText(e.target.value)} maxLength={500} autoFocus />
-        </label>
-      )}
-      {!children && !reason && <span className="sr-only">Confirm</span>}
+      {children || reason ? (
+        <>
+          {children}
+          {reason && (
+            <label className="mt-1 flex flex-col gap-1.5 text-[13px] font-medium">
+              {reason.label}
+              {!reason.required && <span className="-mt-1 text-[12px] font-normal text-ink-3">Optional</span>}
+              <textarea className="min-h-20 w-full rounded-sm border border-line-strong p-2 text-sm font-normal focus:border-ink focus:outline-none" value={text} placeholder={reason.placeholder} onChange={(e) => setText(e.target.value)} maxLength={500} autoFocus />
+            </label>
+          )}
+        </>
+      ) : null}
     </Dialog>
   );
 }

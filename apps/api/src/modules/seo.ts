@@ -146,10 +146,46 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
   res.type('application/xml').send(xml);
 });
 
+/**
+ * Preloads for the first data a store page asks for (and the home page's first slide), so the
+ * browser fetches them while it is still loading the scripts instead of after. Each URL is the
+ * exact request the store app makes (apps/store/src/data/queries.ts), so the app reuses the
+ * preloaded response; the hero uses the same srcset and sizes as the carousel's first slide.
+ */
+async function preloads(path: string): Promise<string> {
+  const fetchTag = (url: string) => `<link rel="preload" as="fetch" href="${esc(url)}" crossorigin="anonymous">`;
+  const tags = [fetchTag('/api/v1/store/config')];
+  if (path === '/') {
+    tags.push(fetchTag('/api/v1/store/home'), fetchTag('/api/v1/products?sort=newest&limit=10'));
+    const hero = await cache.wrap('seo:hero', 60_000, [TAGS.content], async () => {
+      const now = new Date();
+      const s = await db
+        .selectFrom('home_slides')
+        .select('image_key')
+        .where('is_active', '=', 1)
+        .where((eb) => eb.or([eb('starts_at', 'is', null), eb('starts_at', '<=', now)]))
+        .where((eb) => eb.or([eb('ends_at', 'is', null), eb('ends_at', '>', now)]))
+        .orderBy('sort_order')
+        .limit(1)
+        .executeTakeFirst();
+      return s?.image_key ?? '';
+    });
+    if (hero) {
+      const u = imageUrls(hero);
+      tags.push(`<link rel="preload" as="image" imagesrcset="${esc(`${u.small} 400w, ${u.medium} 800w, ${u.large} 1600w`)}" imagesizes="100vw" fetchpriority="high">`);
+    }
+  }
+  const product = /^\/products\/([^/]+)$/.exec(path);
+  if (product) tags.push(fetchTag(`/api/v1/products/${encodeURIComponent(decodeURIComponent(product[1]!))}`));
+  const info = /^\/pages\/([^/]+)$/.exec(path);
+  if (info) tags.push(fetchTag(`/api/v1/pages/${encodeURIComponent(decodeURIComponent(info[1]!))}`));
+  return tags.join('\n');
+}
+
 /** Every other GET that is not an API call: the store's HTML with this page's head tags. */
 seoRouter.get(/^\/(?!api\/|media\/).*/, async (req, res) => {
-  const m = await metaFor(req);
-  res.status(m.status ?? 200).type('html').set('Cache-Control', 'public, max-age=60').send(storeHtml().replace('<!--app-head-->', head(m)));
+  const [m, pre] = await Promise.all([metaFor(req), preloads(req.path)]);
+  res.status(m.status ?? 200).type('html').set('Cache-Control', 'public, max-age=60').send(storeHtml().replace('<!--app-head-->', `${head(m)}\n${pre}`));
 });
 
 export const _resetTemplate = () => {

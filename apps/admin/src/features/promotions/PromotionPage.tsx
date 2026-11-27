@@ -56,6 +56,8 @@ export default function PromotionPage() {
     enabled: !!id,
     staleTime: 30_000,
   });
+  // the form needs the categories: start them now, next to the promotion, instead of after it (same cache)
+  useCategories();
   if (id && q.isLoading) return <PageSkeleton />;
   if (id && (q.error || !q.data)) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return <PromotionForm key={id ?? 'new'} existing={q.data ?? null} />;
@@ -146,6 +148,7 @@ function PromotionForm({ existing }: { existing: WithEtag<PromotionDetail> | nul
 
   return (
     <div className="pb-20">
+      {guard.dialog}
       <PageHeader
         back={{ to: '/promotions', label: 'Promotions' }}
         title={p ? p.name : 'New promotion'}

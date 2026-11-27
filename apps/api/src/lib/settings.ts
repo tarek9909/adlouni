@@ -37,7 +37,7 @@ export const SettingsSchema = z.object({
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingKey = keyof Settings;
 
-export async function getSettings(q: Db | Tx = db): Promise<Settings> {
+export async function getSettings(q: Db | Tx = db, fresh = q !== db): Promise<Settings> {
   const load = async () => {
     const rows = await q.selectFrom('settings').select(['key', 'value_json']).execute();
     const raw: Record<string, unknown> = {};
@@ -52,7 +52,7 @@ export async function getSettings(q: Db | Tx = db): Promise<Settings> {
     }
     return fixed as Settings;
   };
-  if (q !== db) return load(); // inside a transaction: read fresh
+  if (fresh) return load(); // inside a transaction, or asked for: read fresh
   return cache.wrap('settings', 60_000, [TAGS.settings], load);
 }
 

@@ -13,3 +13,14 @@ test-results/
 playwright-report/
 .claude/settings.local.json
 .claude/worktrees/
+
+# speed benchmark (perf/): raw logs, cached data and photos
+perf/logs/
+perf/.cache/
+perf/.media/
+perf/.media-dev/
+perf/.photos/
+perf/perf-dev.env
+
+# local tool state
+.brud/

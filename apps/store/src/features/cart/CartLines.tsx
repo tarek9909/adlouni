@@ -28,9 +28,7 @@ export function CartLines({ lines, q, compact }: { lines: CartLine[]; q: Quote |
                 </Link>
                 {ql ? <Price cents={ql.lineTotalCents} was={ql.originalUnitPriceCents > ql.unitPriceCents ? ql.originalUnitPriceCents * ql.qty : null} className="shrink-0 text-[15px]" /> : null}
               </div>
-              <p className="mt-1 text-[13px] text-ink-2">
-                {l.colour} · {l.size}
-              </p>
+              <p className="mt-1 text-[13px] text-ink-2">{l.colour ? `${l.colour} · ` : ''}{l.size}</p>
               {prob && (
                 <p className="mt-1 text-[13px] text-accent" role="alert">
                   {prob.problem === 'unavailable' ? 'No longer available.' : prob.available ? `Only ${prob.available} left.` : 'Sold out.'}{' '}

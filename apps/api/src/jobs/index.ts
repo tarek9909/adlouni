@@ -53,9 +53,9 @@ export const jobs = {
     const rows = await db
       .selectFrom('stock as st')
       .innerJoin('products as p', 'p.id', 'st.product_id')
-      .innerJoin('colours as c', 'c.id', 'st.colour_id')
+      .leftJoin('colours as c', 'c.id', 'st.colour_id')
       .innerJoin('sizes as z', 'z.id', 'st.size_id')
-      .select(['p.title', 'c.name as colour', 'z.label as size', 'st.available'])
+      .select(['p.title', sql<string>`COALESCE(c.name, 'No colour')`.as('colour'), 'z.label as size', 'st.available'])
       .where('st.available', '<=', s.lowStockThreshold)
       .where('p.status', '=', 'published')
       .orderBy('st.available')
@@ -84,5 +84,7 @@ export function startJobs(): void {
   cron.schedule('0 6 * * *', () => void runLocked('low_stock_summary', 10, jobs.lowStockSummary), { timezone: tz });
   cron.schedule('30 0 * * *', () => void runLocked('report_rollup', 60, jobs.rollupReports), { timezone: tz });
   cron.schedule('0 4 * * 0', () => void runLocked('analyze_tables', 30, jobs.analyzeTables), { timezone: tz });
+  // campaigns run in the background; this picks up any a restart interrupted
+  cron.schedule('* * * * *', () => void import('./campaigns.ts').then((m) => m.resumeUnfinishedCampaigns()), { timezone: tz });
   logger.info({ worker: WORKER }, 'scheduled jobs started');
 }

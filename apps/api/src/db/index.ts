@@ -1,6 +1,7 @@
 import { Kysely, MysqlDialect, type Transaction } from 'kysely';
 import { createPool, type Pool } from 'mysql2';
 import { config } from '../config.ts';
+import { PERF_ON, perfQueryLog, timedPool } from '../lib/perf.ts';
 import type { DB } from './schema.ts';
 
 export type { DB };
@@ -21,7 +22,7 @@ function makeDb(url: string, connectionLimit: number): { db: Db; pool: Pool } {
     maxIdle: Math.max(2, Math.ceil(connectionLimit / 2)),
     idleTimeout: 60_000,
   });
-  return { db: new Kysely<DB>({ dialect: new MysqlDialect({ pool }) }), pool };
+  return { db: new Kysely<DB>({ dialect: new MysqlDialect({ pool: timedPool(pool) }), ...(PERF_ON ? { log: perfQueryLog } : {}) }), pool };
 }
 
 const rw = makeDb(config.DATABASE_URL, config.DB_POOL_SIZE);

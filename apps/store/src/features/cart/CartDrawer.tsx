@@ -13,7 +13,9 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
   const lines = useCart();
   const code = usePromoCode();
   const navigate = useNavigate();
-  const q = useQuote(lines, { code });
+  // only while open: the drawer stays mounted after its first opening, and a closed drawer quoting
+  // on every cart change doubled the checkout page's /cart/quote requests
+  const q = useQuote(lines, { code, enabled: open });
   const count = cartCount(lines);
   const blocked = !!q.data?.problems.length;
   return (

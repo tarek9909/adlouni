@@ -125,7 +125,9 @@ function Gallery({ photos, title, colourId }: { photos: Product['photos']; title
 
 function View({ p }: { p: Product }) {
   useSeo(p.title, p.description);
-  const firstInStock = p.colours.find((c) => p.availability.some((a) => a.colourId === c.id && a.inStock)) ?? p.colours[0];
+  const hasNoColourVariant = p.availability.some((a) => a.colourId === null);
+  const colourOptions = useMemo(() => (p.colours.length && hasNoColourVariant ? [...p.colours, { id: null, name: 'No colour', hex: '#E9E5E1' }] : p.colours), [p.colours, hasNoColourVariant]);
+  const firstInStock = colourOptions.find((c) => p.availability.some((a) => a.colourId === c.id && a.inStock)) ?? colourOptions[0];
   const [colourId, setColourId] = useState<number | null>(firstInStock?.id ?? null);
   const [sizeId, setSizeId] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
@@ -134,7 +136,7 @@ function View({ p }: { p: Product }) {
   const sizeBlock = useRef<HTMLFieldSetElement>(null);
   const avail = (s: number) => p.availability.find((a) => a.colourId === colourId && a.sizeId === s);
   const chosen = sizeId ? avail(sizeId) : undefined;
-  const colour = p.colours.find((c) => c.id === colourId);
+  const colour = colourOptions.find((c) => c.id === colourId);
   const soldOutAll = !p.availability.some((a) => a.inStock);
   const maxQty = chosen?.left ?? 10;
   const ends = timeLeft(p.promotionEndsAt);
@@ -152,7 +154,7 @@ function View({ p }: { p: Product }) {
       return;
     }
     const photo = p.photos.find((ph) => ph.colourId === colourId) ?? p.photos[0];
-    cart.add({ productId: p.id, colourId: colourId!, sizeId, qty, title: p.title, slug: p.slug, colour: colour?.name ?? '', size: p.sizes.find((s) => s.id === sizeId)?.label ?? '', image: photo?.urls.small ?? null });
+    cart.add({ productId: p.id, colourId, sizeId, qty, title: p.title, slug: p.slug, colour: colourId === null ? '' : colour?.name ?? '', size: p.sizes.find((s) => s.id === sizeId)?.label ?? '', image: photo?.urls.small ?? null });
     panels.set('cart');
   }
 
@@ -186,11 +188,11 @@ function View({ p }: { p: Product }) {
                   <span className="font-semibold uppercase">Colour</span> <span className="text-ink-2">· {colour?.name}</span>
                 </legend>
                 <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Colour">
-                  {p.colours.map((c) => {
+                  {colourOptions.map((c) => {
                     const any = p.availability.some((a) => a.colourId === c.id && a.inStock);
                     return (
                       <button
-                        key={c.id}
+                        key={c.id ?? 'none'}
                         type="button"
                         role="radio"
                         aria-checked={c.id === colourId}

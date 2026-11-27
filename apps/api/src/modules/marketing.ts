@@ -1,8 +1,8 @@
 import { isPromotionRunning, priceLine } from '@adlouni/pricing';
 import { Router } from 'express';
-import { sql, type ExpressionBuilder } from 'kysely';
+import { sql } from 'kysely';
 import { z } from 'zod';
-import { db, isDuplicateKey, withTx, type DB, type Tx } from '../db/index.ts';
+import { db, isDuplicateKey, withTx, type Tx } from '../db/index.ts';
 import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { checkIfMatch, setEtag } from '../lib/etag.ts';
@@ -11,7 +11,6 @@ import { whatsappLink } from '../lib/notify.ts';
 import { fillTemplate, getSettings } from '../lib/settings.ts';
 import { decodeCursor, encodeCursor, formatMoney, normalizePhone, promoCodeSuffix } from '../lib/util.ts';
 import { requireArea } from '../middleware/core.ts';
-import { insertPersonalCode } from '../services/loyalty.ts';
 
 const Id = z.coerce.number().int().positive();
 
@@ -67,37 +66,42 @@ export const promotionsRouter = Router();
 promotionsRouter.use(requireArea('promotions'));
 
 promotionsRouter.get('/', async (_req, res) => {
-  const rows = await db
-    .selectFrom('promotions')
-    .selectAll()
-    .select(statusExpr.as('status'))
-    .select((eb) => [
-      // orders and sales this promotion drove (item promotions, or as the order offer)
-      eb
-        .selectFrom('orders as o')
-        .select((e) => e.fn.countAll<number>().as('n'))
-        .where('o.status', 'not in', ['cancelled', 'refused'])
-        .where((e) => e.or([e('o.order_offer_id', '=', e.ref('promotions.id')), e.exists(e.selectFrom('order_items as i').select('i.id').whereRef('i.order_id', '=', 'o.id').whereRef('i.promotion_id', '=', 'promotions.id'))]))
-        .as('orders'),
-      // sales: the discounted items of an item promotion, or the goods (after the offer,
-      // without delivery) of every order an order offer applied to
-      eb
-        .selectFrom('order_items as i')
-        .innerJoin('orders as o', 'o.id', 'i.order_id')
-        .select((e) => e.fn.coalesce(e.fn.sum<number>('i.line_total_cents'), e.lit(0)).as('s'))
-        .whereRef('i.promotion_id', '=', 'promotions.id')
-        .where('o.status', 'not in', ['cancelled', 'refused'])
-        .as('item_sales_cents'),
-      eb
-        .selectFrom('orders as o')
-        .select((e) => e.fn.coalesce(e.fn.sum<number>(sql`o.subtotal_cents - o.order_offer_cents`), e.lit(0)).as('s'))
-        .whereRef('o.order_offer_id', '=', 'promotions.id')
-        .where('o.status', 'not in', ['cancelled', 'refused'])
-        .as('offer_sales_cents'),
-    ])
-    .orderBy('starts_at', 'desc')
-    .execute();
-  res.json({ items: rows.map(({ item_sales_cents, offer_sales_cents, ...r }) => ({ ...r, is_paused: Boolean(r.is_paused), orders: Number(r.orders ?? 0), sales_cents: Number(item_sales_cents ?? 0) + Number(offer_sales_cents ?? 0) })) });
+  const rows = await db.selectFrom('promotions').selectAll().select(statusExpr.as('status')).orderBy('starts_at', 'desc').execute();
+  // Orders and sales each promotion drove: the discounted items of an item promotion, or the
+  // goods (after the offer, without delivery) of every order an order offer applied to. Two
+  // grouped queries for all promotions (they were three subqueries per promotion, one of which
+  // scanned every order). An order is never counted twice: item discounts and order offers are
+  // different kinds of promotion, and an order is priced once.
+  const ids = rows.map((r) => r.id);
+  const [items, offers] = ids.length
+    ? await Promise.all([
+        db
+          .selectFrom('order_items as i')
+          .innerJoin('orders as o', 'o.id', 'i.order_id')
+          .select(['i.promotion_id as pid', sql<number>`COUNT(DISTINCT i.order_id)`.as('n'), sql<number>`COALESCE(SUM(i.line_total_cents), 0)`.as('s')])
+          .where('i.promotion_id', 'in', ids)
+          .where('o.status', 'not in', ['cancelled', 'refused'])
+          .groupBy('i.promotion_id')
+          .execute(),
+        db
+          .selectFrom('orders as o')
+          .select(['o.order_offer_id as pid', sql<number>`COUNT(*)`.as('n'), sql<number>`COALESCE(SUM(o.subtotal_cents - o.order_offer_cents), 0)`.as('s')])
+          .where('o.order_offer_id', 'in', ids)
+          .where('o.status', 'not in', ['cancelled', 'refused'])
+          .groupBy('o.order_offer_id')
+          .execute(),
+      ])
+    : [[], []];
+  const byItem = new Map(items.map((x) => [x.pid, x]));
+  const byOffer = new Map(offers.map((x) => [x.pid, x]));
+  res.json({
+    items: rows.map((r) => ({
+      ...r,
+      is_paused: Boolean(r.is_paused),
+      orders: Number(byItem.get(r.id)?.n ?? 0) + Number(byOffer.get(r.id)?.n ?? 0),
+      sales_cents: Number(byItem.get(r.id)?.s ?? 0) + Number(byOffer.get(r.id)?.s ?? 0),
+    })),
+  });
 });
 
 promotionsRouter.get('/:id', async (req, res) => {
@@ -190,7 +194,9 @@ for (const action of ['pause', 'resume', 'end'] as const) {
       if (action === 'end') {
         if (p.ends_at && p.ends_at <= now) throw conflict('This promotion has already ended.', 'already_ended');
         // a scheduled promotion that is ended before it starts simply never runs
-        await trx.updateTable('promotions').set({ ends_at: p.starts_at > now ? new Date(p.starts_at.getTime() + 1) : now, updated_at: now }).where('id', '=', id).execute();
+        // the earlier of the app's and the database's clock, so both see it as ended at once (the status
+        // shown is worked out by the database; a database clock 49 ms behind showed "running")
+        await trx.updateTable('promotions').set({ ends_at: p.starts_at > now ? new Date(p.starts_at.getTime() + 1) : sql<Date>`LEAST(NOW(3), ${now})`, updated_at: now }).where('id', '=', id).execute();
       } else {
         await trx.updateTable('promotions').set({ is_paused: action === 'pause' ? 1 : 0, updated_at: now }).where('id', '=', id).execute();
       }
@@ -223,24 +229,23 @@ function checkCodeBody(c: z.infer<typeof CodeBase>) {
   if (c.startsAt && c.expiresAt && c.expiresAt <= c.startsAt) throw unprocessable('bad_window', 'The expiry must be after the start.');
 }
 
+const codeRow = (code: string, c: z.infer<typeof CodeBase>, staffId: number, phone: string | null) => ({
+  code,
+  kind: c.kind,
+  value: c.kind === 'free_delivery' ? 0 : c.value,
+  min_order_cents: c.minOrderCents ?? null,
+  applies_to: c.appliesTo,
+  starts_at: c.startsAt ?? null,
+  expires_at: c.expiresAt ?? null,
+  max_uses: c.maxUses ?? null,
+  max_uses_per_phone: c.maxUsesPerPhone ?? null,
+  phone,
+  source: 'manual' as const,
+  created_by_staff_id: staffId,
+});
+
 async function insertCode(trx: Tx, code: string, c: z.infer<typeof CodeBase>, staffId: number, phone: string | null) {
-  const r = await trx
-    .insertInto('promo_codes')
-    .values({
-      code,
-      kind: c.kind,
-      value: c.kind === 'free_delivery' ? 0 : c.value,
-      min_order_cents: c.minOrderCents ?? null,
-      applies_to: c.appliesTo,
-      starts_at: c.startsAt ?? null,
-      expires_at: c.expiresAt ?? null,
-      max_uses: c.maxUses ?? null,
-      max_uses_per_phone: c.maxUsesPerPhone ?? null,
-      phone,
-      source: 'manual',
-      created_by_staff_id: staffId,
-    })
-    .executeTakeFirstOrThrow();
+  const r = await trx.insertInto('promo_codes').values(codeRow(code, c, staffId, phone)).executeTakeFirstOrThrow();
   const id = Number(r.insertId);
   if (c.appliesTo === 'categories') await trx.insertInto('promo_code_categories').values(c.categoryIds.map((category_id) => ({ code_id: id, category_id }))).execute();
   return id;
@@ -304,15 +309,22 @@ codesRouter.post('/bulk', async (req, res) => {
   const b = parse(CodeBase.extend({ prefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,12}$/), count: z.number().int().min(1).max(500) }), req.body);
   checkCodeBody(b);
   const codes = await withTx(async (trx) => {
-    const made: string[] = [];
-    while (made.length < b.count) {
-      const code = `${b.prefix}-${promoCodeSuffix(6)}`;
+    // all codes in one INSERT (it was one per code); a clash of random suffixes refuses the
+    // statement, which then runs again with new codes
+    let made: string[] = [];
+    for (let attempt = 0; !made.length; attempt++) {
+      const batch = new Set<string>();
+      while (batch.size < b.count) batch.add(`${b.prefix}-${promoCodeSuffix(6)}`);
       try {
-        await insertCode(trx, code, b, req.staff!.id, null);
-        made.push(code);
+        await trx.insertInto('promo_codes').values([...batch].map((code) => codeRow(code, b, req.staff!.id, null))).execute();
+        made = [...batch];
       } catch (e) {
-        if (!isDuplicateKey(e, 'uq_promo_codes_code')) throw e;
+        if (attempt >= 5 || !isDuplicateKey(e, 'uq_promo_codes_code')) throw e;
       }
+    }
+    if (b.appliesTo === 'categories') {
+      const ids = await trx.selectFrom('promo_codes').select('id').where('code', 'in', made).execute();
+      await trx.insertInto('promo_code_categories').values(ids.flatMap((r) => b.categoryIds.map((category_id) => ({ code_id: r.id, category_id })))).execute();
     }
     await logActivity(trx, actorFrom(req), 'promo_code', null, 'bulk_create', undefined, { prefix: b.prefix, count: b.count });
     return made;
@@ -409,78 +421,6 @@ loyaltyRouter.put('/rules/:id', async (req, res) => {
   res.json(await db.selectFrom('loyalty_rules').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
 });
 
-const CampaignFilter = z.object({
-  minDeliveredOrders: z.number().int().min(0).max(1000).default(0),
-  minSpentCents: z.number().int().min(0).default(0),
-  inactiveDays: z.number().int().min(1).max(3650).optional(),
-  areaId: z.number().int().positive().optional(),
-});
-
-function segment(eb: ExpressionBuilder<DB, 'customers'>, f: z.infer<typeof CampaignFilter>) {
-  const conds = [eb('customers.is_blocked', '=', 0), eb('customers.delivered_count', '>=', f.minDeliveredOrders), eb('customers.total_spent_cents', '>=', f.minSpentCents)];
-  if (f.inactiveDays) conds.push(eb('customers.last_order_at', '<', new Date(Date.now() - f.inactiveDays * 86400_000)));
-  if (f.areaId) {
-    conds.push(eb.exists(eb.selectFrom('customer_addresses as ca').select('ca.id').whereRef('ca.customer_id', '=', 'customers.id').where('ca.area_id', '=', f.areaId!)));
-  }
-  return eb.and(conds);
-}
-
-loyaltyRouter.post('/campaigns/preview', async (req, res) => {
-  const f = parse(CampaignFilter, req.body?.filter ?? req.body);
-  const r = await db.selectFrom('customers').select((eb) => eb.fn.countAll<number>().as('n')).where((eb) => segment(eb, f)).executeTakeFirstOrThrow();
-  res.json({ customers: Number(r.n) });
-});
-
-loyaltyRouter.get('/campaigns', async (_req, res) => {
-  res.json({ items: await db.selectFrom('campaigns').selectAll().orderBy('id', 'desc').execute() });
-});
-
-loyaltyRouter.post('/campaigns', async (req, res) => {
-  const b = parse(
-    z.object({
-      name: z.string().trim().min(1).max(120),
-      filter: CampaignFilter,
-      rewardKind: z.enum(['percent', 'fixed', 'free_delivery']),
-      rewardValue: z.number().int().min(0).default(0),
-      minOrderCents: z.number().int().positive().nullable().optional(),
-      validDays: z.number().int().min(1).max(365).default(30),
-    }),
-    req.body,
-  );
-  ruleValues({ name: b.name, kind: 'next_order', rewardKind: b.rewardKind, rewardValue: b.rewardValue, validDays: b.validDays, isActive: true });
-  const c = await db
-    .insertInto('campaigns')
-    .values({ name: b.name, filter_json: JSON.stringify(b.filter), reward_kind: b.rewardKind, reward_value: b.rewardValue, min_order_cents: b.minOrderCents ?? null, valid_days: b.validDays, created_by_staff_id: req.staff!.id })
-    .executeTakeFirstOrThrow();
-  const campaignId = Number(c.insertId);
-  // issue in batches of 500 customers per transaction (TRD section 13)
-  let issued = 0;
-  let afterId = 0;
-  for (;;) {
-    const batch = await db.selectFrom('customers').select(['id', 'phone']).where((eb) => segment(eb, b.filter)).where('id', '>', afterId).orderBy('id').limit(500).execute();
-    if (!batch.length) break;
-    await withTx(async (trx) => {
-      for (const cu of batch) {
-        const code = await insertPersonalCode(trx, {
-          prefix: 'GIFT',
-          kind: b.rewardKind,
-          value: b.rewardValue,
-          minOrderCents: b.minOrderCents ?? null,
-          validDays: b.validDays,
-          phone: cu.phone,
-          customerId: cu.id,
-          source: 'campaign',
-          campaignId,
-          createdBy: req.staff!.id,
-        });
-        if (code) issued++;
-      }
-    });
-    afterId = batch[batch.length - 1]!.id;
-  }
-  await db.updateTable('campaigns').set({ issued_count: issued }).where('id', '=', campaignId).execute();
-  await logActivity(db, actorFrom(req), 'campaign', campaignId, 'create', undefined, { ...b, issued });
-  res.status(201).json(await db.selectFrom('campaigns').selectAll().where('id', '=', campaignId).executeTakeFirstOrThrow());
-});
+/* Campaigns moved to modules/campaigns.ts (they run in the background and send by email). */
 
 export { isPromotionRunning };

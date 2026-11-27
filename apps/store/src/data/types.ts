@@ -47,7 +47,7 @@ export interface Product {
   promotionEndsAt: string | null;
   sizes: { id: number; label: string }[];
   colours: { id: number; name: string; hex: string }[];
-  availability: { colourId: number; sizeId: number; inStock: boolean; left: number | null }[];
+  availability: { colourId: number | null; sizeId: number; inStock: boolean; left: number | null }[];
   photos: { id: number; colourId: number | null; width: number; height: number; urls: Images }[];
   sizeGuide: { name: string; table: { columns: string[]; rows: { size: string; values: string[] }[] }; notes: string | null } | null;
   related: Card[];
@@ -55,7 +55,7 @@ export interface Product {
 
 export interface QuoteLine {
   productId: number;
-  colourId: number;
+  colourId: number | null;
   sizeId: number;
   title: string;
   colour: string;
@@ -74,7 +74,7 @@ export interface Quote {
   deliveryFeeCents: number;
   totalCents: number;
   deliveryAreaChosen: boolean;
-  problems: { productId: number; colourId: number; sizeId: number; qty?: number; available?: number; problem: 'unavailable' | 'not_enough_stock' }[];
+  problems: { productId: number; colourId: number | null; sizeId: number; qty?: number; available?: number; problem: 'unavailable' | 'not_enough_stock' }[];
 }
 
 export interface PlacedOrder {
