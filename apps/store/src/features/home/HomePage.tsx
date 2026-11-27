@@ -18,7 +18,7 @@ function SaleStrip({ promos }: { promos: Home['promotions'] }) {
       <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 py-3.5 text-center text-[13px] font-medium tracking-wide uppercase sm:text-sm">
         {item && <span>Sale · {item.kind === 'percent' ? `up to ${item.value}% off` : `${money(item.value)} off selected pieces`}</span>}
         {offer && <span>{money(offer.value)} off orders over {money(offer.minOrderCents)}</span>}
-        {ends && <span>Ends in {ends}</span>}
+        {ends && <span suppressHydrationWarning>Ends in {ends}</span>}
         <span className="underline underline-offset-4">Shop the sale</span>
       </Container>
     </Link>

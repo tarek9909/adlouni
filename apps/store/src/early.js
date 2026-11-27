@@ -14,7 +14,11 @@
   var early = (window.__early = {});
   var d = document;
 
+  // the server already drew this page and put its data and photo in it (see apps/api/src/modules/seo.ts):
+  // only the fonts and the page's code are still worth starting early
+  var drawn = d.documentElement.hasAttribute('data-ssr');
   function get(path) {
+    if (drawn) return Promise.resolve(null);
     var p = fetch('/api/v1' + path, { headers: { Accept: 'application/json' } });
     p.catch(function () {});
     early[path] = p;

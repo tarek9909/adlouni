@@ -12,7 +12,7 @@ import { listFiltersFromUrl, listQuery } from './data/queries.ts';
  */
 const script = readFileSync(join(import.meta.dirname, 'early.js'), 'utf8');
 
-function earlyRequests(url: string) {
+function earlyRequests(url: string, drawnByServer = false) {
   const u = new URL(url, 'http://store.test');
   const asked: string[] = [];
   const links: Array<Record<string, string>> = [];
@@ -32,7 +32,7 @@ function earlyRequests(url: string) {
     fetch: window.fetch,
     URLSearchParams,
     location: { pathname: u.pathname, search: u.search },
-    document: { createElement: el, head: { appendChild: (l: { attrs: Record<string, string> }) => links.push(l.attrs) } },
+    document: { documentElement: { hasAttribute: (k: string) => drawnByServer && k === 'data-ssr' }, createElement: el, head: { appendChild: (l: { attrs: Record<string, string> }) => links.push(l.attrs) } },
   });
   return { asked, early: Object.keys(window.__early as object), links };
 }
@@ -65,6 +65,12 @@ describe('early.js asks for exactly what the app will', () => {
   it('other pages only warm the store settings', () => {
     expect(earlyRequests('/checkout').asked).toEqual(['/store/config']);
     expect(earlyRequests('/pages/delivery').asked).toEqual(['/store/config']);
+  });
+
+  it('a page the server already drew: no data requests, but fonts and the page code still start early', () => {
+    const r = earlyRequests('/products/relaxed-tee-1', true);
+    expect(r.asked).toEqual([]);
+    expect(r.links.some((l) => l.rel === 'stylesheet')).toBe(true);
   });
 
   it('loads the fonts without a blocking <link> in the page', () => {

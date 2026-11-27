@@ -100,21 +100,33 @@ describe('search, home, config, pages', () => {
 describe('SEO for the single-page store', () => {
   it('writes title, preview tags and Product JSON-LD into the HTML', async () => {
     const p = await makeProduct({ title: 'Relaxed Cotton Hoodie', priceCents: 4000 });
-    const r = await store().get(`/p/${p.slug}`);
+    // the store's product address (/products/:slug); the old /p/ form was never a store page
+    const r = await store().get(`/products/${p.slug}`);
     expect(r.status).toBe(200);
     expect(r.text).toContain('<title>Relaxed Cotton Hoodie · $40.00 · Adlouni</title>');
     expect(r.text).toContain('og:title');
     expect(r.text).toContain('"@type":"Product"');
     expect(r.text).toContain('"availability":"https://schema.org/InStock"');
-    expect((await store().get('/p/does-not-exist')).status).toBe(404);
+    expect(r.text).toContain(`<link rel="canonical" href="http://store.test/products/${p.slug}">`);
+    expect((await store().get('/products/does-not-exist')).status).toBe(404);
     const sm = await store().get('/sitemap.xml');
-    expect(sm.text).toContain(`/p/${p.slug}`);
+    expect(sm.text).toContain(`/products/${p.slug}`);
+    expect(sm.text).not.toContain('/p/');
     expect((await store().get('/robots.txt')).text).toContain('Disallow: /checkout');
+  });
+
+  it('without a store server build, pages arrive undrawn and are still compressed', async () => {
+    const plain = await store().get('/').set('Accept-Encoding', 'identity');
+    expect(plain.text).toContain('<div id="root"></div>');
+    expect(plain.text).not.toContain('data-ssr');
+    const gz = await store().get('/').set('Accept-Encoding', 'gzip');
+    expect(gz.headers['content-encoding']).toBe('gzip');
+    expect(gz.headers.vary).toMatch(/Accept-Encoding/);
   });
 
   it('escapes HTML in product titles', async () => {
     const p = await makeProduct({ title: 'Bad <script>x</script> hoodie' });
-    const r = await store().get(`/p/${p.slug}`);
+    const r = await store().get(`/products/${p.slug}`);
     expect(r.text).not.toContain('<script>x</script>');
     expect(r.text).toContain('&lt;script&gt;');
   });

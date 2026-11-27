@@ -22,8 +22,12 @@ const ROUTES: Record<string, string> = {
  */
 function earlyScript(): Plugin {
   const source = () => readFileSync(fileURLToPath(new URL('./src/early.js', import.meta.url)), 'utf8');
+  let ssr = false;
   return {
     name: 'adlouni-early-script',
+    configResolved(c) {
+      ssr = !!c.build.ssr;
+    },
     configureServer(server) {
       server.middlewares.use('/early.js', (_req, res) => {
         res.setHeader('Content-Type', 'text/javascript');
@@ -31,6 +35,7 @@ function earlyScript(): Plugin {
       });
     },
     generateBundle(_opts, bundle: Rollup.OutputBundle) {
+      if (ssr) return; // the server build has no early.js
       const chunks = Object.values(bundle).filter((c): c is Rollup.OutputChunk => c.type === 'chunk');
       const entry = chunks.find((c) => c.isEntry);
       const always = new Set<string>(entry ? [entry.fileName, ...entry.imports] : []);

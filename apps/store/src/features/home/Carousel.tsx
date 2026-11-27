@@ -16,7 +16,7 @@ function Countdown({ to }: { to: string }) {
     return () => clearInterval(t);
   }, []);
   const left = timeLeft(to);
-  return left ? <span className="inline-block bg-accent px-2.5 py-1 text-[12px] font-semibold tracking-wide text-white uppercase">Ends in {left}</span> : null;
+  return left ? <span suppressHydrationWarning className="inline-block bg-accent px-2.5 py-1 text-[12px] font-semibold tracking-wide text-white uppercase">Ends in {left}</span> : null;
 }
 
 /**

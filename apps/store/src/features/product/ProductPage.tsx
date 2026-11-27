@@ -177,7 +177,7 @@ function View({ p }: { p: Product }) {
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Price cents={p.priceCents} was={p.originalPriceCents} className="text-xl font-medium" />
               {p.badge && <span className="bg-accent px-2 py-1 text-[12px] font-semibold text-white">{p.badge}</span>}
-              {ends && <span className="text-[13px] font-medium text-accent">Sale ends in {ends}</span>}
+              {ends && <span suppressHydrationWarning className="text-[13px] font-medium text-accent">Sale ends in {ends}</span>}
             </div>
 
             {p.colours.length > 0 && (
