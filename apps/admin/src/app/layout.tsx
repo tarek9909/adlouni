@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Dialog as RDialog } from 'radix-ui';
-import { Bell, BellOff, LogOut, Menu as MenuIcon, Search, X } from 'lucide-react';
+import { Bell, BellOff, KeyRound, LogOut, Menu as MenuIcon, Search, X } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import { Menu } from '../ui/overlay.tsx';
 import { PageSkeleton } from '../ui/layout.tsx';
 import { AREA_LINKS, GROUP_LABEL, type AreaLink } from './areas.ts';
 import { CommandMenu } from './CommandMenu.tsx';
+import { ChangePasswordDialog } from '../features/auth/ChangePasswordDialog.tsx';
 
 const SOUND_KEY = 'adl:new-order-sound';
 
@@ -197,6 +198,7 @@ export function AppLayout() {
   const navigation = useNavigation();
   const [drawer, setDrawer] = useState(false);
   const [cmd, setCmd] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [sound, setSound] = useState(() => localStorage.getItem(SOUND_KEY) === '1');
   const links = AREA_LINKS.filter((l) => (l.to === '/' ? true : can(me, l.need, 'view')));
   const newCount = useNewOrders(can(me, 'orders'));
@@ -242,6 +244,11 @@ export function AppLayout() {
             setSound(v);
             if (v) beep();
           },
+        },
+        {
+          label: 'Change password',
+          icon: <KeyRound className="size-4" />,
+          onSelect: () => setChangingPassword(true),
         },
         {
           label: 'Sign out',
@@ -328,6 +335,7 @@ export function AppLayout() {
       {/* right-hand panel slot reserved for the assistant (plan section 13): renders nothing while flags.assistant is off */}
       {me.flags.assistant && <div id="panel-slot" />}
       <CommandMenu open={cmd} onOpenChange={setCmd} links={links} />
+      <ChangePasswordDialog open={changingPassword} onOpenChange={setChangingPassword} />
     </div>
   );
 }

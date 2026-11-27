@@ -127,6 +127,51 @@ authRouter.get('/me', requireStaff, async (req, res) => {
   res.json(await meResponse(req.staff!));
 });
 
+// a signed-in person guessing their own current password: 5 wrong tries per 15 minutes
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `staff:${req.staff?.id ?? 0}`,
+  handler: (_req, res) => {
+    res.status(429).json({ error: { code: 'too_many_attempts', message: 'Too many attempts. Try again in 15 minutes.' } });
+  },
+  validate: { keyGeneratorIpFallback: false },
+});
+
+/**
+ * Change your own password (account menu). Needs the current one. Afterwards every other
+ * dashboard session of this person is signed out (this one stays), and every assistant
+ * connection they approved (claude.ai and other apps) ends, so those apps must sign in again.
+ */
+authRouter.post('/password', requireStaff, passwordLimiter, async (req, res) => {
+  const body = parse(z.object({ currentPassword: z.string().max(200), newPassword: PasswordSchema }), req.body);
+  const me = req.staff!;
+  const row = await db.selectFrom('staff').select('password_hash').where('id', '=', me.id).executeTakeFirstOrThrow();
+  const usable = row.password_hash.startsWith('$argon2') ? row.password_hash : undefined;
+  const ok = (await verify(usable ?? DUMMY_HASH, body.currentPassword).catch(() => false)) && usable !== undefined;
+  if (!ok) throw new AppError(400, 'wrong_password', 'Your current password is not correct.');
+  if (body.newPassword === body.currentPassword) throw new AppError(400, 'same_password', 'Choose a password different from the current one.');
+  const passwordHash = await hashPassword(body.newPassword);
+  const actor = { type: 'staff' as const, staffId: me.id, requestId: req.id ? String(req.id) : null };
+  const ended = await withTx(async (trx) => {
+    await trx.updateTable('staff').set({ password_hash: passwordHash }).where('id', '=', me.id).execute();
+    await trx.deleteFrom('sessions').where('staff_id', '=', me.id).where('id', '!=', me.sessionId).execute();
+    const conns = await trx.selectFrom('oauth_connections').select('id').where('staff_id', '=', me.id).where('revoked_at', 'is', null).execute();
+    const ids = conns.map((c) => c.id);
+    if (ids.length) {
+      await trx.updateTable('oauth_connections').set({ revoked_at: new Date() }).where('id', 'in', ids).execute();
+      await trx.deleteFrom('oauth_tokens').where('connection_id', 'in', ids).execute();
+      for (const id of ids) await logActivity(trx, actor, 'assistant_connection', id, 'revoke', undefined, { why: 'password changed' });
+    }
+    await logActivity(trx, actor, 'staff', me.id, 'password_change', undefined, { assistantConnectionsEnded: ids.length });
+    return ids.length;
+  });
+  res.json({ ok: true, assistantConnectionsEnded: ended });
+});
+
 const forgotLimiter = rateLimit({ windowMs: 15 * 60_000, limit: config.FORGOT_RATE_PER_15MIN, standardHeaders: 'draft-8', legacyHeaders: false });
 
 authRouter.post('/forgot', forgotLimiter, async (req, res) => {

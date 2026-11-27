@@ -196,6 +196,14 @@ No session needed except `/me`. CSRF header still required on POSTs.
 - Errors: 400 `bad_token` ("This link has expired. Ask for a new one.") — unknown, used or expired token.
 - Note: staff invites (`POST /staff`) use the same link format (`/reset/<token>`, valid 7 days), so the dashboard's reset page also serves as "set your first password".
 
+### POST /auth/password
+- Permission: signed in (any staff member, for their own account). Rate limit 5 wrong tries / 15 min per staff member (JSON 429 `too_many_attempts`).
+- Body: `currentPassword` string (required, max 200), `newPassword` string (required, 10–200, message "Use at least 10 characters.").
+- 200 `{ "ok": true, "assistantConnectionsEnded": number }`. This session stays signed in; the person's other sessions are signed out, and every assistant connection they approved (OAuth: claude.ai and other apps) is revoked with its tokens. The server token (`MCP_DEV_TOKEN`) is not affected.
+- Errors: 400 `wrong_password` ("Your current password is not correct."), 400 `same_password` ("Choose a password different from the current one."), 400 validation for a short password.
+- Activity log: `staff` / `password_change` (after: `{ assistantConnectionsEnded }`), plus `assistant_connection` / `revoke` (after: `{ why: "password changed" }`) per connection ended.
+- Dashboard: account menu → Change password (`features/auth/ChangePasswordDialog.tsx`).
+
 ---
 
 ## 2. Staff — `/api/v1/admin/staff` (`modules/staff.ts`)
@@ -1141,6 +1149,7 @@ Notes: `gross_cents` = goods before item promotions; `promo_savings_cents` = ite
 | 3 | GET | /auth/me | signed in | | |
 | 4 | POST | /auth/forgot | none | | |
 | 5 | POST | /auth/reset | none | | |
+| 5a | POST | /auth/password | signed in | | |
 | 6 | GET | /staff | owner | | |
 | 7 | GET | /staff/:id | owner | yes | |
 | 8 | POST | /staff | owner | | |
