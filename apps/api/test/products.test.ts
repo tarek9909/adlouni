@@ -161,6 +161,22 @@ describe('product editor', () => {
     expect(seen.size).toBe(7);
     const low = await owner.get('/products?lowStock=true');
     expect(low.body.items.length).toBe(4); // stock 0..3 at or under the threshold of 3
+    expect(low.body.items[0].stock_on_hand).toBeUndefined(); // figures only on request
+  });
+
+  it('adds per-product stock figures on request, over offered sizes only', async () => {
+    const p = await makeProduct({ stock: 2, colours: ['Sand', 'Black'], sizes: ['S', 'M', 'L'] });
+    const [sand, black] = p.colours;
+    const [s, m, l] = p.sizes;
+    await db.updateTable('stock').set({ on_hand: 9 }).where('product_id', '=', p.productId).where('colour_id', '=', black!.id).execute();
+    await db.updateTable('stock').set({ on_hand: 0 }).where('product_id', '=', p.productId).where('colour_id', '=', sand!.id).where('size_id', '=', s!.id).execute();
+    await db.updateTable('stock').set({ reserved: 4 }).where('product_id', '=', p.productId).where('colour_id', '=', black!.id).where('size_id', '=', m!.id).execute();
+    // a size no longer offered keeps a row in stock; it must not count
+    await db.deleteFrom('product_sizes').where('product_id', '=', p.productId).where('size_id', '=', l!.id).execute();
+    const r = await owner.get('/products?stats=true');
+    const it = r.body.items.find((i: { id: number }) => i.id === p.productId);
+    // offered cells: Sand S 0, Sand M 2, Black S 9, Black M 9 held 4 -> available 5
+    expect(it).toMatchObject({ stock_on_hand: 20, stock_reserved: 4, variant_count: 4, variants_out: 1, variants_low: 1, colour_count: 2, size_count: 2 });
   });
 });
 

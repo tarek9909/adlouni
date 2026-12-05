@@ -1,0 +1,2665 @@
+{
+  "note": "Products from \"web products.xlsx\" (2026-12-03). Loaded by: npm run db:seed:catalog",
+  "sizeSets": {
+    "Tops": [
+      "XXS",
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL",
+      "4XL",
+      "5XL",
+      "6XL"
+    ],
+    "Waist": [
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36",
+      "38",
+      "40",
+      "42",
+      "44"
+    ]
+  },
+  "categories": [
+    "Sweatshirts",
+    "Hoodies",
+    "Pants",
+    "Quarter-zips",
+    "Jackets",
+    "Classics",
+    "Sets"
+  ],
+  "products": [
+    {
+      "sheetNo": 1,
+      "slug": "loro-piana-embroidered-logo-sweatshirt",
+      "title": "Loro Piana Embroidered Logo Sweatshirt",
+      "description": "Soft crew-neck sweatshirt with a small embroidered chest logo.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "01-loro-piana-embroidered-logo-sweatshirt-black-1.jpg",
+            "01-loro-piana-embroidered-logo-sweatshirt-black-2.jpg"
+          ]
+        },
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "01-loro-piana-embroidered-logo-sweatshirt-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Blue",
+          "hex": "#A9C6E8",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "01-loro-piana-embroidered-logo-sweatshirt-blue-1.jpg"
+          ]
+        },
+        {
+          "name": "Gray",
+          "hex": "#B8B2B0",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "01-loro-piana-embroidered-logo-sweatshirt-gray-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 2,
+      "slug": "boss-outline-logo-sweatshirt",
+      "title": "Boss Outline Logo Sweatshirt",
+      "description": "Crew-neck sweatshirt with a bold outlined BOSS logo across the chest.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "02-boss-outline-logo-sweatshirt-black-1.jpg"
+          ]
+        },
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "S": 1,
+            "L": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "02-boss-outline-logo-sweatshirt-white-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 3,
+      "slug": "ralph-lauren-polo-sweatshirt",
+      "title": "Ralph Lauren Polo Sweatshirt",
+      "description": "Classic crew-neck sweatshirt with the embroidered polo player.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "03-ralph-lauren-polo-sweatshirt-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Off-white",
+          "hex": "#EEE9DD",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "03-ralph-lauren-polo-sweatshirt-off-white-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 4,
+      "slug": "loro-piana-square-patch-sweatshirt",
+      "title": "Loro Piana Square Patch Sweatshirt",
+      "description": "Clean crew-neck sweatshirt finished with a square chest badge.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "04-loro-piana-square-patch-sweatshirt-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Off-white",
+          "hex": "#EEE9DD",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "04-loro-piana-square-patch-sweatshirt-off-white-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 5,
+      "slug": "prada-triangle-logo-sweatshirt",
+      "title": "Prada Triangle Logo Sweatshirt",
+      "description": "Crew-neck sweatshirt with the triangle plaque on the chest.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "05-prada-triangle-logo-sweatshirt-black-1.jpg"
+          ]
+        },
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "05-prada-triangle-logo-sweatshirt-white-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 6,
+      "slug": "loewe-anagram-sweatshirt",
+      "title": "Loewe Anagram Sweatshirt",
+      "description": "Crew-neck sweatshirt with the embroidered anagram on the chest.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "L"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "L": 1
+          },
+          "photos": [
+            "06-loewe-anagram-sweatshirt-black-1.jpg"
+          ]
+        },
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "S": 1
+          },
+          "photos": [
+            "06-loewe-anagram-sweatshirt-white-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 7,
+      "slug": "hermes-graphic-sweatshirt",
+      "title": "Hermès Graphic Sweatshirt",
+      "description": "White crew-neck sweatshirt with a printed chest graphic.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "07-hermes-graphic-sweatshirt-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1
+          },
+          "photos": []
+        }
+      ]
+    },
+    {
+      "sheetNo": 8,
+      "slug": "hermes-patch-sweatshirt-light-blue",
+      "title": "Hermès Patch Sweatshirt – Light Blue",
+      "description": "Light blue crew-neck sweatshirt with a small woven chest patch.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "L",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Light Blue",
+          "hex": "#A9C6E8",
+          "stock": {
+            "S": 1,
+            "L": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "08-hermes-patch-sweatshirt-light-blue-light-blue-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 9,
+      "slug": "dandg-patch-sweatshirt",
+      "title": "D&G Patch Sweatshirt",
+      "description": "Charcoal crew-neck sweatshirt with a small logo plate.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "L",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "S": 1,
+            "L": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "09-dandg-patch-sweatshirt-dark-gray-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 10,
+      "slug": "moncler-logo-sweatshirt",
+      "title": "Moncler Logo Sweatshirt",
+      "description": "Olive crew-neck sweatshirt with a tonal chest logo.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Olive",
+          "hex": "#6B6F4E",
+          "stock": {
+            "S": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "10-moncler-logo-sweatshirt-olive-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 11,
+      "slug": "hermes-patch-sweatshirt-black",
+      "title": "Hermès Patch Sweatshirt – Black",
+      "description": "Black crew-neck sweatshirt with a small woven chest patch.",
+      "category": "Sweatshirts",
+      "priceCents": 3500,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "11-hermes-patch-sweatshirt-black-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 12,
+      "slug": "boss-classic-hoodie",
+      "title": "Boss Classic Hoodie",
+      "description": "Pullover hoodie with a small chest logo and a kangaroo pocket.",
+      "category": "Hoodies",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL",
+        "5XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 2,
+            "L": 1,
+            "XXL": 2
+          },
+          "photos": [
+            "12-boss-classic-hoodie-black-1.jpg"
+          ]
+        },
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "M": 1,
+            "XL": 1,
+            "XXL": 2,
+            "3XL": 1,
+            "4XL": 1,
+            "5XL": 1
+          },
+          "photos": [
+            "12-boss-classic-hoodie-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "XXL": 2,
+            "4XL": 1
+          },
+          "photos": [
+            "12-boss-classic-hoodie-navy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 13,
+      "slug": "prada-embossed-hoodie",
+      "title": "Prada Embossed Hoodie",
+      "description": "Hoodie with a tonal embossed logo and a triangle badge on the sleeve.",
+      "category": "Hoodies",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1
+          },
+          "photos": [
+            "13-prada-embossed-hoodie-black-1.jpg"
+          ]
+        },
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "XXL": 1
+          },
+          "photos": [
+            "13-prada-embossed-hoodie-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "M": 1
+          },
+          "photos": [
+            "13-prada-embossed-hoodie-navy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 14,
+      "slug": "boss-outline-logo-hoodie",
+      "title": "Boss Outline Logo Hoodie",
+      "description": "Hoodie with a large outlined BOSS logo across the chest.",
+      "category": "Hoodies",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "XL": 1,
+            "XXL": 2,
+            "3XL": 1
+          },
+          "photos": [
+            "14-boss-outline-logo-hoodie-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Cream",
+          "hex": "#EFE8D8",
+          "stock": {
+            "XXL": 2,
+            "3XL": 1,
+            "4XL": 1
+          },
+          "photos": [
+            "14-boss-outline-logo-hoodie-cream-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 15,
+      "slug": "yp-start-hoodie",
+      "title": "YP \"Start.\" Hoodie",
+      "description": "Relaxed hoodie with a \"START.\" chest print.",
+      "category": "Hoodies",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "L": 1,
+            "XL": 1
+          },
+          "photos": [
+            "15-yp-start-hoodie-beige-1.jpg"
+          ]
+        },
+        {
+          "name": "Off-white",
+          "hex": "#EEE9DD",
+          "stock": {
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "15-yp-start-hoodie-off-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1
+          },
+          "photos": [
+            "15-yp-start-hoodie-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 16,
+      "slug": "adidas-essential-hoodie",
+      "title": "Adidas Essential Hoodie",
+      "description": "Black fleece hoodie with a small logo.",
+      "category": "Hoodies",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "XXL",
+        "4XL",
+        "5XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "XXL": 2,
+            "4XL": 2,
+            "5XL": 1
+          },
+          "photos": [
+            "16-adidas-essential-hoodie-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 17,
+      "slug": "boss-drawstring-chinos",
+      "title": "Boss Drawstring Chinos",
+      "description": "Slim chinos with a drawstring waist.",
+      "category": "Pants",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "32",
+        "34",
+        "36",
+        "38",
+        "40"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "34": 1,
+            "36": 1,
+            "38": 1,
+            "40": 1
+          },
+          "photos": [
+            "17-boss-drawstring-chinos-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "30": 1,
+            "36": 1,
+            "38": 1,
+            "40": 1
+          },
+          "photos": [
+            "17-boss-drawstring-chinos-beige-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Brown",
+          "hex": "#3B2A20",
+          "stock": {
+            "30": 1,
+            "32": 1,
+            "34": 1,
+            "36": 1,
+            "38": 1
+          },
+          "photos": [
+            "17-boss-drawstring-chinos-dark-brown-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Army Green",
+          "hex": "#3E4530",
+          "stock": {
+            "30": 1,
+            "36": 1,
+            "38": 1,
+            "40": 1
+          },
+          "photos": [
+            "17-boss-drawstring-chinos-dark-army-green-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 18,
+      "slug": "zara-drawstring-chinos",
+      "title": "Zara Drawstring Chinos",
+      "description": "Light chinos with an elastic drawstring waist.",
+      "category": "Pants",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "38"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "30": 2,
+            "31": 1,
+            "32": 1,
+            "33": 1
+          },
+          "photos": [
+            "18-zara-drawstring-chinos-black-1.jpg"
+          ]
+        },
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "31": 1,
+            "33": 1,
+            "34": 1
+          },
+          "photos": [
+            "18-zara-drawstring-chinos-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "30": 1,
+            "31": 1,
+            "32": 1,
+            "33": 1
+          },
+          "photos": [
+            "18-zara-drawstring-chinos-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "30": 2,
+            "31": 1,
+            "33": 1
+          },
+          "photos": [
+            "18-zara-drawstring-chinos-beige-1.jpg"
+          ]
+        },
+        {
+          "name": "Army Olive",
+          "hex": "#6B6F4E",
+          "stock": {
+            "32": 1,
+            "33": 1,
+            "34": 1,
+            "38": 1
+          },
+          "photos": [
+            "18-zara-drawstring-chinos-army-olive-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 19,
+      "slug": "dandg-parachute-trousers",
+      "title": "D&G Parachute Trousers",
+      "description": "Relaxed trousers with a drawstring waist and tapered leg.",
+      "category": "Pants",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "32",
+        "34",
+        "36",
+        "38",
+        "40",
+        "42"
+      ],
+      "colours": [
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "30": 1,
+            "32": 2,
+            "34": 1,
+            "36": 3,
+            "38": 3,
+            "40": 1
+          },
+          "photos": [
+            "19-dandg-parachute-trousers-beige-1.jpg"
+          ]
+        },
+        {
+          "name": "Olive",
+          "hex": "#6B6F4E",
+          "stock": {
+            "32": 2,
+            "34": 1,
+            "38": 1,
+            "42": 1
+          },
+          "photos": [
+            "19-dandg-parachute-trousers-olive-1.jpg"
+          ]
+        },
+        {
+          "name": "Light Gray",
+          "hex": "#C9CBC9",
+          "stock": {
+            "30": 1,
+            "32": 1,
+            "40": 1,
+            "42": 1
+          },
+          "photos": [
+            "19-dandg-parachute-trousers-light-gray-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "30": 1,
+            "32": 1,
+            "34": 2,
+            "36": 2,
+            "38": 3,
+            "42": 1
+          },
+          "photos": [
+            "19-dandg-parachute-trousers-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 20,
+      "slug": "moncler-tailored-trousers",
+      "title": "Moncler Tailored Trousers",
+      "description": "Smart trousers with a button waist.",
+      "category": "Pants",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "36",
+        "38"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "30": 1,
+            "31": 1,
+            "32": 1,
+            "33": 1,
+            "34": 2,
+            "36": 1,
+            "38": 1
+          },
+          "photos": [
+            "20-moncler-tailored-trousers-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "30": 1,
+            "31": 1,
+            "32": 1,
+            "34": 1,
+            "36": 1,
+            "38": 1
+          },
+          "photos": [
+            "20-moncler-tailored-trousers-dark-gray-1.jpg"
+          ]
+        },
+        {
+          "name": "Khaki",
+          "hex": "#8A7F63",
+          "stock": {
+            "30": 1,
+            "31": 1,
+            "32": 1,
+            "33": 1,
+            "34": 1,
+            "38": 1
+          },
+          "photos": [
+            "20-moncler-tailored-trousers-khaki-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 21,
+      "slug": "zara-corduroy-trousers",
+      "title": "Zara Corduroy Trousers",
+      "description": "Soft corduroy trousers with a drawstring waist.",
+      "category": "Pants",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "32",
+        "33",
+        "34",
+        "36",
+        "38",
+        "40",
+        "42",
+        "44"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "30": 1,
+            "33": 1,
+            "34": 1,
+            "36": 1,
+            "38": 3,
+            "40": 3,
+            "42": 1,
+            "44": 1
+          },
+          "photos": [
+            "21-zara-corduroy-trousers-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "33": 1,
+            "34": 1,
+            "36": 1,
+            "40": 1,
+            "42": 1,
+            "44": 1
+          },
+          "photos": [
+            "21-zara-corduroy-trousers-dark-gray-1.jpg"
+          ]
+        },
+        {
+          "name": "Army Green",
+          "hex": "#4B5320",
+          "stock": {
+            "30": 1,
+            "32": 1,
+            "34": 1,
+            "36": 3,
+            "38": 2,
+            "40": 2,
+            "42": 1,
+            "44": 1
+          },
+          "photos": [
+            "21-zara-corduroy-trousers-army-green-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 22,
+      "slug": "ssquare-padded-sweatshirt",
+      "title": "Ssquare Padded Sweatshirt",
+      "description": "Thick padded crew-neck sweatshirt with a hem label.",
+      "category": "Sweatshirts",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "colours": [
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "XL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "22-ssquare-padded-sweatshirt-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Green",
+          "hex": "#2F5D46",
+          "stock": {
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "22-ssquare-padded-sweatshirt-green-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 23,
+      "slug": "prada-woolen-sweatshirt",
+      "title": "Prada Woolen Sweatshirt",
+      "description": "Warm wool-blend crew-neck with the triangle plaque.",
+      "category": "Sweatshirts",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "colours": [
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "M": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "23-prada-woolen-sweatshirt-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "23-prada-woolen-sweatshirt-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Blue",
+          "hex": "#A9C6E8",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "23-prada-woolen-sweatshirt-blue-1.jpg"
+          ]
+        },
+        {
+          "name": "Burgundy",
+          "hex": "#7A1F35",
+          "stock": {
+            "L": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "23-prada-woolen-sweatshirt-burgundy-1.jpg"
+          ]
+        },
+        {
+          "name": "Brown",
+          "hex": "#5C4033",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "23-prada-woolen-sweatshirt-brown-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 24,
+      "slug": "moncler-woolen-sweatshirt",
+      "title": "Moncler Woolen Sweatshirt",
+      "description": "Padded crew-neck sweatshirt with a printed chest logo.",
+      "category": "Sweatshirts",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "colours": [
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "XXL": 1
+          },
+          "photos": [
+            "24-moncler-woolen-sweatshirt-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "M": 1,
+            "L": 1
+          },
+          "photos": [
+            "24-moncler-woolen-sweatshirt-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": []
+        }
+      ]
+    },
+    {
+      "sheetNo": 25,
+      "slug": "raglan-padded-sweatshirt",
+      "title": "Raglan Padded Sweatshirt",
+      "description": "Padded crew-neck sweatshirt with contrast raglan sleeves.",
+      "category": "Sweatshirts",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "XXL": 2
+          },
+          "photos": [
+            "25-raglan-padded-sweatshirt-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1
+          },
+          "photos": [
+            "25-raglan-padded-sweatshirt-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Green",
+          "hex": "#2F5D46",
+          "stock": {
+            "XXL": 2
+          },
+          "photos": [
+            "25-raglan-padded-sweatshirt-green-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 26,
+      "slug": "dirossi-quarter-zip",
+      "title": "Dirossi Quarter-Zip",
+      "description": "Soft quarter-zip pullover with a stand collar.",
+      "category": "Quarter-zips",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Taupe",
+          "hex": "#7D7366",
+          "stock": {
+            "M": 1
+          },
+          "photos": [
+            "26-dirossi-quarter-zip-taupe-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "26-dirossi-quarter-zip-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "S": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "26-dirossi-quarter-zip-beige-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 27,
+      "slug": "boss-quarter-zip-brown",
+      "title": "Boss Quarter-Zip – Brown",
+      "description": "Brown quarter-zip pullover with a small chest logo.",
+      "category": "Quarter-zips",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M"
+      ],
+      "colours": [
+        {
+          "name": "Brown",
+          "hex": "#5C4033",
+          "stock": {
+            "S": 1,
+            "M": 1
+          },
+          "photos": [
+            "27-boss-quarter-zip-brown-brown-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 28,
+      "slug": "boss-patch-quarter-zip",
+      "title": "Boss Patch Quarter-Zip",
+      "description": "Quarter-zip pullover with a logo patch on the chest.",
+      "category": "Quarter-zips",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1
+          },
+          "photos": [
+            "28-boss-patch-quarter-zip-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "28-boss-patch-quarter-zip-navy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 29,
+      "slug": "hermes-quarter-zip",
+      "title": "Hermès Quarter-Zip",
+      "description": "White quarter-zip pullover with a leather chest patch.",
+      "category": "Quarter-zips",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "L",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "S": 1,
+            "L": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "29-hermes-quarter-zip-white-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 30,
+      "slug": "boss-patch-quarter-zip-brown",
+      "title": "Boss Patch Quarter-Zip – Brown",
+      "description": "Brown quarter-zip pullover with a small chest badge.",
+      "category": "Quarter-zips",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Brown",
+          "hex": "#5C4033",
+          "stock": {
+            "M": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "30-boss-patch-quarter-zip-brown-brown-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 31,
+      "slug": "loro-piana-quarter-zip",
+      "title": "Loro Piana Quarter-Zip",
+      "description": "Black quarter-zip pullover with an embroidered chest logo.",
+      "category": "Quarter-zips",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "31-loro-piana-quarter-zip-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 32,
+      "slug": "moncler-hybrid-down-jacket",
+      "title": "Moncler Hybrid Down Jacket",
+      "description": "Quilted down front with knit sleeves and chest pockets.",
+      "category": "Jackets",
+      "priceCents": 7900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "32-moncler-hybrid-down-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Brown",
+          "hex": "#5C4033",
+          "stock": {
+            "M": 2,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "32-moncler-hybrid-down-jacket-brown-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 33,
+      "slug": "reversible-double-face-jacket",
+      "title": "Reversible Double-Face Jacket",
+      "description": "Hooded jacket you can wear on either side.",
+      "category": "Jackets",
+      "priceCents": 5900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "L": 1
+          },
+          "photos": [
+            "33-reversible-double-face-jacket-black-1.jpg",
+            "33-reversible-double-face-jacket-black-2.jpg"
+          ]
+        },
+        {
+          "name": "Army Green",
+          "hex": "#4B5320",
+          "stock": {
+            "S": 1,
+            "L": 1,
+            "XL": 1
+          },
+          "photos": [
+            "33-reversible-double-face-jacket-army-green-1.jpg",
+            "33-reversible-double-face-jacket-army-green-2.jpg"
+          ]
+        },
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1
+          },
+          "photos": [
+            "33-reversible-double-face-jacket-beige-1.jpg",
+            "33-reversible-double-face-jacket-beige-2.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 34,
+      "slug": "loro-piana-hybrid-puffer",
+      "title": "Loro Piana Hybrid Puffer",
+      "description": "Quilted puffer body with knit sleeves.",
+      "category": "Jackets",
+      "priceCents": 7900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "34-loro-piana-hybrid-puffer-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Brown",
+          "hex": "#5C4033",
+          "stock": {
+            "M": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "34-loro-piana-hybrid-puffer-brown-1.jpg"
+          ]
+        },
+        {
+          "name": "Olive",
+          "hex": "#6B6F4E",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "34-loro-piana-hybrid-puffer-olive-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "34-loro-piana-hybrid-puffer-navy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 35,
+      "slug": "classic-mdrb-quilted-jacket",
+      "title": "Classic MDRB Quilted Jacket",
+      "description": "Light box-quilted bomber jacket.",
+      "category": "Jackets",
+      "priceCents": 8900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "35-classic-mdrb-quilted-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Army Green",
+          "hex": "#4B5320",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "35-classic-mdrb-quilted-jacket-army-green-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "M": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "35-classic-mdrb-quilted-jacket-navy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 36,
+      "slug": "faro-sherpa-collar-jacket",
+      "title": "Faro Sherpa-Collar Jacket",
+      "description": "Jacket lined with warm sherpa, including the collar.",
+      "category": "Jackets",
+      "priceCents": 7200,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1
+          },
+          "photos": [
+            "36-faro-sherpa-collar-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1
+          },
+          "photos": [
+            "36-faro-sherpa-collar-jacket-beige-1.jpg"
+          ]
+        },
+        {
+          "name": "Brown",
+          "hex": "#5C4033",
+          "stock": {
+            "S": 1,
+            "L": 2,
+            "XL": 1
+          },
+          "photos": [
+            "36-faro-sherpa-collar-jacket-brown-1.jpg",
+            "36-faro-sherpa-collar-jacket-brown-2.jpg"
+          ]
+        },
+        {
+          "name": "Olive",
+          "hex": "#6B6F4E",
+          "stock": {
+            "S": 1
+          },
+          "photos": []
+        }
+      ]
+    },
+    {
+      "sheetNo": 37,
+      "slug": "a2z-cashmere-jacket",
+      "title": "A2Z Cashmere Jacket",
+      "description": "Cashmere-blend overshirt jacket with flap pockets.",
+      "category": "Jackets",
+      "priceCents": 6200,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1
+          },
+          "photos": [
+            "37-a2z-cashmere-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "37-a2z-cashmere-jacket-dark-gray-1.jpg"
+          ]
+        },
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "37-a2z-cashmere-jacket-beige-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 38,
+      "slug": "columbia-fleece-jacket",
+      "title": "Columbia Fleece Jacket",
+      "description": "Warm sherpa fleece jacket with a full zip.",
+      "category": "Jackets",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL"
+      ],
+      "colours": [
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1,
+            "4XL": 1
+          },
+          "photos": [
+            "38-columbia-fleece-jacket-dark-gray-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "38-columbia-fleece-jacket-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "XXL": 1,
+            "3XL": 1,
+            "4XL": 1
+          },
+          "photos": [
+            "38-columbia-fleece-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Green",
+          "hex": "#2F5D46",
+          "stock": {
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1,
+            "4XL": 1
+          },
+          "photos": [
+            "38-columbia-fleece-jacket-green-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 39,
+      "slug": "adidas-hooded-jacket",
+      "title": "Adidas Hooded Jacket",
+      "description": "Light hooded zip jacket.",
+      "category": "Jackets",
+      "priceCents": 10000,
+      "priceAssumed": true,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL",
+        "5XL",
+        "6XL"
+      ],
+      "colours": [
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {},
+          "photos": [
+            "39-adidas-hooded-jacket-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {},
+          "photos": [
+            "39-adidas-hooded-jacket-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 40,
+      "slug": "bloom-zip-hoodie-jacket",
+      "title": "Bloom Zip Hoodie Jacket",
+      "description": "Cotton zip-through hooded jacket.",
+      "category": "Jackets",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "colours": [
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "40-bloom-zip-hoodie-jacket-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "40-bloom-zip-hoodie-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "40-bloom-zip-hoodie-jacket-dark-gray-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 41,
+      "slug": "bloom-cotton-zip-jacket",
+      "title": "Bloom Cotton Zip Jacket",
+      "description": "Light gray cotton zip jacket with a stand collar.",
+      "category": "Jackets",
+      "priceCents": 5900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "L",
+        "XL",
+        "3XL"
+      ],
+      "colours": [
+        {
+          "name": "Light Gray",
+          "hex": "#C9CBC9",
+          "stock": {
+            "L": 1,
+            "XL": 1,
+            "3XL": 1
+          },
+          "photos": [
+            "41-bloom-cotton-zip-jacket-light-gray-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 42,
+      "slug": "hugo-track-jacket",
+      "title": "Hugo Track Jacket",
+      "description": "Zip track jacket with a chest logo.",
+      "category": "Jackets",
+      "priceCents": 5900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "42-hugo-track-jacket-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "42-hugo-track-jacket-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 43,
+      "slug": "hansez-knit-jacket",
+      "title": "Hansez Knit Jacket",
+      "description": "Blue knit zip jacket with shoulder patches.",
+      "category": "Jackets",
+      "priceCents": 6900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL",
+        "5XL",
+        "6XL"
+      ],
+      "colours": [
+        {
+          "name": "Blue",
+          "hex": "#A9C6E8",
+          "stock": {},
+          "photos": [
+            "43-hansez-knit-jacket-blue-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 44,
+      "slug": "nubuck-leather-jacket",
+      "title": "Nubuck Leather Jacket",
+      "description": "Soft nubuck jacket with a clean collar.",
+      "category": "Jackets",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L"
+      ],
+      "colours": [
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "S": 1,
+            "M": 1
+          },
+          "photos": [
+            "44-nubuck-leather-jacket-dark-gray-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 1,
+            "M": 1
+          },
+          "photos": [
+            "44-nubuck-leather-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Army Green",
+          "hex": "#4B5320",
+          "stock": {
+            "L": 1
+          },
+          "photos": [
+            "44-nubuck-leather-jacket-army-green-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 45,
+      "slug": "leather-racer-jacket",
+      "title": "Leather Racer Jacket",
+      "description": "Slim leather jacket with zip pockets.",
+      "category": "Jackets",
+      "priceCents": 4900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "S",
+        "M",
+        "L"
+      ],
+      "colours": [
+        {
+          "name": "White",
+          "hex": "#F5F5F2",
+          "stock": {
+            "S": 2,
+            "M": 1
+          },
+          "photos": [
+            "45-leather-racer-jacket-white-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "S": 2,
+            "M": 1,
+            "L": 1
+          },
+          "photos": [
+            "45-leather-racer-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Havan",
+          "hex": "#A0582C",
+          "stock": {
+            "S": 1,
+            "M": 1
+          },
+          "photos": [
+            "45-leather-racer-jacket-havan-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 46,
+      "slug": "classic-leather-jacket",
+      "title": "Classic Leather Jacket",
+      "description": "Shirt-collar leather jacket.",
+      "category": "Jackets",
+      "priceCents": 10000,
+      "priceAssumed": true,
+      "sizeSet": "Tops",
+      "sizes": [
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "XL": 1,
+            "XXL": 1,
+            "3XL": 1,
+            "4XL": 1
+          },
+          "photos": [
+            "46-classic-leather-jacket-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Brown",
+          "hex": "#3B2A20",
+          "stock": {
+            "L": 1,
+            "XL": 2,
+            "XXL": 1,
+            "3XL": 2,
+            "4XL": 2
+          },
+          "photos": [
+            "46-classic-leather-jacket-dark-brown-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 47,
+      "slug": "wool-overcoat",
+      "title": "Wool Overcoat",
+      "description": "Tailored mid-length overcoat.",
+      "category": "Jackets",
+      "priceCents": 14000,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "XXS",
+        "XS",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {
+            "XS": 1,
+            "M": 2,
+            "L": 1,
+            "XL": 2
+          },
+          "photos": [
+            "47-wool-overcoat-black-1.jpg"
+          ]
+        },
+        {
+          "name": "Dark Gray",
+          "hex": "#4A4A4C",
+          "stock": {
+            "XXS": 1,
+            "XS": 1,
+            "M": 2,
+            "L": 1,
+            "XL": 1,
+            "XXL": 1
+          },
+          "photos": [
+            "47-wool-overcoat-dark-gray-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 48,
+      "slug": "hansez-quarter-zip",
+      "title": "Hansez Quarter-Zip",
+      "description": "Fine-knit quarter-zip pullover with elbow patches.",
+      "category": "Classics",
+      "priceCents": 4990,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL",
+        "5XL",
+        "6XL"
+      ],
+      "colours": [
+        {
+          "name": "Dark Teal",
+          "hex": "#2F4A4F",
+          "stock": {},
+          "photos": [
+            "48-hansez-quarter-zip-dark-teal-1.jpg"
+          ]
+        },
+        {
+          "name": "Red",
+          "hex": "#C05068",
+          "stock": {},
+          "photos": [
+            "48-hansez-quarter-zip-red-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 49,
+      "slug": "timberland-quarter-zip",
+      "title": "Timberland Quarter-Zip",
+      "description": "Soft quarter-zip pullover.",
+      "category": "Classics",
+      "priceCents": 3900,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL",
+        "5XL",
+        "6XL"
+      ],
+      "colours": [
+        {
+          "name": "Light Blue",
+          "hex": "#A9C6E8",
+          "stock": {},
+          "photos": [
+            "49-timberland-quarter-zip-light-blue-1.jpg"
+          ]
+        },
+        {
+          "name": "Green",
+          "hex": "#2F5D46",
+          "stock": {},
+          "photos": [
+            "49-timberland-quarter-zip-green-1.jpg"
+          ]
+        },
+        {
+          "name": "Brown",
+          "hex": "#5C4033",
+          "stock": {},
+          "photos": [
+            "49-timberland-quarter-zip-brown-1.jpg"
+          ]
+        },
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {},
+          "photos": [
+            "49-timberland-quarter-zip-beige-1.jpg"
+          ]
+        },
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {},
+          "photos": [
+            "49-timberland-quarter-zip-navy-1.jpg"
+          ]
+        },
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {},
+          "photos": [
+            "49-timberland-quarter-zip-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 50,
+      "slug": "hansez-long-sleeve-polo",
+      "title": "Hansez Long-Sleeve Polo",
+      "description": "Knit polo with shoulder trims.",
+      "category": "Classics",
+      "priceCents": 4990,
+      "priceAssumed": false,
+      "sizeSet": "Tops",
+      "sizes": [
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL",
+        "5XL",
+        "6XL"
+      ],
+      "colours": [
+        {
+          "name": "Blue",
+          "hex": "#A9C6E8",
+          "stock": {},
+          "photos": [
+            "50-hansez-long-sleeve-polo-blue-1.jpg"
+          ]
+        },
+        {
+          "name": "Gray",
+          "hex": "#B8B2B0",
+          "stock": {},
+          "photos": [
+            "50-hansez-long-sleeve-polo-gray-1.jpg"
+          ]
+        },
+        {
+          "name": "Olive",
+          "hex": "#6B6F4E",
+          "stock": {},
+          "photos": [
+            "50-hansez-long-sleeve-polo-olive-1.jpg"
+          ]
+        },
+        {
+          "name": "Burgundy",
+          "hex": "#7A1F35",
+          "stock": {},
+          "photos": [
+            "50-hansez-long-sleeve-polo-burgundy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 51,
+      "slug": "qp-track-set-navy",
+      "title": "QP Track Set – Navy",
+      "description": "Zip jacket and matching trousers.",
+      "category": "Sets",
+      "priceCents": 7900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "36",
+        "38",
+        "40"
+      ],
+      "colours": [
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {},
+          "photos": [
+            "51-qp-track-set-navy-navy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 52,
+      "slug": "qp-track-set-black",
+      "title": "QP Track Set – Black",
+      "description": "Zip jacket and matching trousers.",
+      "category": "Sets",
+      "priceCents": 7900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "36",
+        "38"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {},
+          "photos": [
+            "52-qp-track-set-black-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 53,
+      "slug": "qp-hooded-track-set",
+      "title": "QP Hooded Track Set",
+      "description": "Hooded zip jacket and matching trousers.",
+      "category": "Sets",
+      "priceCents": 7900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "36",
+        "38",
+        "40",
+        "42"
+      ],
+      "colours": [
+        {
+          "name": "Navy",
+          "hex": "#1F2A44",
+          "stock": {},
+          "photos": [
+            "53-qp-hooded-track-set-navy-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 54,
+      "slug": "dandg-track-set",
+      "title": "D&G Track Set",
+      "description": "Track jacket and trousers with a logo patch.",
+      "category": "Sets",
+      "priceCents": 7900,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "36",
+        "38"
+      ],
+      "colours": [
+        {
+          "name": "Black",
+          "hex": "#1A1A1A",
+          "stock": {},
+          "photos": [
+            "54-dandg-track-set-black-1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "sheetNo": 55,
+      "slug": "daiversso-lounge-set",
+      "title": "Daiversso Lounge Set",
+      "description": "Soft loungewear set in beige.",
+      "category": "Sets",
+      "priceCents": 6200,
+      "priceAssumed": false,
+      "sizeSet": "Waist",
+      "sizes": [
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "36",
+        "38"
+      ],
+      "colours": [
+        {
+          "name": "Beige",
+          "hex": "#D8C9B0",
+          "stock": {},
+          "photos": [
+            "55-daiversso-lounge-set-beige-1.jpg",
+            "55-daiversso-lounge-set-beige-2.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

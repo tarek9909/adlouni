@@ -208,6 +208,8 @@ const ListQuery = z.object({
   status: z.enum(['draft', 'published', 'hidden']).optional(),
   featured: z.enum(['true', 'false']).optional(),
   lowStock: z.enum(['true']).optional(),
+  /** add per-product stock figures (on hand, held, low and sold-out variants, colours, sizes) for the Stock page */
+  stats: z.enum(['true']).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -244,8 +246,54 @@ productsRouter.get('/', async (req, res) => {
     stock_available: Number(r.stock_available ?? 0),
     cover: r.cover_key ? imageUrls(r.cover_key).small : null,
   }));
-  res.json({ items, nextCursor: more ? encodeCursor({ id: items[items.length - 1]!.id }) : null });
+  const nextCursor = more ? encodeCursor({ id: items[items.length - 1]!.id }) : null;
+  if (!f.stats || !items.length) return res.json({ items, nextCursor });
+  res.json({ items: await withStockStats(items), nextCursor });
 });
+
+/**
+ * Stock figures for one page of products, counted over the sizes each product still offers
+ * (the same cells the stock editor shows). Three grouped queries keyed by the page's ids.
+ */
+async function withStockStats<T extends { id: number }>(items: T[]) {
+  const ids = items.map((i) => i.id);
+  const threshold = (await getSettings()).lowStockThreshold;
+  const [stock, colours, sizes] = await Promise.all([
+    db
+      .selectFrom('stock as s')
+      .innerJoin('product_sizes as ps', (j) => j.onRef('ps.product_id', '=', 's.product_id').onRef('ps.size_id', '=', 's.size_id'))
+      .select((eb) => [
+        's.product_id',
+        eb.fn.sum<number>('s.on_hand').as('on_hand'),
+        eb.fn.sum<number>('s.reserved').as('reserved'),
+        eb.fn.sum<number>('s.available').as('available'),
+        eb.fn.countAll<number>().as('variants'),
+        sql<number>`SUM(s.available <= 0)`.as('out'),
+        sql<number>`SUM(s.available > 0 AND s.available <= ${threshold})`.as('low'),
+      ])
+      .where('s.product_id', 'in', ids)
+      .groupBy('s.product_id')
+      .execute(),
+    db.selectFrom('colours').select((eb) => ['product_id', eb.fn.countAll<number>().as('n')]).where('product_id', 'in', ids).groupBy('product_id').execute(),
+    db.selectFrom('product_sizes').select((eb) => ['product_id', eb.fn.countAll<number>().as('n')]).where('product_id', 'in', ids).groupBy('product_id').execute(),
+  ]);
+  const byId = new Map(stock.map((s) => [s.product_id, s]));
+  const colourN = new Map(colours.map((c) => [c.product_id, Number(c.n)]));
+  const sizeN = new Map(sizes.map((c) => [c.product_id, Number(c.n)]));
+  return items.map((it) => {
+    const s = byId.get(it.id);
+    return {
+      ...it,
+      stock_on_hand: Number(s?.on_hand ?? 0),
+      stock_reserved: Number(s?.reserved ?? 0),
+      variant_count: Number(s?.variants ?? 0),
+      variants_low: Number(s?.low ?? 0),
+      variants_out: Number(s?.out ?? 0),
+      colour_count: colourN.get(it.id) ?? 0,
+      size_count: sizeN.get(it.id) ?? 0,
+    };
+  });
+}
 
 productsRouter.get('/:id', async (req, res) => {
   const p = await loadProduct(parse(Id, req.params.id));

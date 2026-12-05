@@ -34,5 +34,16 @@ export interface ProductRow {
   cover: string | null;
 }
 
+/** A product list row with the stock figures the Stock page asks for (`stats=true`), over offered sizes. */
+export interface StockRow extends ProductRow {
+  stock_on_hand: number;
+  stock_reserved: number;
+  variant_count: number;
+  variants_low: number;
+  variants_out: number;
+  colour_count: number;
+  size_count: number;
+}
+
 export const STATUS_LABEL = { published: 'Published', draft: 'Draft', hidden: 'Hidden' } as const;
 export const STATUS_TONE = { published: 'ok', draft: 'neutral', hidden: 'outline' } as const;

@@ -11,6 +11,7 @@
     "db:up": "docker compose up -d mysql mysql-test mysql-e2e mysql-testall s3",
     "db:setup": "npm run db:setup --workspace @adlouni/api",
     "db:types": "npm run db:types --workspace @adlouni/api",
+    "db:seed:catalog": "npm run db:seed:catalog --workspace @adlouni/api --",
     "dev": "npm run dev --workspace @adlouni/api",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

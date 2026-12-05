@@ -9,6 +9,7 @@
     "db:setup": "tsx --env-file-if-exists=.env src/db/setup.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "db:seed:catalog": "tsx --env-file-if-exists=.env src/db/seed-catalog.ts",
     "db:types": "kysely-codegen --dialect mysql --out-file src/db/schema.ts --url mysql://root:devroot@127.0.0.1:33061/adlouni && node scripts/patch-schema.mjs",
     "test": "vitest run",
     "test:ampps": "node scripts/test-ampps.mjs",
