@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adlouni Stores · Dashboard user guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm; }
+  :root { --ink: #1b1a17; --ink2: #5d5a53; --line: #e4e0d8; --soft: #f6f3ee; --gold: #b08d57; --accent: #9b2c2c; }
+  * { box-sizing: border-box; }
+  html { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; }
+  body { margin: 0; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; }
+  h1 { font-size: 22pt; margin: 0 0 6pt; }
+  h2 { font-size: 15pt; margin: 18pt 0 6pt; padding-top: 4pt; border-top: 1px solid var(--line); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin: 2pt 0; }
+  b, strong { font-weight: 600; }
+  .chapter { break-before: page; }
+  .lead { color: var(--ink2); font-size: 11pt; }
+  .tip, .warn { border-left: 3px solid var(--gold); background: var(--soft); padding: 6pt 9pt; margin: 8pt 0; break-inside: avoid; }
+  .warn { border-color: var(--accent); }
+  .tip b:first-child, .warn b:first-child { display: block; font-size: 9pt; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); margin-bottom: 2pt; }
+  figure { margin: 8pt 0 10pt; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 3px; display: block; }
+  figure.half img { width: 62%; margin: 0 auto; }
+  figure.phone img { width: 38%; margin: 0 auto; }
+  figcaption { font-size: 8.5pt; color: var(--ink2); margin-top: 3pt; text-align: center; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .ui { font-weight: 600; white-space: nowrap; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .brand { font-family: Georgia, serif; font-size: 34pt; letter-spacing: .14em; font-weight: 700; }
+  .brand-line { border-top: 2px solid var(--gold); width: 64mm; margin: 6pt 0 4pt; }
+  .brand-sub { letter-spacing: .3em; font-size: 9pt; color: var(--ink2); }
+  .cover h1 { margin-top: 26pt; font-size: 26pt; }
+  .meta { color: var(--ink2); margin-top: 18pt; }
+  .toc ol { columns: 2; column-gap: 14mm; padding-left: 14pt; }
+  .toc li { break-inside: avoid; }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 20pt; margin: 4pt 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 14pt; height: 14pt; border-radius: 50%; background: var(--ink); color: #fff; font-size: 8pt; text-align: center; line-height: 14pt; font-weight: 600; }
+  .flow { display: flex; gap: 4pt; align-items: center; flex-wrap: wrap; margin: 6pt 0 10pt; font-size: 9.5pt; }
+  .flow span { border: 1px solid var(--ink); padding: 2pt 7pt; border-radius: 10pt; }
+  .flow i { color: var(--ink2); font-style: normal; }
+  .new { display: inline-block; font-size: 7.5pt; font-weight: 700; letter-spacing: .06em; background: var(--gold); color: #fff; border-radius: 2px; padding: 0 4pt; vertical-align: 1pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">ADLOUNI</div>
+  <div class="brand-line"></div>
+  <div class="brand-sub">SAIDA · 1977</div>
+  <h1>Dashboard user guide</h1>
+  <p class="lead">How to run the online store from the dashboard: orders, products, the home page, promotions, delivery and settings.</p>
+  <p class="meta">Dashboard: <b>admin.adlounistores.com</b> · Store: <b>adlounistores.com</b><br>Edition: December 2026</p>
+</section>
+
+<section class="chapter toc">
+  <h1>Contents</h1>
+  <ol>
+    <li>Getting started</li>
+    <li>Your first day: set up the store</li>
+    <li>Overview</li>
+    <li>Orders</li>
+    <li>Customers</li>
+    <li>Products</li>
+    <li>Stock</li>
+    <li>Categories</li>
+    <li>Sizes &amp; charts</li>
+    <li>Promotions (sales)</li>
+    <li>Promo codes</li>
+    <li>Loyalty and campaigns</li>
+    <li>Home page: carousel and lifestyle banners</li>
+    <li>Info pages (About us, Delivery, Returns…)</li>
+    <li>Delivery regions and fees</li>
+    <li>Reports</li>
+    <li>Settings</li>
+    <li>Staff and permissions</li>
+    <li>Activity log</li>
+    <li>What your customers see</li>
+    <li>Questions and problems</li>
+  </ol>
+  <div class="tip"><b>How to read this guide</b>Words in <span class="ui">bold</span> are buttons, menu items or field names exactly as they appear on screen. Items marked <span class="new">NEW</span> were added in December 2026.</div>
+</section>
+
+<!-- 1 -->
+<section class="chapter">
+  <h1>1. Getting started</h1>
+  <h3>Signing in</h3>
+  <ol class="steps">
+    <li>Open <b>admin.adlounistores.com</b> on a computer, tablet or phone.</li>
+    <li>Enter your email and password, then press <span class="ui">Sign in</span>.</li>
+    <li>Forgot your password? Press <span class="ui">Forgot password?</span>, enter your email, and open the link we send you to set a new one.</li>
+  </ol>
+  <figure class="half"><img src="img/login.png" alt=""><figcaption>The sign-in page.</figcaption></figure>
+
+  <h3>Finding your way around</h3>
+  <ul>
+    <li><b>The menu on the left</b> lists every area you are allowed to use, grouped as Catalogue, Marketing, Store and Owner. On a phone, open it with the menu button at the top.</li>
+    <li><b>Search and jump (Ctrl K):</b> press <span class="ui">Ctrl K</span> (or the search box at the top) and type an order number, a product, a customer's name or phone, or the name of a page.</li>
+    <li><b>The red number next to Orders</b> is how many new orders are waiting for you.</li>
+    <li><b>Your account menu</b> (your name, top right) is where you change your password or sign out.</li>
+  </ul>
+  <figure><img src="img/overview.png" alt=""><figcaption>The dashboard with the menu on the left.</figcaption></figure>
+
+  <h3>Changing your password</h3>
+  <p>Open your account menu, choose <span class="ui">Change password</span>, enter the current and the new password. Your other devices are signed out for safety.</p>
+  <div class="tip"><b>Good to know</b>Every change you make is saved straight away and is visible in the store within about a minute. Each change is also recorded in the Activity log with your name.</div>
+</section>
+
+<!-- 2 -->
+<section class="chapter">
+  <h1>2. Your first day: set up the store</h1>
+  <p class="lead">Do these once, in this order. Customers cannot order until step 1 is done.</p>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:33%">What</th><th>Where</th></tr>
+    <tr><td>1</td><td><b>Add your delivery regions and fees</b></td><td><span class="ui">Delivery</span> → <span class="ui">Add area</span>. Without at least one active area, nobody can check out. See chapter 15.</td></tr>
+    <tr><td>2</td><td>Store name, WhatsApp number, <b>phone number</b> <span class="new">NEW</span>, contact email</td><td><span class="ui">Settings</span> → Store. The phone and WhatsApp numbers appear in the store footer under “Talk to us”.</td></tr>
+    <tr><td>3</td><td>Free delivery amount, top bar text</td><td><span class="ui">Settings</span> → Store rules.</td></tr>
+    <tr><td>4</td><td>Write <b>About us</b> <span class="new">NEW</span>, Delivery, Returns and Contact pages</td><td><span class="ui">Info pages</span>. About us is linked from the store menu.</td></tr>
+    <tr><td>5</td><td>Carousel slides and <b>lifestyle banners</b> <span class="new">NEW</span></td><td><span class="ui">Home page</span>. See chapter 13.</td></tr>
+    <tr><td>6</td><td>Choose your <b>Featured</b> products</td><td>Turn on <span class="ui">Featured</span> on each product. They show on the home page.</td></tr>
+    <tr><td>7</td><td>Invite your staff</td><td><span class="ui">Staff</span> → <span class="ui">Invite</span>. Give each person only the areas they need.</td></tr>
+  </table>
+</section>
+
+<!-- 3 -->
+<section class="chapter">
+  <h1>3. Overview</h1>
+  <p>The first page after you sign in. It shows, for the dates you choose:</p>
+  <ul>
+    <li><b>Sales, Orders, Average order</b> and how many orders are <b>Waiting to confirm</b>.</li>
+    <li><b>Sales by day</b> chart and your <b>Top products</b>.</li>
+    <li><b>Low stock</b>: sizes that are running out. Click one to update it.</li>
+    <li><b>Promotions running now</b> and the <b>Loyalty codes</b> issued and used.</li>
+  </ul>
+  <figure><img src="img/overview.png" alt=""><figcaption>Overview.</figcaption></figure>
+  <p>Staff only see the parts of the Overview they have access to.</p>
+</section>
+
+<!-- 4 -->
+<section class="chapter">
+  <h1>4. Orders</h1>
+  <p class="lead">Every order is paid in cash on delivery. An order moves through these steps:</p>
+  <div class="flow"><span>New</span><i>→</i><span>Confirmed</span><i>→</i><span>Shipped</span><i>→</i><span>Delivered</span></div>
+  <p>An order can also end as <b>Cancelled</b> (before it ships), <b>Refused</b> (the customer refused it at the door) or <b>Returned</b> (after delivery). These are grouped under <b>Closed</b>.</p>
+
+  <h3>The order board and the list</h3>
+  <p>Open <span class="ui">Orders</span>. Choose <span class="ui">Board</span> to see one column per step (drag an order to the next column, or use its <b>···</b> menu; the board refreshes every 30 seconds), or <span class="ui">List</span> for a table you can search and filter by date. In the list you can tick several orders and press <span class="ui">Mark confirmed</span>, <span class="ui">Cancel</span> or <span class="ui">Packing slips</span> for all of them at once.</p>
+  <figure><img src="img/orders-board.png" alt=""><figcaption>The order board: New, Confirmed, Shipped, Delivered, Closed.</figcaption></figure>
+
+  <h3>Handling a new order, step by step</h3>
+  <ol class="steps">
+    <li><b>Open the order.</b> At the top you see where it is and the <b>Next step</b> button.</li>
+    <li><b>Confirm with the customer.</b> Press <span class="ui">WhatsApp</span>: a ready message opens in WhatsApp with the order number, the total and the delivery address. When the customer replies, press <span class="ui">Confirm</span>.</li>
+    <li><b>Pack and ship.</b> Press <span class="ui">Packing slips</span> to print a slip, pack the items, then press <span class="ui">Mark shipped</span>. You can add the courier's name and a note (driver phone, tracking).</li>
+    <li><b>Delivered.</b> When the courier brings back the cash, press <span class="ui">Mark delivered</span>. Loyalty codes the customer earned are created at this moment.</li>
+  </ol>
+  <figure><img src="img/order.png" alt=""><figcaption>An order: the next step, the items, the customer and the delivery address.</figcaption></figure>
+
+  <h3>The delivery address <span class="new">NEW</span></h3>
+  <p>Customers now give their address in parts. The order shows them one per line:</p>
+  <table>
+    <tr><th style="width:28%">Field</th><th>What it is</th></tr>
+    <tr><td><b>Region</b></td><td>The delivery area the customer chose. It sets the delivery fee (see chapter 15).</td></tr>
+    <tr><td><b>Street</b></td><td>Street name.</td></tr>
+    <tr><td><b>Building</b></td><td>Building name or number.</td></tr>
+    <tr><td><b>Floor</b></td><td>Floor (for example 3 or Ground).</td></tr>
+    <tr><td><b>Reference point</b></td><td>A landmark near the building, for the courier.</td></tr>
+  </table>
+  <p>Orders placed before December 2026 show the address as one line, as the customer typed it.</p>
+
+  <h3>Changing an order before it ships</h3>
+  <p>On a New or Confirmed order press <span class="ui">Edit</span>. You can change quantities, add or remove items, change the region, the address fields and the note. When items change, the whole order is priced again with today's prices and promotions, and stock is reserved again. The new total shows after saving: tell the customer.</p>
+  <figure class="half"><img src="img/order-edit.png" alt=""><figcaption>Editing an order: items, region, address fields and note.</figcaption></figure>
+  <div class="tip"><b>Older orders</b>For an order placed before the address had parts, the edit window shows the old address. It is kept unless you fill in all four fields.</div>
+
+  <h3>Packing slips</h3>
+  <p>A slip shows the order number, the customer, the region and address, the items with photos, and the <b>cash to collect</b>. Print it from an order, or tick several orders in the list and press <span class="ui">Packing slips</span>.</p>
+  <figure class="half"><img src="img/slip.png" alt=""><figcaption>A packing slip.</figcaption></figure>
+
+  <h3>Cancelled, refused, returns and exchanges</h3>
+  <ul>
+    <li><b>Cancel order</b> (New or Confirmed only): the reserved stock goes back on sale and any promo code is given back.</li>
+    <li><b>Mark refused</b> (Shipped only): use this when the customer refused the parcel. When a customer refuses too often (Settings → <i>Suggest blocking after</i>), the dashboard suggests blocking them.</li>
+    <li><b>Return or exchange</b> (Delivered only): choose the items and quantities that came back, and whether they go back in stock (untick <b>Back in stock</b> for damaged items). For an exchange, add the replacement items: a new linked order is created at no charge.</li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section class="chapter">
+  <h1>5. Customers</h1>
+  <p>Customers do not create accounts: a customer is a phone number. <span class="ui">Customers</span> lists everyone who has ordered, with their number of orders and total spent. Open a customer to see their orders, their saved addresses and their promo codes.</p>
+  <ul>
+    <li><b>Email</b> a customer (when they gave an email and Gmail is connected in Settings).</li>
+    <li><b>Block</b> a customer who keeps refusing orders: they can no longer order online and are left out of campaigns. You can unblock them later.</li>
+  </ul>
+  <figure><img src="img/customers.png" alt=""><figcaption>The customer list.</figcaption></figure>
+</section>
+
+<!-- 6 -->
+<section class="chapter">
+  <h1>6. Products</h1>
+  <p><span class="ui">Products</span> lists everything you sell, as a grid or a list. Filter by category, visibility, stock (low, sold out) and Featured. Tick several products to move them to another category or change them together.</p>
+  <figure><img src="img/products.png" alt=""><figcaption>Products.</figcaption></figure>
+
+  <h3>Adding a product</h3>
+  <ol class="steps">
+    <li>Press <span class="ui">New product</span>. Enter the title, category and price.</li>
+    <li><b>Sizes and colours:</b> pick the size set and tick the sizes you sell. Add colours with a name and a swatch (leave colours empty if the item has none).</li>
+    <li><b>Starting stock:</b> enter how many pieces you have of each colour and size (or one number for every size).</li>
+    <li>Save. On the next screen add <b>photos</b>: drag to change their order. Photos can belong to one colour, so shoppers see the right photos when they pick a colour.</li>
+    <li>Fill the description, <i>Fabric and care</i>, and choose a size chart if you want one.</li>
+    <li>Set <b>Visibility</b> to <span class="ui">Published</span> to show it in the store.</li>
+  </ol>
+  <figure><img src="img/product.png" alt=""><figcaption>New product: details, price, visibility, Featured and size guide; sizes, colours and stock below.</figcaption></figure>
+
+  <table>
+    <tr><th style="width:22%">Visibility</th><th>Meaning</th></tr>
+    <tr><td><b>Draft</b></td><td>Not shown yet; you are still preparing it.</td></tr>
+    <tr><td><b>Published</b></td><td>Shown in the store.</td></tr>
+    <tr><td><b>Hidden</b></td><td>Taken off the store. Old links show “no longer available”. Past orders are not affected.</td></tr>
+  </table>
+  <div class="tip"><b>Featured products</b>Turn on <span class="ui">Featured</span> on a product to show it in the <b>Featured</b> section of the home page (up to 8, newest first). This is the only product list on the home page; customers browse everything else by category.</div>
+  <p><b>Cost</b> is optional and only staff see it. <b>Price</b> is what the customer pays before any promotion.</p>
+</section>
+
+<!-- 7 -->
+<section class="chapter">
+  <h1>7. Stock</h1>
+  <p><span class="ui">Stock</span> shows every product's stock by size, with what is <b>on hand</b> (on your shelf), <b>held by orders</b> (reserved by orders that have not shipped) and what is left to sell. Update quantities right there.</p>
+  <ul>
+    <li>When a customer orders, the pieces are <b>held</b> straight away so they cannot be sold twice.</li>
+    <li>When you mark the order <b>shipped</b>, they leave your shelf (on hand goes down).</li>
+    <li>When an order is cancelled or refused, or items are returned to stock, they go back on sale.</li>
+    <li><b>Low stock</b> starts at the number you set in Settings (default 3). Shoppers then see “only N left”.</li>
+  </ul>
+  <figure><img src="img/stock.png" alt=""><figcaption>Stock by product and size.</figcaption></figure>
+</section>
+
+<!-- 8 -->
+<section class="chapter">
+  <h1>8. Categories</h1>
+  <p><span class="ui">Categories</span> are the sections of the store menu (Hoodies, Jackets…). You can give each category a photo (shown under “Shop by category” on the home page), make sub-categories, and drag to set their order in the menu.</p>
+  <ul>
+    <li>A category that still has products cannot be deleted: hide it instead, or move its products first.</li>
+    <li>A hidden category disappears from the store menu.</li>
+  </ul>
+  <figure><img src="img/categories.png" alt=""><figcaption>Categories.</figcaption></figure>
+
+  <h1 style="margin-top:18pt">9. Sizes &amp; charts</h1>
+  <p><b>Size sets</b> are the lists you pick sizes from on a product (for example S–XXL, or 28–40). <b>Size charts</b> are optional measurement tables that shoppers see on the product page under “Size guide”.</p>
+  <figure><img src="img/sizes.png" alt=""><figcaption>Size sets and charts.</figcaption></figure>
+</section>
+
+<!-- 10 -->
+<section class="chapter">
+  <h1>10. Promotions (sales)</h1>
+  <p>A promotion changes prices in the store for a period of time. The store's <b>Sale &amp; deals</b> page <span class="new">NEW</span> (always in the menu) lists every item on sale.</p>
+  <table>
+    <tr><th style="width:30%">Type</th><th>Example</th></tr>
+    <tr><td><b>Percent off</b> items</td><td>20% off all hoodies.</td></tr>
+    <tr><td><b>Amount off</b> items</td><td>$5 off selected pieces.</td></tr>
+    <tr><td><b>Amount off orders</b> over a minimum</td><td>$10 off orders over $100.</td></tr>
+  </table>
+  <ol class="steps">
+    <li><span class="ui">Promotions</span> → <span class="ui">New promotion</span>.</li>
+    <li>Give it a name (only staff see it), choose the type and the discount.</li>
+    <li><b>Applies to:</b> the whole store, some categories, or chosen products.</li>
+    <li><b>When:</b> a start, and an end (or <i>No end date</i>). Times are store time (Beirut).</li>
+    <li>Check the <b>Preview</b> and save.</li>
+  </ol>
+  <p>When several promotions could apply to the same item, the customer gets the best single one. To stop a promotion early press <span class="ui">End now</span>: prices go back to normal straight away; orders already placed keep their discount.</p>
+  <figure><img src="img/promotion.png" alt=""><figcaption>A promotion.</figcaption></figure>
+  <div class="tip"><b>On the store</b>While an item promotion runs, a black strip under the home page carousel announces it with a countdown, and products show the old price crossed out.</div>
+</section>
+
+<!-- 11 -->
+<section class="chapter">
+  <h1>11. Promo codes</h1>
+  <p>Codes customers type at checkout under <i>Have a promo code?</i>.</p>
+  <ul>
+    <li><b>New promo code:</b> a shared code anyone can use (like SUMMER20) or, with <i>Only for this phone</i>, a personal code. Set the discount (percent, amount or free delivery), a minimum order, total uses, uses per phone, start and expiry.</li>
+    <li><b>Create many codes:</b> up to 500 different codes at once with a prefix, to give out or print. Download them as a list.</li>
+    <li>Personal codes can be sent with <span class="ui">Send on WhatsApp</span> or by email.</li>
+  </ul>
+  <figure><img src="img/codes.png" alt=""><figcaption>Promo codes.</figcaption></figure>
+</section>
+
+<!-- 12 -->
+<section class="chapter">
+  <h1>12. Loyalty and campaigns</h1>
+  <p>There are three ways to give a discount code:</p>
+  <table>
+    <tr><th style="width:24%">Tool</th><th>Use it for</th></tr>
+    <tr><td><b>Promo codes</b></td><td>A code you make by hand (chapter 11).</td></tr>
+    <tr><td><b>Loyalty rules</b></td><td>Automatic. When an order is delivered, the customer earns a personal code: after every order, or on their 3rd, 5th… delivered order. Set the reward, the minimum order and how many days it is valid.</td></tr>
+    <tr><td><b>Campaigns</b></td><td>A one-off gift to many customers at once: everyone, your best customers, or the ones who stopped ordering. Codes are emailed automatically (when Gmail is connected); customers without email are listed so you can send them on WhatsApp.</td></tr>
+  </table>
+  <figure><img src="img/loyalty.png" alt=""><figcaption>Loyalty: rules and campaigns.</figcaption></figure>
+</section>
+
+<!-- 13 -->
+<section class="chapter">
+  <h1>13. Home page: carousel and lifestyle banners</h1>
+  <p><span class="ui">Home page</span> controls the photos on the store's home page.</p>
+  <h3>Carousel slides</h3>
+  <p>The large photos at the very top, shown one after another. Each slide has a photo, a title, optional text, a button text and a link (for example <code>/c/jackets</code>). You can schedule it (<i>Show from / Show until</i>) and add a countdown to a promotion. Drag to change the order; use the switch to hide a slide without deleting it.</p>
+  <h3>Lifestyle banners <span class="new">NEW</span></h3>
+  <p>Full-width photos of people wearing your pieces, placed between the sections of the home page:</p>
+  <ul>
+    <li>The <b>first banner</b> shows after <i>Shop by category</i>.</li>
+    <li>The <b>other banners</b> show after <i>Featured</i>, two side by side (a last odd one runs full width).</li>
+  </ul>
+  <ol class="steps">
+    <li>Press <span class="ui">Add banner</span> in the <i>Lifestyle banners</i> box.</li>
+    <li>Choose a photo at least 1600 px wide. Keep faces away from the bottom of the photo: the title sits there.</li>
+    <li>Write a short title, and if you want, a line of text, a button and where it leads.</li>
+    <li>Save. Drag banners to change their order.</li>
+  </ol>
+  <figure><img src="img/admin-home-page.png" alt=""><figcaption>Home page: carousel slides and lifestyle banners.</figcaption></figure>
+  <div class="tip"><b>What else is on the home page</b>Shop by category (from Categories), Featured (products with Featured on, chapter 6), and the sale strip (when a promotion runs). The home page no longer lists all products or new arrivals: customers browse by category.</div>
+  <h3>Links you can use</h3>
+  <table>
+    <tr><th style="width:40%">Link</th><th>Opens</th></tr>
+    <tr><td><code>/c/jackets</code></td><td>A category (the part after /c/ is the category's web address).</td></tr>
+    <tr><td><code>/products/relaxed-hoodie</code></td><td>One product.</td></tr>
+    <tr><td><code>/sale</code></td><td>The Sale &amp; deals page.</td></tr>
+    <tr><td><code>/pages/about-us</code></td><td>An info page.</td></tr>
+  </table>
+</section>
+
+<!-- 14 -->
+<section class="chapter">
+  <h1>14. Info pages</h1>
+  <p><span class="ui">Info pages</span> holds the text pages of the store: <b>About us</b> <span class="new">NEW</span>, Delivery, Returns and exchanges, Size guide, Contact, FAQs, Privacy and Terms.</p>
+  <ul>
+    <li>Click a page to edit its title and text. Simple formatting works: <code># Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- list item</code>, <code>[link text](https://…)</code>.</li>
+    <li><b>About us</b> is linked from the store's menu and footer. It starts with a short placeholder: replace <i>[Write your story here.]</i> with your story.</li>
+    <li>The store menu and footer only link to pages that exist. Delete a page and its link disappears.</li>
+  </ul>
+  <figure><img src="img/info-pages.png" alt=""><figcaption>Info pages.</figcaption></figure>
+</section>
+
+<!-- 15 -->
+<section class="chapter">
+  <h1>15. Delivery regions and fees</h1>
+  <p><span class="ui">Delivery</span> is the list of regions you deliver to, each with its fee. At checkout the customer picks one as their <b>Region</b> <span class="new">NEW</span>, and its fee is added to the order.</p>
+  <ol class="steps">
+    <li>Press <span class="ui">Add area</span>, enter the name (for example <i>Saida</i>, <i>Beirut</i>, <i>South</i>) and the fee. A fee of 0 means free delivery.</li>
+    <li>Drag the regions to set the order customers see.</li>
+    <li>Use the switch to stop delivering to a region for a while (customers can no longer choose it).</li>
+  </ol>
+  <figure><img src="img/delivery.png" alt=""><figcaption>Delivery regions and fees.</figcaption></figure>
+  <div class="warn"><b>Important</b>Without at least one active region, the checkout cannot take orders: customers see “We are setting up delivery regions” with a link to message you on WhatsApp.</div>
+  <p><b>Free delivery over an amount</b> is set in <span class="ui">Settings</span> → Store rules. Orders above it ship free in every region.</p>
+</section>
+
+<!-- 16 -->
+<section class="chapter">
+  <h1>16. Reports</h1>
+  <p><span class="ui">Reports</span> shows your numbers for any date range:</p>
+  <ul>
+    <li><b>Sales over time:</b> orders placed, delivered, cancelled and refused per day; gross sales, promotion and code discounts, delivery fees and net sales.</li>
+    <li><b>By category</b> and <b>By product:</b> units and revenue.</li>
+    <li><b>Sizes &amp; colours sold.</b></li>
+    <li><b>Promotions</b>, <b>Promo codes</b> and <b>Loyalty:</b> how much each brought in.</li>
+  </ul>
+  <p>Press <span class="ui">Export CSV</span> to download any report as a spreadsheet (CSV).</p>
+  <figure><img src="img/reports.png" alt=""><figcaption>Reports.</figcaption></figure>
+</section>
+
+<!-- 17 -->
+<section class="chapter">
+  <h1>17. Settings <span style="font-size:11pt;color:var(--ink2)">(owners only)</span></h1>
+  <table>
+    <tr><th style="width:32%">Setting</th><th>What it does</th></tr>
+    <tr><td>Store name</td><td>Shown at the top of the store and in messages.</td></tr>
+    <tr><td>WhatsApp number</td><td>Customers message you from the store footer and the checkout.</td></tr>
+    <tr><td>Phone number <span class="new">NEW</span></td><td>Shown in the store footer under “Talk to us”; customers can tap it to call.</td></tr>
+    <tr><td>Contact email</td><td>Shown in the store footer.</td></tr>
+    <tr><td>Country code for phones</td><td>Local numbers like 70 123 456 get this code (961).</td></tr>
+    <tr><td>Time zone</td><td>Used for reports and promotion times.</td></tr>
+    <tr><td>Top bar text</td><td>The thin line of text at the very top of the store.</td></tr>
+    <tr><td>Low stock at</td><td>From how many pieces a size counts as low stock.</td></tr>
+    <tr><td>Suggest blocking after</td><td>After how many refused deliveries the dashboard suggests blocking a customer.</td></tr>
+    <tr><td>Free delivery over an amount</td><td>Orders above it ship free.</td></tr>
+    <tr><td>Email me new orders at</td><td>Get an email for each new order.</td></tr>
+    <tr><td>WhatsApp messages</td><td>The ready-made messages (confirm order, shipped, loyalty code, campaign code). Words in braces such as <code>{name}</code>, <code>{order}</code>, <code>{total}</code>, <code>{address}</code> are filled in for each customer.</td></tr>
+    <tr><td>Email (Gmail)</td><td>Connect the store's Gmail so codes and order messages can be emailed.</td></tr>
+  </table>
+  <figure><img src="img/settings.png" alt=""><figcaption>Settings.</figcaption></figure>
+</section>
+
+<!-- 18 -->
+<section class="chapter">
+  <h1>18. Staff and permissions <span style="font-size:11pt;color:var(--ink2)">(owners only)</span></h1>
+  <p>Each person signs in with their own email. <b>Owners</b> can do everything, including Settings and Staff. <b>Staff</b> can only use the areas you allow, each set to <b>None</b>, <b>View</b> or <b>Edit</b>: Orders, Products, Catalogue, Content (home page and info pages), Promotions, Codes &amp; loyalty, Customers, Delivery and Reports.</p>
+  <ol class="steps">
+    <li><span class="ui">Staff</span> → <span class="ui">Invite</span>: enter their name and email and choose their access.</li>
+    <li>They get an email link to set their password (valid 7 days).</li>
+    <li>When someone leaves, <span class="ui">Deactivate</span> them: they are signed out everywhere. Their past work stays in the Activity log.</li>
+  </ol>
+  <figure><img src="img/staff.png" alt=""><figcaption>Staff.</figcaption></figure>
+
+  <h1 style="margin-top:18pt">19. Activity log <span style="font-size:11pt;color:var(--ink2)">(owners only)</span></h1>
+  <p>Every change in the dashboard: who made it, when, and what it was before and after. Filter by person or by type (orders, products, settings…). Click a row to see the details.</p>
+  <figure><img src="img/activity.png" alt=""><figcaption>Activity log.</figcaption></figure>
+</section>
+
+<!-- 20 -->
+<section class="chapter">
+  <h1>20. What your customers see</h1>
+  <h3>The home page</h3>
+  <p>From top to bottom: the carousel, the sale strip (when a sale runs), <b>Shop by category</b>, your first lifestyle banner, <b>Featured</b>, the other banners, and the store's promises (cash on delivery, no account needed, easy exchanges).</p>
+  <figure class="phone"><img src="img/store-home-phone.png" alt=""><figcaption>The home page on a phone.</figcaption></figure>
+  <h3>The menu</h3>
+  <p>Home, every category, <b>Sale &amp; deals</b> <span class="new">NEW</span>, <b>About us</b> <span class="new">NEW</span>, and the help pages. The footer adds “Talk to us” with your phone number <span class="new">NEW</span>, WhatsApp and email.</p>
+  <figure class="phone"><img src="img/store-menu-phone.png" alt=""><figcaption>The store menu on a phone.</figcaption></figure>
+  <h3>Checkout</h3>
+  <p>No account. The customer gives their name, mobile number, optional email, then <b>Region</b> (with its fee), <b>Street</b>, <b>Building</b>, <b>Floor</b> and <b>Reference point</b> <span class="new">NEW</span>, all required, and an optional note for the courier. They pay cash when the order arrives. After ordering they get a tracking page that shows only their first name, region and the order's progress, never the phone or address.</p>
+  <figure class="phone"><img src="img/store-checkout-phone.png" alt=""><figcaption>Checkout on a phone.</figcaption></figure>
+</section>
+
+<!-- 21 -->
+<section class="chapter">
+  <h1>21. Questions and problems</h1>
+  <table>
+    <tr><th style="width:38%">Problem</th><th>What to do</th></tr>
+    <tr><td>Customers say they cannot choose a region at checkout.</td><td>Add at least one region in <span class="ui">Delivery</span>, and check its switch is on.</td></tr>
+    <tr><td>A product does not show in the store.</td><td>Check its Visibility is <b>Published</b>, its category is not hidden, and it has at least one size with stock.</td></tr>
+    <tr><td>A product is missing from the home page.</td><td>Only Featured products show there (up to 8). Turn on <span class="ui">Featured</span> on it.</td></tr>
+    <tr><td>“Sale &amp; deals” is empty.</td><td>No item promotion is running. Create one in <span class="ui">Promotions</span>.</td></tr>
+    <tr><td>The About us link is missing.</td><td>The page was deleted. Create an info page with the web address <code>about-us</code>.</td></tr>
+    <tr><td>A change does not show in the store.</td><td>Wait a minute and reload the store page; the store refreshes its information about every minute.</td></tr>
+    <tr><td>I cannot see a page in the menu.</td><td>Your account does not have access to it. Ask an owner (Staff page).</td></tr>
+    <tr><td>Someone else changed an order while I was editing it.</td><td>The dashboard tells you and shows the latest version. Make your change again.</td></tr>
+    <tr><td>I forgot my password.</td><td>On the sign-in page press <span class="ui">Forgot password?</span>.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

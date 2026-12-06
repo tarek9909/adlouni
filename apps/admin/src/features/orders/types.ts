@@ -50,7 +50,12 @@ export interface OrderDetail {
   name: string;
   area_id: number;
   area_name: string;
+  /** the address parts joined into one line (orders placed before the parts existed have only this) */
   address: string;
+  street: string | null;
+  building: string | null;
+  floor: string | null;
+  reference_point: string | null;
   note: string | null;
   subtotal_cents: number;
   promo_savings_cents: number;

@@ -22,7 +22,7 @@ export interface ListFilters {
 /** The API query for a product list. src/early.js (served as /early.js) builds the same one (store.test.ts checks they match). */
 export const listQuery = (f: ListFilters) => ({ category: f.category, sale: f.sale ? '1' : undefined, sizes: f.sizes, colours: f.colours, minPrice: f.minPrice, maxPrice: f.maxPrice, sort: f.sort, limit: f.limit ?? 24 });
 
-/** The filters a list page's address asks for: /shop, /sale and /c/:slug with ?sizes, colours, min, max, sale, sort. */
+/** The filters a list page's address asks for: /sale and /c/:slug with ?sizes, colours, min, max, sale, sort. */
 export function listFiltersFromUrl(pathname: string, params: URLSearchParams): ListFilters {
   const m = /^\/c\/([^/]+)\/?$/.exec(pathname);
   const csv = (k: string) => (params.get(k) ?? '').split(',').filter(Boolean).join(',') || undefined;

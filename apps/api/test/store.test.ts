@@ -152,7 +152,8 @@ describe('SEO for the single-page store', () => {
     expect(product.text).toContain(`<link rel="preload" as="fetch" href="/api/v1/products/${p.slug}" crossorigin="anonymous">`);
     const home = await store().get('/').expect(200);
     expect(home.text).toContain('href="/api/v1/store/home"');
-    expect(home.text).toContain('href="/api/v1/products?sort=newest&amp;limit=10"');
+    // New arrivals left the home page, so its list is no longer fetched early
+    expect(home.text).not.toContain('sort=newest');
     expect((await store().get('/pages/delivery').expect(200)).text).toContain('href="/api/v1/pages/delivery"');
   });
 

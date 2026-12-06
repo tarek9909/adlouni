@@ -154,11 +154,15 @@ export interface Counters {
 export interface CustomerAddresses {
   address: string;
   area_id: number;
+  building: string | null;
   created_at: Generated<Date>;
   customer_id: number;
+  floor: string | null;
   id: Generated<number>;
   last_used_at: Generated<Date>;
   note: string | null;
+  reference_point: string | null;
+  street: string | null;
 }
 
 export interface Customers {
@@ -198,6 +202,7 @@ export interface HomeSlides {
   image_key: string;
   is_active: Generated<number>;
   link_url: string | null;
+  placement: Generated<"banner" | "carousel">;
   promotion_id: number | null;
   sort_order: Generated<number>;
   starts_at: Date | null;
@@ -246,6 +251,7 @@ export interface OrderItems {
 export interface Orders {
   address: string;
   area_id: number;
+  building: string | null;
   closed_at: Date | null;
   code_discount_cents: Generated<number>;
   code_id: number | null;
@@ -257,6 +263,7 @@ export interface Orders {
   delivered_at: Date | null;
   delivery_fee_cents: Generated<number>;
   exchange_of_order_id: number | null;
+  floor: string | null;
   id: Generated<number>;
   idempotency_key: string;
   name: string;
@@ -267,8 +274,10 @@ export interface Orders {
   phone: string;
   placed_at: Generated<Date>;
   promo_savings_cents: Generated<number>;
+  reference_point: string | null;
   shipped_at: Date | null;
   status: Generated<"cancelled" | "confirmed" | "delivered" | "new" | "refused" | "returned" | "shipped">;
+  street: string | null;
   subtotal_cents: number;
   total_cents: number;
   tracking_token: string;

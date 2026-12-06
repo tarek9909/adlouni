@@ -22,9 +22,9 @@ const ttlUntil = (nextChangeAt: number, max = 60_000) => Math.max(0, Math.min(ma
 /* --------------------------- config and home ---------------------------- */
 
 storeRouter.get('/store/config', async (_req, res) => {
-  const data = await cache.wrap('store:config', 60_000, [TAGS.settings, TAGS.catalog, TAGS.delivery], async () => {
+  const data = await cache.wrap('store:config', 60_000, [TAGS.settings, TAGS.catalog, TAGS.delivery, TAGS.content], async () => {
     const s = await getSettings();
-    const [categories, areas, sizes, colours] = await Promise.all([
+    const [categories, areas, sizes, colours, pages] = await Promise.all([
       db.selectFrom('categories').select(['id', 'parent_id', 'name', 'slug', 'image_key']).where('is_visible', '=', 1).orderBy('sort_order').execute(),
       db.selectFrom('delivery_areas').select(['id', 'name', 'fee_cents']).where('is_active', '=', 1).orderBy('sort_order').orderBy('name').execute(),
       // filter facets: sizes and colours that published products actually offer
@@ -44,9 +44,12 @@ storeRouter.get('/store/config', async (_req, res) => {
         .orderBy('n', 'desc')
         .limit(40)
         .execute(),
+      // which info pages exist, so the menu and footer never link to a missing one
+      db.selectFrom('pages').select(['slug', 'title']).orderBy('id').execute(),
     ]);
     return {
-      store: { name: s.store.name, whatsappNumber: s.store.whatsappNumber, currency: s.store.currency, contactEmail: s.store.contactEmail },
+      store: { name: s.store.name, whatsappNumber: s.store.whatsappNumber, phone: s.store.phone, currency: s.store.currency, contactEmail: s.store.contactEmail },
+      pages,
       topBarText: s.topBarText,
       freeDeliveryThresholdCents: s.freeDeliveryThresholdCents,
       categories: categories.map(({ image_key, ...c }) => ({ ...c, image: image_key ? imageUrls(image_key) : null })),
@@ -72,7 +75,7 @@ storeRouter.get('/store/home', async (_req, res) => {
       db
         .selectFrom('home_slides as h')
         .leftJoin('promotions as p', 'p.id', 'h.promotion_id')
-        .select(['h.id', 'h.image_key', 'h.title', 'h.text', 'h.button_text', 'h.link_url', 'p.ends_at as countdown_to'])
+        .select(['h.id', 'h.placement', 'h.image_key', 'h.title', 'h.text', 'h.button_text', 'h.link_url', 'p.ends_at as countdown_to'])
         .where('h.is_active', '=', 1)
         .where((eb) => eb.or([eb('h.starts_at', 'is', null), eb('h.starts_at', '<=', now)]))
         .where((eb) => eb.or([eb('h.ends_at', 'is', null), eb('h.ends_at', '>', now)]))
@@ -98,7 +101,9 @@ storeRouter.get('/store/home', async (_req, res) => {
         .execute(),
     ]);
     return {
-      slides: slides.map((s) => ({ ...s, image: imageUrls(s.image_key) })),
+      // the carousel at the top; banners are the full-width lifestyle photos between sections
+      slides: slides.filter((s) => s.placement === 'carousel').map(({ placement: _p, ...s }) => ({ ...s, image: imageUrls(s.image_key) })),
+      banners: slides.filter((s) => s.placement === 'banner').map(({ placement: _p, countdown_to: _c, ...s }) => ({ ...s, image: imageUrls(s.image_key) })),
       featured: await toCards(featuredRows, running),
       promotions: running
         .filter((p) => p.kind !== 'order_amount' || p.minOrderCents !== null)

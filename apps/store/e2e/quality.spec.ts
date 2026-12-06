@@ -11,7 +11,7 @@ import { addButton, inStockSlug, pickSize } from './shop.ts';
 test('every store page passes the accessibility scan @phone @tablet', async ({ page }) => {
   test.setTimeout(180_000);
   const slug = await inStockSlug(page);
-  for (const url of ['/', '/shop', '/c/jackets', '/sale', `/products/${slug}`, '/search?q=shirt', '/pages/delivery', '/no-such-page']) {
+  for (const url of ['/', '/c/jackets', '/sale', `/products/${slug}`, '/search?q=shirt', '/pages/delivery', '/no-such-page']) {
     await page.goto(url);
     await expect(page.locator('main')).toBeVisible();
     await page.waitForLoadState('networkidle');

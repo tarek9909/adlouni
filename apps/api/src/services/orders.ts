@@ -1,3 +1,4 @@
+import { addressColumns, composeAddress, noAddressColumns, partsOf } from '../lib/address.ts';
 import { codeRejectionMessage, quote } from '@adlouni/pricing';
 import { sql } from 'kysely';
 import { withTx, type Tx } from '../db/index.ts';
@@ -162,7 +163,13 @@ export async function changeStatus(
 }
 
 export interface EditInput {
+  /** free text; clears the parts (use the parts instead where you have them) */
   address?: string;
+  /** all four together, already checked (lib/address.ts) */
+  street?: string;
+  building?: string;
+  floor?: string;
+  referencePoint?: string;
   areaId?: number;
   note?: string | null;
   items?: Array<{ productId: number; colourId: number | null; sizeId: number; qty: number }>;
@@ -284,12 +291,14 @@ export async function editOrder(orderId: number, input: EditInput, actor: Actor,
       await trx.updateTable('orders').set({ delivery_fee_cents: fee, total_cents: goods + fee }).where('id', '=', orderId).execute();
     }
     const set: Record<string, unknown> = { updated_at: new Date() };
-    if (input.address !== undefined) set.address = input.address;
+    const parts = partsOf(input);
+    const address = parts ? composeAddress(parts) : input.address;
+    if (address !== undefined) Object.assign(set, { address }, parts ? addressColumns(parts) : noAddressColumns);
     if (input.areaId !== undefined) set.area_id = input.areaId;
     if (input.note !== undefined) set.note = input.note;
     await trx.updateTable('orders').set(set).where('id', '=', orderId).execute();
-    if (input.address !== undefined || input.areaId !== undefined || input.note !== undefined) {
-      await logActivity(trx, actor, 'order', orderId, 'edit_details', { address: o.address, area_id: o.area_id, note: o.note }, { address: input.address, area_id: input.areaId, note: input.note });
+    if (address !== undefined || input.areaId !== undefined || input.note !== undefined) {
+      await logActivity(trx, actor, 'order', orderId, 'edit_details', { address: o.address, area_id: o.area_id, note: o.note }, { address, area_id: input.areaId, note: input.note });
     }
   });
   cache.invalidate(TAGS.catalog);

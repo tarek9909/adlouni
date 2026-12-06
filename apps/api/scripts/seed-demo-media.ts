@@ -111,7 +111,7 @@ async function main() {
     await db
       .insertInto('home_slides')
       .values([
-        { image_key: a.baseKey, title: 'The winter edit', text: 'Heavy knits, wool coats and relaxed fits for the cold months.', button_text: 'Shop new in', link_url: '/shop', sort_order: 1, is_active: 1 },
+        { image_key: a.baseKey, title: 'The winter edit', text: 'Heavy knits, wool coats and relaxed fits for the cold months.', button_text: 'Shop jackets', link_url: '/c/jackets', sort_order: 1, is_active: 1 },
         { image_key: b.baseKey, title: '20% off jackets', text: 'Our best outerwear, for a few days only.', button_text: 'Shop the sale', link_url: '/sale', promotion_id: promoId, sort_order: 2, is_active: 1 },
       ])
       .execute();

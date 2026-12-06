@@ -14,6 +14,10 @@ interface Slips {
     name: string;
     phone: string;
     address: string;
+    street: string | null;
+    building: string | null;
+    floor: string | null;
+    reference_point: string | null;
     note: string | null;
     placed_at: string;
     area: string;
@@ -73,8 +77,26 @@ export default function SlipsPage() {
                 <p className="text-[11px] font-semibold tracking-wide text-ink-2 uppercase">Deliver to</p>
                 <p className="mt-1 font-medium">{s.name}</p>
                 <p className="tabular">{s.phone}</p>
-                <p className="mt-1 whitespace-pre-line">{s.address}</p>
-                <p className="text-ink-2">{s.area}</p>
+                <p className="mt-1 font-medium">{s.area}</p>
+                {s.street !== null ? (
+                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-[14px]">
+                    {(
+                      [
+                        ['Street', s.street],
+                        ['Building', s.building],
+                        ['Floor', s.floor],
+                        ['Near', s.reference_point],
+                      ] as const
+                    ).map(([k, v]) => (
+                      <div key={k} className="contents">
+                        <dt className="text-ink-2">{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="mt-1 whitespace-pre-line">{s.address}</p>
+                )}
                 {s.note && <p className="mt-2 text-[13px]">Note: {s.note}</p>}
               </div>
               <div className="sm:text-right print:text-right">

@@ -86,7 +86,6 @@
       get('/store/home').then(function (h) {
         if (h && h.slides && h.slides[0]) preload(h.slides[0].image, '100vw');
       });
-      get('/products' + qs([['sort', 'newest'], ['limit', 10]]));
     } else if ((m = /^\/products\/([^/]+)$/.exec(path))) {
       code('product');
       get('/products/' + encodeURIComponent(decodeURIComponent(m[1]))).then(function (p) {
@@ -110,7 +109,7 @@
         }
         preload(first.urls, '(min-width: 1024px) 55vw, 100vw');
       });
-    } else if (path === '/shop' || path === '/sale' || (m = /^\/c\/([^/]+)$/.exec(path))) {
+    } else if (path === '/sale' || (m = /^\/c\/([^/]+)$/.exec(path))) {
       code('list');
       var sale = path === '/sale' || params.get('sale') === '1';
       get(

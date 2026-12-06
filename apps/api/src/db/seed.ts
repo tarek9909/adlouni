@@ -15,6 +15,7 @@ const PAGES: Array<[string, string, string]> = [
   ['size-guide', 'Size guide', 'Each product shows its own size chart when one is available.'],
   ['faqs', 'FAQs', '**Do I need an account?** No. **How do I pay?** In cash when the order arrives.'],
   ['contact', 'Contact', 'Message us on WhatsApp.'],
+  ['about-us', 'About us', "Adlouni has been dressing Saida's families since 1977, from the eldest to the youngest.\n\n[Write your story here.]"],
   ['privacy', 'Privacy', 'We keep your name, phone number and address only to deliver your orders and send you rewards.'],
   ['terms', 'Terms', '[Write your terms here.]'],
 ];

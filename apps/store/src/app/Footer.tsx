@@ -1,20 +1,14 @@
 import { Link } from 'react-router';
 import { useConfig } from '../data/queries.ts';
 import { Container, Icon } from '../ui/kit.tsx';
-
-const PAGES = [
-  { slug: 'delivery', label: 'Delivery' },
-  { slug: 'returns', label: 'Returns & exchanges' },
-  { slug: 'size-guide', label: 'Size help' },
-  { slug: 'contact', label: 'Contact us' },
-  { slug: 'faqs', label: 'FAQs' },
-  { slug: 'privacy', label: 'Privacy' },
-  { slug: 'terms', label: 'Terms' },
-];
+import { ABOUT, hasPage, helpPages } from './links.ts';
 
 export function Footer() {
   const cfg = useConfig();
-  const wa = cfg.data?.store.whatsappNumber?.replace(/\D/g, '');
+  const waShown = cfg.data?.store.whatsappNumber?.trim();
+  const wa = waShown?.replace(/\D/g, '');
+  const phone = cfg.data?.store.phone?.trim();
+  const tel = phone?.replace(/[^\d+]/g, '');
   return (
     <footer className="mt-24 border-t border-line bg-soft">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
@@ -26,17 +20,17 @@ export function Footer() {
         <div>
           <p className="text-[12px] font-semibold tracking-widest uppercase">Shop</p>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
-            <li><Link className="hover:text-ink" to="/shop">New in</Link></li>
             {(cfg.data?.categories ?? []).filter((c) => !c.parent_id).slice(0, 5).map((c) => (
               <li key={c.id}><Link className="hover:text-ink" to={`/c/${c.slug}`}>{c.name}</Link></li>
             ))}
-            {cfg.data?.saleOn !== false && <li><Link className="text-accent hover:underline" to="/sale">Sale</Link></li>}
+            <li><Link className="text-accent hover:underline" to="/sale">Sale &amp; deals</Link></li>
           </ul>
         </div>
         <div>
           <p className="text-[12px] font-semibold tracking-widest uppercase">Help</p>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
-            {PAGES.map((p) => (
+            {hasPage(cfg.data, ABOUT) && <li><Link className="hover:text-ink" to={`/pages/${ABOUT}`}>About us</Link></li>}
+            {helpPages(cfg.data).map((p) => (
               <li key={p.slug}><Link className="hover:text-ink" to={`/pages/${p.slug}`}>{p.label}</Link></li>
             ))}
           </ul>
@@ -44,10 +38,17 @@ export function Footer() {
         <div>
           <p className="text-[12px] font-semibold tracking-widest uppercase">Talk to us</p>
           <ul className="mt-4 space-y-3 text-sm text-ink-2">
+            {phone && tel && (
+              <li>
+                <a className="inline-flex items-center gap-2 hover:text-ink" href={`tel:${tel}`}>
+                  <Icon name="phone" className="size-[18px]" /> <span dir="ltr">{phone}</span>
+                </a>
+              </li>
+            )}
             {wa && (
               <li>
-                <a className="inline-flex items-center gap-2 hover:text-ink" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">
-                  <Icon name="whatsapp" className="size-[18px]" /> WhatsApp
+                <a className="inline-flex items-center gap-2 hover:text-ink" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${waShown}`}>
+                  <Icon name="whatsapp" className="size-[18px]" /> WhatsApp <span dir="ltr">{waShown}</span>
                 </a>
               </li>
             )}

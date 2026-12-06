@@ -92,10 +92,14 @@ export const orderTools = [
     name: 'edit_order',
     title: 'Edit an order that has not shipped',
     description:
-      'Changes the address, delivery area, note or items of an order that is still new or confirmed. Sending items replaces every line, re-reserves stock and re-prices the whole order at today\'s prices and promotions, so tell the person the new total.',
+      'Changes the address, delivery area, note or items of an order that is still new or confirmed. The address is in parts: send street, building, floor and referencePoint together (the region is the delivery area); address alone is free text and clears the parts. Sending items replaces every line, re-reserves stock and re-prices the whole order at today\'s prices and promotions, so tell the person the new total.',
     input: {
       orderId: id,
-      address: z.string().optional(),
+      street: z.string().optional(),
+      building: z.string().optional(),
+      floor: z.string().optional(),
+      referencePoint: z.string().optional().describe('A landmark near the building, for the courier'),
+      address: z.string().optional().describe('Free-text address, only when the parts are not known'),
       areaId: id.optional().describe('Delivery area id; changes the delivery fee'),
       note: z.string().nullable().optional(),
       items: z.array(LINE).optional().describe('The complete new list of lines'),

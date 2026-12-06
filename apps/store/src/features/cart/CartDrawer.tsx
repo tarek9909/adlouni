@@ -56,7 +56,7 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
             variant="outline"
             onClick={() => {
               onClose();
-              navigate('/shop');
+              navigate('/');
             }}
           >
             Start shopping

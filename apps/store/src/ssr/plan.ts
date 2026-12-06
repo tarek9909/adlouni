@@ -15,8 +15,8 @@ export function planFor(url: string): Seed[] | null {
   const config: Seed = { key: ['config'], path: '/store/config' };
   const list = (q: ReturnType<typeof listQuery>): Seed => ({ key: ['products', q], path: `/products${qs(q)}`, shape: 'pages' });
 
-  if (path === '/') return [config, { key: ['home'], path: '/store/home' }, list(listQuery({ sort: 'newest', limit: 10 }))];
-  if (path === '/shop' || path === '/sale' || /^\/c\/[^/]+$/.test(path)) return [config, list(listQuery(listFiltersFromUrl(path, u.searchParams)))];
+  if (path === '/') return [config, { key: ['home'], path: '/store/home' }];
+  if (path === '/sale' || /^\/c\/[^/]+$/.test(path)) return [config, list(listQuery(listFiltersFromUrl(path, u.searchParams)))];
   const product = /^\/products\/([^/]+)$/.exec(path);
   if (product) {
     const slug = decodeURIComponent(product[1]!);

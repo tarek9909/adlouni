@@ -44,12 +44,20 @@ export async function toCheckout(page: Page, slug?: string) {
   return s;
 }
 
+/** Region (the first delivery area) and the four address parts. */
+export async function fillAddress(page: Page) {
+  await page.getByLabel('Region').click();
+  await page.getByRole('option').first().click();
+  await page.getByLabel('Street').fill('Hamra street');
+  await page.getByLabel('Building').fill('Building 4');
+  await page.getByLabel('Floor').fill('2');
+  await page.getByLabel('Reference point').fill('Near the pharmacy');
+}
+
 export async function fillDetails(page: Page, phone = `7${String(Date.now()).slice(-7)}`) {
   await page.getByLabel('Full name').fill('E2E Shopper');
   await page.getByLabel('Mobile number').fill(phone);
-  await page.getByLabel('Area').click();
-  await page.getByRole('option').first().click();
-  await page.getByLabel('Address').fill('Hamra street, building 4, floor 2');
+  await fillAddress(page);
   await page.waitForTimeout(2100); // humans take more than 2 s to fill a form (bot check)
   return phone;
 }

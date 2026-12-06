@@ -13,8 +13,11 @@ import { Field, Segmented, Select, Switch, TextArea, TextField , TextInput } fro
 import { Badge, Card, EmptyState, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
 
+type Placement = 'carousel' | 'banner';
 interface Slide {
   id: number;
+  /** carousel: the slides at the top of the store; banner: a full-width lifestyle photo between the sections */
+  placement: Placement;
   title: string;
   text: string | null;
   button_text: string | null;
@@ -71,8 +74,8 @@ const reorderSlides = defineAction({
   id: 'content.reorderSlides',
   area: 'content',
   level: 'edit',
-  describe: () => 'Reorder home slides',
-  run: (i: { ids: number[] }) => api.put('/home-slides/order', i).then(() => true),
+  describe: (i: { ids: number[]; placement: Placement }) => (i.placement === 'banner' ? 'Reorder home banners' : 'Reorder home slides'),
+  run: (i: { ids: number[]; placement: Placement }) => api.put('/home-slides/order', i).then(() => true),
   invalidates: () => keys(),
   success: false,
 });
@@ -84,22 +87,70 @@ export default function HomePage() {
   const q = useQuery({ queryKey: qk.slides, queryFn: ({ signal }) => api.get<{ items: Slide[] }>('/home-slides', { signal }).then((r) => r.items), staleTime: 5 * 60_000 });
   const reorder = useAction(reorderSlides);
   const toggle = useAction(toggleSlide);
-  const [editing, setEditing] = useState<Slide | 'new' | null>(null);
+  const [editing, setEditing] = useState<Slide | Placement | null>(null);
   const [preview, setPreview] = useState<'desktop' | 'phone'>('desktop');
-  const live = (q.data ?? []).filter((s) => s.is_active && (!s.starts_at || Date.parse(s.starts_at) <= Date.now()) && (!s.ends_at || Date.parse(s.ends_at) > Date.now()));
+  const isLive = (s: Slide) => s.is_active && (!s.starts_at || Date.parse(s.starts_at) <= Date.now()) && (!s.ends_at || Date.parse(s.ends_at) > Date.now());
+  const live = (q.data ?? []).filter((s) => s.placement === 'carousel' && isLive(s));
+
+  /** One sortable list: the carousel slides or the banners (each is ordered on its own). */
+  const list = (placement: Placement) => {
+    const items = q.data?.filter((s) => s.placement === placement);
+    if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+    if (!items) return <div className="space-y-2 p-5">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>;
+    if (!items.length)
+      return placement === 'carousel' ? (
+        <EmptyState title="No slides yet" description="Add a wide photo with a short title and a button." icon={<ImagePlus className="size-8" strokeWidth={1.5} />} />
+      ) : (
+        <EmptyState title="No banners yet" description="Add lifestyle photos of people wearing your pieces. The first shows after Shop by category, the rest after Featured." icon={<ImagePlus className="size-8" strokeWidth={1.5} />} />
+      );
+    return (
+      <SortableList
+        items={items}
+        disabled={!canEdit}
+        className="divide-y divide-line"
+        onReorder={(next) => {
+          qc.setQueryData<Slide[]>(qk.slides, (all) => [...next, ...(all ?? []).filter((s) => s.placement !== placement)]);
+          reorder.run({ ids: next.map((s) => s.id), placement }).then((r) => {
+            if (!r) void qc.invalidateQueries({ queryKey: qk.slides });
+          });
+        }}
+        render={(s, handle) => (
+          <div className="flex items-center gap-3 px-3 py-2.5">
+            {handle}
+            <img src={s.image.small} alt="" className="h-12 w-20 shrink-0 rounded-sm bg-muted object-cover" loading="lazy" />
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 truncate font-medium">
+                {s.title}
+                {!s.is_active ? <Badge>Off</Badge> : !isLive(s) ? <Badge tone="info">Scheduled</Badge> : null}
+              </p>
+              <p className="truncate text-[12px] text-ink-3">{s.starts_at || s.ends_at ? `${s.starts_at ? dateTime(s.starts_at) : 'now'} → ${s.ends_at ? dateTime(s.ends_at) : 'no end'}` : (s.link_url ?? 'No link')}</p>
+            </div>
+            {canEdit && (
+              <>
+                <Switch checked={s.is_active} ariaLabel={`Show ${s.title || 'this photo'} on the home page`} onChange={(on) => toggle.run({ id: s.id, isActive: on })} />
+                <IconButton size="sm" label={`Edit ${s.title}`} onClick={() => setEditing(s)}>
+                  <Pencil className="size-4" />
+                </IconButton>
+              </>
+            )}
+          </div>
+        )}
+      />
+    );
+  };
 
   return (
     <>
       <PageHeader
         title="Home page"
-        description="The carousel at the top of the store. Featured products are chosen on each product (Featured switch)."
+        description="The carousel at the top of the store and the lifestyle banners between its sections. Featured products are chosen on each product (Featured switch)."
         actions={
           <>
             <ButtonLink to="/products?featured=true" variant="outline" icon={<Star className="size-4" />}>
               Featured products
             </ButtonLink>
             {canEdit && (
-              <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+              <Button icon={<Plus className="size-4" />} onClick={() => setEditing('carousel')}>
                 Add slide
               </Button>
             )}
@@ -107,48 +158,26 @@ export default function HomePage() {
         }
       />
       <div className="grid gap-4 lg:grid-cols-5">
-        <Card title="Slides" padded={false} className="lg:col-span-3">
-          {q.error ? (
-            <ErrorState error={q.error} onRetry={() => q.refetch()} />
-          ) : !q.data ? (
-            <div className="space-y-2 p-5">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
-          ) : !q.data.length ? (
-            <EmptyState title="No slides yet" description="Add a wide photo with a short title and a button." icon={<ImagePlus className="size-8" strokeWidth={1.5} />} />
-          ) : (
-            <SortableList
-              items={q.data}
-              disabled={!canEdit}
-              className="divide-y divide-line"
-              onReorder={(next) => {
-                qc.setQueryData(qk.slides, next);
-                reorder.run({ ids: next.map((s) => s.id) }).then((r) => {
-                  if (!r) void qc.invalidateQueries({ queryKey: qk.slides });
-                });
-              }}
-              render={(s, handle) => (
-                <div className="flex items-center gap-3 px-3 py-2.5">
-                  {handle}
-                  <img src={s.image.small} alt="" className="h-12 w-20 shrink-0 rounded-sm bg-muted object-cover" loading="lazy" />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 truncate font-medium">
-                      {s.title}
-                      {!s.is_active ? <Badge>Off</Badge> : !live.includes(s) ? <Badge tone="info">Scheduled</Badge> : null}
-                    </p>
-                    <p className="truncate text-[12px] text-ink-3">{s.starts_at || s.ends_at ? `${s.starts_at ? dateTime(s.starts_at) : 'now'} → ${s.ends_at ? dateTime(s.ends_at) : 'no end'}` : (s.link_url ?? 'No link')}</p>
-                  </div>
-                  {canEdit && (
-                    <>
-                      <Switch checked={s.is_active} ariaLabel={`Show ${s.title || 'this slide'} on the home page`} onChange={(on) => toggle.run({ id: s.id, isActive: on })} />
-                      <IconButton size="sm" label={`Edit ${s.title}`} onClick={() => setEditing(s)}>
-                        <Pencil className="size-4" />
-                      </IconButton>
-                    </>
-                  )}
-                </div>
-              )}
-            />
-          )}
-        </Card>
+        <div className="flex flex-col gap-4 lg:col-span-3">
+          <Card title="Carousel slides" padded={false}>
+            <p className="border-b border-line px-4 py-2.5 text-[13px] text-ink-3">The large photos at the top of the store, shown one after another. Drag to change the order.</p>
+            {list('carousel')}
+          </Card>
+          <Card
+            title="Lifestyle banners"
+            padded={false}
+            actions={
+              canEdit && (
+                <Button size="sm" variant="outline" icon={<Plus className="size-4" />} onClick={() => setEditing('banner')}>
+                  Add banner
+                </Button>
+              )
+            }
+          >
+            <p className="border-b border-line px-4 py-2.5 text-[13px] text-ink-3">Photos of people wearing your pieces, across the home page. The first shows after Shop by category, the rest after Featured, two side by side.</p>
+            {list('banner')}
+          </Card>
+        </div>
         <Card
           title="Preview"
           className="lg:col-span-2"
@@ -184,12 +213,14 @@ export default function HomePage() {
           )}
         </Card>
       </div>
-      {editing && <SlideDialog slide={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && <SlideDialog slide={typeof editing === 'string' ? null : editing} placement={typeof editing === 'string' ? editing : editing.placement} onClose={() => setEditing(null)} />}
     </>
   );
 }
 
-function SlideDialog({ slide, onClose }: { slide: Slide | null; onClose: () => void }) {
+function SlideDialog({ slide, placement, onClose }: { slide: Slide | null; placement: Placement; onClose: () => void }) {
+  const banner = placement === 'banner';
+  const noun = banner ? 'banner' : 'slide';
   const save = useAction(saveSlide);
   const del = useAction(deleteSlide);
   const promos = useQuery({ queryKey: qk.promotions.list({}), queryFn: ({ signal }) => api.get<{ items: { id: number; name: string; status: string }[] }>('/promotions', { signal }), staleTime: 60_000, retry: false });
@@ -211,17 +242,18 @@ function SlideDialog({ slide, onClose }: { slide: Slide | null; onClose: () => v
 
   async function submit() {
     setError(null);
-    if (!slide && !image) return setError('Choose a photo for the slide.');
+    if (!slide && !image) return setError(`Choose a photo for the ${noun}.`);
     if (!v.title.trim()) return setError('Enter a title.');
     const startsAt = v.startsAt ? localInputToIso(v.startsAt) : null;
     const endsAt = v.endsAt ? localInputToIso(v.endsAt) : null;
     if (startsAt && endsAt && endsAt <= startsAt) return setError('The end must be after the start.');
     const fields = {
+      ...(slide ? {} : { placement }),
       title: v.title.trim(),
       text: v.text.trim() || null,
       buttonText: v.buttonText.trim() || null,
       linkUrl: v.linkUrl.trim() || null,
-      promotionId: v.promotionId ? Number(v.promotionId) : null,
+      promotionId: !banner && v.promotionId ? Number(v.promotionId) : null,
       startsAt,
       endsAt,
       isActive: v.isActive,
@@ -234,13 +266,13 @@ function SlideDialog({ slide, onClose }: { slide: Slide | null; onClose: () => v
       <Dialog
         open
         onOpenChange={(o) => !o && onClose()}
-        title={slide ? 'Edit slide' : 'Add slide'}
+        title={`${slide ? 'Edit' : 'Add'} ${noun}`}
         size="lg"
         footer={
           <>
             {slide && (
               <Button variant="ghost" className="text-danger sm:mr-auto" onClick={() => setConfirmDel(true)}>
-                Delete slide
+                Delete {noun}
               </Button>
             )}
             <Button variant="outline" onClick={onClose}>
@@ -254,7 +286,7 @@ function SlideDialog({ slide, onClose }: { slide: Slide | null; onClose: () => v
       >
         <div className="flex flex-col gap-4">
           {error && <InlineAlert tone="danger">{error}</InlineAlert>}
-          <Field label="Photo" hint="Wide photos work best (at least 1600 px wide).">
+          <Field label="Photo" hint={banner ? 'A lifestyle photo of people wearing your pieces, at least 1600 px wide. Keep faces away from the bottom: the title sits there.' : 'Wide photos work best (at least 1600 px wide).'}>
             <label className="relative flex aspect-[16/7] cursor-pointer items-center justify-center overflow-hidden rounded-sm border-2 border-dashed border-line-strong bg-muted text-[13px] text-ink-2 hover:border-ink">
               {preview ? <img src={preview} alt="" className="absolute inset-0 size-full object-cover" /> : <span className="flex flex-col items-center gap-2"><ImagePlus className="size-6" />Choose a photo</span>}
               <input
@@ -279,6 +311,7 @@ function SlideDialog({ slide, onClose }: { slide: Slide | null; onClose: () => v
             <TextField label="Button text" optional value={v.buttonText} maxLength={60} onChange={(e) => set({ buttonText: e.target.value })} placeholder="Shop now" />
             <TextField label="Button link" optional value={v.linkUrl} maxLength={400} onChange={(e) => set({ linkUrl: e.target.value })} placeholder="/c/jackets" />
           </div>
+          {!banner && (
           <Field label="Countdown to a promotion" optional hint="Shows the time left of that promotion on the slide">
             <Select value={v.promotionId} onChange={(e) => set({ promotionId: e.target.value })} disabled={!promos.data}>
               <option value="">None</option>
@@ -291,6 +324,7 @@ function SlideDialog({ slide, onClose }: { slide: Slide | null; onClose: () => v
                 ))}
             </Select>
           </Field>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Show from" optional>
               <TextInput type="datetime-local" value={v.startsAt} onChange={(e) => set({ startsAt: e.target.value })} />
@@ -309,8 +343,8 @@ function SlideDialog({ slide, onClose }: { slide: Slide | null; onClose: () => v
         <ConfirmDialog
           open={confirmDel}
           onOpenChange={setConfirmDel}
-          title="Delete this slide?"
-          description="The slide and its photo are removed. This cannot be undone."
+          title={`Delete this ${noun}?`}
+          description={`The ${noun} and its photo are removed. This cannot be undone.`}
           confirmLabel="Delete"
           danger
           onConfirm={async () => {

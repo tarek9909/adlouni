@@ -18,6 +18,7 @@ import { codeRejectionMessage, quote, type LineInput, type Quote } from '@adloun
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { db, isDuplicateKey, withTx, type Db, type Tx } from '../db/index.ts';
+import { addressColumns, checkAddress, composeAddress, noAddressColumns, OptionalAddressParts, partsOf } from '../lib/address.ts';
 import { logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { AppError, badRequest, conflict, unprocessable } from '../lib/errors.ts';
@@ -45,7 +46,10 @@ export const OrderBody = z.object({
   name: z.string().trim().min(2).max(120),
   phone: z.string().trim().min(6).max(30),
   areaId: z.number().int().positive(),
-  address: z.string().trim().min(5).max(500),
+  /** the address in parts (Street, Building, Floor, Reference point; the region is the area) */
+  ...OptionalAddressParts,
+  /** the old single address field, still taken from a store page opened before the change */
+  address: z.string().trim().min(5).max(500).optional(),
   /** optional: offers and promo codes by email (an empty field is left out) */
   email: z
     .string()
@@ -64,7 +68,7 @@ export const OrderBody = z.object({
   website: z.string().max(200).optional(),
   /** ms since the checkout page opened; under 2 s is a bot */
   fillMs: z.number().int().min(0).optional(),
-});
+}).superRefine(checkAddress(true));
 
 interface Variant {
   stockId: number;
@@ -241,6 +245,10 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
   const settings = await getSettings();
   const phone = normalizePhone(body.phone, settings.store.defaultCountryCode);
   if (!phone) throw new AppError(400, 'validation_failed', 'Some fields are not valid.', [{ path: 'phone', message: 'Enter a valid mobile number.' }]);
+  // checked by the body's refinement: the four parts, or the old single address
+  const parts = partsOf(body);
+  const address = parts ? composeAddress(parts) : body.address!;
+  const partColumns = parts ? addressColumns(parts) : noAddressColumns;
 
   // Everything the order needs to read, in one round trip and before the transaction, so the
   // transaction (and the stock-row locks it takes) lasts as few statements as possible. These are
@@ -280,9 +288,9 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
       const customerId = Number(cu.insertId);
       const blockedNow = await trx.selectFrom('customers').select('is_blocked').where('id', '=', customerId).executeTakeFirstOrThrow();
       if (blockedNow.is_blocked) throw new AppError(403, 'blocked', 'We could not take this order online. Please contact us on WhatsApp.');
-      const addr = await trx.selectFrom('customer_addresses').select('id').where('customer_id', '=', customerId).where('area_id', '=', area.id).where('address', '=', body.address).executeTakeFirst();
+      const addr = await trx.selectFrom('customer_addresses').select('id').where('customer_id', '=', customerId).where('area_id', '=', area.id).where('address', '=', address).executeTakeFirst();
       if (addr) await trx.updateTable('customer_addresses').set({ last_used_at: now, note: body.note ?? null }).where('id', '=', addr.id).execute();
-      else await trx.insertInto('customer_addresses').values({ customer_id: customerId, area_id: area.id, address: body.address, note: body.note ?? null }).execute();
+      else await trx.insertInto('customer_addresses').values({ customer_id: customerId, area_id: area.id, address, ...partColumns, note: body.note ?? null }).execute();
 
       // 2. Reserve stock, one conditional UPDATE per line, in stock-id order (lock order: stock → code → counter)
       const soldOut: Array<{ productId: number; colourId: number | null; sizeId: number; title: string; size: string; colour: string }> = [];
@@ -342,7 +350,8 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
           phone,
           name: body.name,
           area_id: area.id,
-          address: body.address,
+          address,
+          ...partColumns,
           note: body.note ?? null,
           subtotal_cents: q.subtotalCents,
           promo_savings_cents: q.promoSavingsCents,

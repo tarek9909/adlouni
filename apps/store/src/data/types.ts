@@ -18,7 +18,9 @@ export interface Card {
 }
 
 export interface StoreConfig {
-  store: { name: string; whatsappNumber: string; currency: string; contactEmail: string };
+  store: { name: string; whatsappNumber: string; phone?: string; currency: string; contactEmail: string };
+  /** info pages that exist (missing from an older server) */
+  pages?: { slug: string; title: string }[];
   topBarText: string;
   freeDeliveryThresholdCents: number | null;
   categories: { id: number; parent_id: number | null; name: string; slug: string; image: Images | null }[];
@@ -31,6 +33,8 @@ export interface StoreConfig {
 
 export interface Home {
   slides: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; countdown_to: string | null; image: Images }[];
+  /** full-width lifestyle photos between the sections (missing from an older server) */
+  banners?: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; image: Images }[];
   featured: Card[];
   promotions: { id: number; kind: 'percent' | 'fixed' | 'order_amount'; value: number; minOrderCents: number | null; target: string; endsAt: string | null }[];
   categories: { id: number; name: string; slug: string; product_count: number; image: Images | null }[];

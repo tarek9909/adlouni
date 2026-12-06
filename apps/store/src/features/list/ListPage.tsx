@@ -50,7 +50,7 @@ export default function ListPage() {
   const toCents = (s: string) => (s && Number(s) >= 0 ? Math.round(Number(s) * 100) : undefined);
   const list = useProductList(listFiltersFromUrl(pathname, params));
 
-  const title = isSale ? 'Sale' : category?.name ?? (slug ? slug.replace(/-/g, ' ') : 'New in');
+  const title = isSale ? 'Sale & deals' : category?.name ?? (slug ? slug.replace(/-/g, ' ') : 'Shop');
   useSeo(title, isSale ? 'Everything on sale, with cash on delivery.' : `Shop ${title.toLowerCase()} with cash on delivery.`);
 
   const chips = useMemo(() => {
@@ -125,15 +125,15 @@ export default function ListPage() {
             <ErrorBox message={errorText(list.error)} onRetry={() => list.refetch()} />
           ) : list.items && list.items.length === 0 ? (
             <div className="flex flex-col items-center gap-4 py-20 text-center">
-              <p className="font-display text-2xl">Nothing matches yet</p>
-              <p className="max-w-sm text-ink-2">{activeCount ? 'Try removing a filter.' : isSale ? 'There is no sale running right now.' : 'New pieces are on their way.'}</p>
+              <p className="font-display text-2xl">{isSale && !activeCount ? 'No deals right now' : 'Nothing matches yet'}</p>
+              <p className="max-w-sm text-ink-2">{activeCount ? 'Try removing a filter.' : isSale ? 'New deals are added often. Check back soon.' : 'New pieces are on their way.'}</p>
               {activeCount ? (
                 <Button variant="outline" onClick={() => set({ sizes: '', colours: '', min: '', max: '', sale: '' })}>
                   Clear filters
                 </Button>
               ) : (
-                <ButtonLink to="/shop" variant="outline">
-                  Shop new in
+                <ButtonLink to="/" variant="outline">
+                  Back to the shop
                 </ButtonLink>
               )}
             </div>

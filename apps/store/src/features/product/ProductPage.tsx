@@ -21,8 +21,8 @@ export default function ProductPage() {
       <Container className="py-24 text-center">
         <p className="font-display text-3xl">This piece is no longer available</p>
         <p className="mt-3 text-ink-2">It may have sold out or been taken down.</p>
-        <ButtonLink to="/shop" className="mt-8">
-          Shop new in
+        <ButtonLink to="/" className="mt-8">
+          Back to the shop
         </ButtonLink>
       </Container>
     );

@@ -6,7 +6,7 @@ import { ProductPicker } from '../../domain/ProductPicker.tsx';
 import { useStoreConfig } from '../../domain/storeConfig.ts';
 import { money } from '../../lib/format.ts';
 import { Button, IconButton } from '../../ui/button.tsx';
-import { Field, Select, TextArea } from '../../ui/fields.tsx';
+import { Field, Select, TextArea, TextField } from '../../ui/fields.tsx';
 import { InlineAlert } from '../../ui/layout.tsx';
 import { Dialog } from '../../ui/overlay.tsx';
 import { editOrder } from './actions.ts';
@@ -23,7 +23,14 @@ interface Line {
   unitCents: number;
 }
 
-/** Edit before shipping: quantities, lines, address and area. The server re-prices with today's prices. */
+const PARTS = [
+  ['street', 'Street', 150],
+  ['building', 'Building', 100],
+  ['floor', 'Floor', 30],
+  ['referencePoint', 'Reference point', 150],
+] as const;
+
+/** Edit before shipping: quantities, lines, address and region. The server re-prices with today's prices. */
 export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; etag: string | null; onClose: () => void }) {
   const me = useStaff();
   const cfg = useStoreConfig();
@@ -36,7 +43,10 @@ export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; 
     [order.items],
   );
   const [lines, setLines] = useState<Line[]>(initial);
-  const [address, setAddress] = useState(order.address);
+  const before = { street: order.street ?? '', building: order.building ?? '', floor: order.floor ?? '', referencePoint: order.reference_point ?? '' };
+  // an order placed before the address had parts: its old text stays unless all four parts are filled in
+  const legacy = order.street === null;
+  const [parts, setParts] = useState(before);
   const [note, setNote] = useState(order.note ?? '');
   const [areaId, setAreaId] = useState(order.area_id);
   const [picking, setPicking] = useState(false);
@@ -44,17 +54,23 @@ export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; 
   const lostColour = order.items.some((i) => i.colour_id === null && i.colour_snapshot !== '');
 
   const linesChanged = JSON.stringify(lines.map((l) => [l.productId, l.colourId, l.sizeId, l.qty])) !== JSON.stringify(initial.map((l) => [l.productId, l.colourId, l.sizeId, l.qty]));
-  const changed = linesChanged || address.trim() !== order.address || (note.trim() || null) !== order.note || areaId !== order.area_id;
+  const trimmed = { street: parts.street.trim(), building: parts.building.trim(), floor: parts.floor.trim(), referencePoint: parts.referencePoint.trim() };
+  const partsChanged = (Object.keys(trimmed) as (keyof typeof trimmed)[]).some((k) => trimmed[k] !== before[k]);
+  const partsTouched = !legacy || Object.values(trimmed).some(Boolean);
+  const changed = linesChanged || partsChanged || (note.trim() || null) !== order.note || areaId !== order.area_id;
   const estimate = lines.reduce((a, l) => a + l.qty * l.unitCents, 0);
   const area = cfg.data?.deliveryAreas.find((a) => a.id === areaId);
 
   async function save() {
     setError(null);
     if (!lines.length) return setError('An order needs at least one item. Cancel the order instead.');
-    if (address.trim().length < 5) return setError('Enter the full address.');
+    if (partsChanged && partsTouched) {
+      const missing = PARTS.filter(([k]) => !trimmed[k]).map(([, label]) => label.toLowerCase());
+      if (missing.length) return setError(`Enter the ${missing.join(', ')}.`);
+    }
     const body: Parameters<typeof edit.run>[0] = { id: order.id, etag };
     if (linesChanged) body.items = lines.map(({ productId, colourId, sizeId, qty }) => ({ productId, colourId, sizeId, qty }));
-    if (address.trim() !== order.address) body.address = address.trim();
+    if (partsChanged && partsTouched) Object.assign(body, trimmed);
     if ((note.trim() || null) !== order.note) body.note = note.trim() || null;
     if (areaId !== order.area_id) body.areaId = areaId;
     const r = await edit.run(body);
@@ -124,7 +140,7 @@ export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; 
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Delivery area">
+            <Field label="Region (delivery area)">
               <Select value={areaId} onChange={(e) => setAreaId(Number(e.target.value))} disabled={!cfg.data}>
                 {!cfg.data?.deliveryAreas.some((a) => a.id === order.area_id) && <option value={order.area_id}>{order.area_name}</option>}
                 {cfg.data?.deliveryAreas.map((a) => (
@@ -138,9 +154,16 @@ export function EditOrderDialog({ order, etag, onClose }: { order: OrderDetail; 
               <TextArea className="min-h-10" rows={1} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
           </div>
-          <Field label="Address">
-            <TextArea rows={3} maxLength={500} value={address} onChange={(e) => setAddress(e.target.value)} invalid={address.trim().length < 5} />
-          </Field>
+          {legacy && (
+            <InlineAlert tone="info">
+              Address given at checkout: <span className="font-medium">{order.address}</span>. To change it, fill in all four fields below.
+            </InlineAlert>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {PARTS.map(([k, label, max]) => (
+              <TextField key={k} label={label} value={parts[k]} maxLength={max} onChange={(e) => setParts((p) => ({ ...p, [k]: e.target.value }))} invalid={partsTouched && !trimmed[k]} />
+            ))}
+          </div>
         </div>
       </Dialog>
       <ProductPicker

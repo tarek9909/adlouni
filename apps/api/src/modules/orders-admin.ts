@@ -1,3 +1,4 @@
+import { checkAddress, OptionalAddressParts } from '../lib/address.ts';
 import { Router } from 'express';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -190,6 +191,7 @@ ordersRouter.patch('/:id', requirePermission('orders', 'edit'), async (req, res)
   const b = parse(
     z.object({
       address: z.string().trim().min(5).max(500).optional(),
+      ...OptionalAddressParts,
       areaId: z.number().int().positive().optional(),
       note: z.string().trim().max(500).nullable().optional(),
       items: z
@@ -197,7 +199,7 @@ ordersRouter.patch('/:id', requirePermission('orders', 'edit'), async (req, res)
         .min(1)
         .max(50)
         .optional(),
-    }),
+    }).superRefine(checkAddress(false)),
     req.body,
   );
   await editOrder(id, b, actorFrom(req), expectedVersion(req.get('If-Match')));
@@ -228,7 +230,7 @@ ordersRouter.get('/slips/print', async (req, res) => {
   const orders = await db
     .selectFrom('orders as o')
     .innerJoin('delivery_areas as a', 'a.id', 'o.area_id')
-    .select(['o.id', 'o.number', 'o.name', 'o.phone', 'o.address', 'o.note', 'o.total_cents', 'o.placed_at', 'a.name as area'])
+    .select(['o.id', 'o.number', 'o.name', 'o.phone', 'o.address', 'o.street', 'o.building', 'o.floor', 'o.reference_point', 'o.note', 'o.total_cents', 'o.placed_at', 'a.name as area'])
     .where('o.id', 'in', list)
     .execute();
   const items = orders.length ? await db.selectFrom('order_items').select(['order_id', 'product_id', 'colour_id', 'title_snapshot', 'colour_snapshot', 'size_snapshot', 'qty']).where('order_id', 'in', orders.map((o) => o.id)).orderBy('id').execute() : [];
@@ -317,7 +319,7 @@ customersRouter.get('/:id', async (req, res) => {
   const c = await db.selectFrom('customers').selectAll().where('id', '=', id).executeTakeFirst();
   if (!c) throw notFound('Customer');
   const [addresses, orders, codes] = await Promise.all([
-    db.selectFrom('customer_addresses as ca').innerJoin('delivery_areas as a', 'a.id', 'ca.area_id').select(['ca.id', 'ca.address', 'ca.note', 'a.name as area', 'ca.last_used_at']).where('ca.customer_id', '=', id).orderBy('ca.last_used_at', 'desc').execute(),
+    db.selectFrom('customer_addresses as ca').innerJoin('delivery_areas as a', 'a.id', 'ca.area_id').select(['ca.id', 'ca.address', 'ca.street', 'ca.building', 'ca.floor', 'ca.reference_point', 'ca.note', 'a.name as area', 'ca.last_used_at']).where('ca.customer_id', '=', id).orderBy('ca.last_used_at', 'desc').execute(),
     db.selectFrom('orders').select(['id', 'number', 'status', 'total_cents', 'placed_at']).where('customer_id', '=', id).orderBy('placed_at', 'desc').limit(100).execute(),
     db.selectFrom('promo_codes').select(['id', 'code', 'kind', 'value', 'status', 'used_count', 'expires_at', 'sent_at', 'source']).where('customer_id', '=', id).orderBy('id', 'desc').execute(),
   ]);

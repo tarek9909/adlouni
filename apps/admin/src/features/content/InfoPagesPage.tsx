@@ -60,7 +60,7 @@ export default function InfoPagesPage() {
     <>
       <PageHeader
         title="Info pages"
-        description="Delivery, returns, size help, contact and other pages linked from the store footer."
+        description="About us, delivery, returns, size help, contact and other pages linked from the store menu and footer. A link shows only while its page exists."
         actions={
           canEdit && (
             <Button icon={<Plus className="size-4" />} onClick={() => setF({ id: 'new' })}>

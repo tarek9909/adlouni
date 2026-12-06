@@ -20,6 +20,7 @@ export const uploadLinksSurviveRestart = Boolean(secret);
 
 /** The fields of a new home slide, carried inside its link (the slide is made when the picture arrives). */
 export interface NewSlide {
+  placement?: 'carousel' | 'banner';
   title: string;
   text?: string | null;
   buttonText?: string | null;

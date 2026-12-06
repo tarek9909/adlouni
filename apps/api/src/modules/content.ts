@@ -19,6 +19,8 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 
 /* ------------------------------ home slides ----------------------------- */
 
 const SlideBody = z.object({
+  /** carousel: the slides at the top of the home page; banner: a full-width lifestyle photo between sections */
+  placement: z.enum(['carousel', 'banner']).optional(),
   title: z.string().trim().min(1).max(160),
   text: z.string().trim().max(400).nullable().optional(),
   buttonText: z.string().trim().max(60).nullable().optional(),
@@ -48,6 +50,7 @@ contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.
         .insertInto('home_slides')
         .values({
           image_key: img.baseKey,
+          placement: b.placement ?? 'carousel',
           title: b.title,
           text: b.text ?? null,
           button_text: b.buttonText ?? null,
@@ -80,6 +83,7 @@ contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), up
   const img = file ? await processPhoto(file.buffer, 'slides') : null;
   const set: Record<string, unknown> = { updated_at: new Date() };
   if (img) set.image_key = img.baseKey;
+  if (b.placement !== undefined) set.placement = b.placement;
   if (b.title !== undefined) set.title = b.title;
   if (b.text !== undefined) set.text = b.text;
   if (b.buttonText !== undefined) set.button_text = b.buttonText;
@@ -110,9 +114,12 @@ contentRouter.delete('/home-slides/:id', requirePermission('content', 'edit'), a
 });
 
 contentRouter.put('/home-slides/order', requirePermission('content', 'edit'), async (req, res) => {
-  const { ids } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(50) }), req.body);
+  // with a placement, ids is the full list of that placement (the carousel and the banners are ordered apart)
+  const { ids, placement } = parse(z.object({ ids: z.array(z.number().int().positive()).min(1).max(50), placement: z.enum(['carousel', 'banner']).optional() }), req.body);
   await withTx(async (trx) => {
-    const all = await trx.selectFrom('home_slides').select('id').forUpdate().execute();
+    let q = trx.selectFrom('home_slides').select('id');
+    if (placement) q = q.where('placement', '=', placement);
+    const all = await q.forUpdate().execute();
     checkFullList(all.map((r) => r.id), ids, 'slide');
     await trx.updateTable('home_slides').set({ sort_order: positions(ids) }).where('id', 'in', ids).execute();
     await logActivity(trx, actorFrom(req), 'home_slide', null, 'reorder', undefined, ids);

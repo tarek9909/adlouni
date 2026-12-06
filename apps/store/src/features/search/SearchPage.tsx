@@ -21,8 +21,8 @@ export default function SearchPage() {
       ) : s.data && !s.data.length ? (
         <div className="mt-10 flex flex-col items-start gap-4">
           <p className="text-ink-2">Nothing found. Try another word, or browse what's new.</p>
-          <ButtonLink to="/shop" variant="outline">
-            Shop new in
+          <ButtonLink to="/" variant="outline">
+            Back to the shop
           </ButtonLink>
         </div>
       ) : (

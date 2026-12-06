@@ -214,11 +214,15 @@ test('orders: edit quantities, print slips, bulk confirm', async ({ page, reques
   const b = await placeOrder(request);
   await page.goto(`/orders/${a.id}`);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await dialog(page).getByLabel('Address').fill('Changed street 5, floor 2');
+  await dialog(page).getByLabel('Street').fill('Changed street 5');
+  await dialog(page).getByLabel('Building').fill('Bldg 9');
+  await dialog(page).getByLabel('Floor').fill('2');
+  await dialog(page).getByLabel('Reference point').fill('Near the bakery');
   await dialog(page).getByLabel(/^Note/).fill('Call before delivery');
   await dialog(page).getByRole('button', { name: 'Save changes' }).click();
   await toast(page, 'Order updated');
-  await expect(page.getByText('Changed street 5, floor 2')).toBeVisible();
+  await expect(page.getByText('Changed street 5', { exact: true })).toBeVisible();
+  await expect(page.getByText('Near the bakery', { exact: true })).toBeVisible();
   await expect(page.getByText('Call before delivery')).toBeVisible();
   await page.goto(`/orders/print?ids=${a.id},${b.id}`);
   await expect(page.getByText('Cash to collect')).toHaveCount(2);

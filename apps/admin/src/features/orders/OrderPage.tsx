@@ -203,8 +203,15 @@ export default function OrderPage() {
           <Card title="Delivery">
             <DL
               items={[
-                ['Area', o.area_name],
-                ['Address', <span className="whitespace-pre-line">{o.address}</span>],
+                ['Region', o.area_name],
+                ...(o.street !== null
+                  ? ([
+                      ['Street', o.street],
+                      ['Building', o.building],
+                      ['Floor', o.floor],
+                      ['Reference point', o.reference_point],
+                    ] as [string, string | null][])
+                  : ([['Address', <span className="whitespace-pre-line">{o.address}</span>]] as [string, React.ReactNode][])),
                 o.note ? ['Note', <span className="whitespace-pre-line">{o.note}</span>] : null,
                 o.courier_name ? ['Courier', o.courier_name] : null,
                 o.courier_note ? ['Courier note', o.courier_note] : null,

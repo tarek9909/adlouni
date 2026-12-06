@@ -147,7 +147,7 @@ async function metaFor(req: Request): Promise<Meta> {
     if (!pg) return { title: `Not found · ${store}`, description: 'This page does not exist.', path, status: 404 };
     return { title: `${pg.title} · ${store}`, description: pg.body_markdown.replace(/[#*_>`\-\n]+/g, ' ').trim().slice(0, 160), path: `/pages/${pg.slug}` };
   }
-  if (path === '/sale') return { title: `Sale · ${store}`, description: `Everything on sale at ${store}.`, path };
+  if (path === '/sale') return { title: `Sale & deals · ${store}`, description: `Everything on sale at ${store}.`, path };
   return { title: path === '/' ? `${store} · Dressing Saida since 1977` : store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path: path === '/' ? '/' : path };
 }
 
@@ -187,12 +187,13 @@ async function preloads(path: string): Promise<string> {
   const fetchTag = (url: string) => `<link rel="preload" as="fetch" href="${esc(url)}" crossorigin="anonymous">`;
   const tags = [fetchTag('/api/v1/store/config')];
   if (path === '/') {
-    tags.push(fetchTag('/api/v1/store/home'), fetchTag('/api/v1/products?sort=newest&limit=10'));
+    tags.push(fetchTag('/api/v1/store/home'));
     const hero = await cache.wrap('seo:hero', 60_000, [TAGS.content], async () => {
       const now = new Date();
       const s = await db
         .selectFrom('home_slides')
         .select('image_key')
+        .where('placement', '=', 'carousel')
         .where('is_active', '=', 1)
         .where((eb) => eb.or([eb('starts_at', 'is', null), eb('starts_at', '<=', now)]))
         .where((eb) => eb.or([eb('ends_at', 'is', null), eb('ends_at', '>', now)]))
@@ -219,6 +220,9 @@ async function preloads(path: string): Promise<string> {
  * drawn here (info pages, or any page when the store's server build is missing or slow) get the
  * preloads instead, so their first data still starts with the page.
  */
+// the all-products page was removed (products are browsed by category): old links and search results go home
+seoRouter.get('/shop', (_req, res) => res.redirect(301, '/'));
+
 seoRouter.get(/^\/(?!api\/|media\/).*/, async (req, res) => {
   const [m, view] = await Promise.all([metaFor(req), firstView(req.originalUrl)]);
   const drawn = view && !m.status ? view : null;

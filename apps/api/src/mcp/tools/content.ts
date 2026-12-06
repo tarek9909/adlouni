@@ -65,7 +65,7 @@ export const contentTools = [
     name: 'list_content',
     title: 'List home slides and info pages',
     description:
-      'Without pageId: the home page slides (the carousel at the top of the store) and the list of info pages such as Delivery or Returns. With pageId: that page with its full text in Markdown.',
+      'Without pageId: the home page slides (placement carousel: the slides at the top of the store; banner: full-width lifestyle photos between the sections) and the list of info pages such as Delivery or Returns. With pageId: that page with its full text in Markdown.',
     input: { pageId: id.optional() },
     readOnly: true,
     run: async (a, { api }) => {
@@ -83,6 +83,7 @@ export const contentTools = [
     input: {
       id: id.optional().describe('Slide to edit; omit to create'),
       imagePath: z.string().optional().describe('Full path of the image file; required when creating'),
+      placement: z.enum(['carousel', 'banner']).optional().describe('carousel (default): the slides at the top of the home page; banner: a full-width lifestyle photo between the home page sections'),
       title: z.string().optional().describe('Required when creating'),
       text: z.string().nullable().optional(),
       buttonText: z.string().nullable().optional(),
@@ -124,6 +125,7 @@ export const contentTools = [
     description: `You cannot pass pictures from the chat into the store. To add a home slide, or change the picture of one, call this and give the person the link: they open it and choose one picture from their phone or computer. Without slideId it creates a new slide from the fields given (title required) when the picture arrives, and works once. With slideId it replaces that slide's picture; change its text with save_home_slide. The link works for ${UPLOAD_LINK_MINUTES} minutes. When they say they are done, call list_content to see the slide.`,
     input: {
       slideId: id.optional().describe('Slide whose picture to replace; omit to create a new slide'),
+      placement: z.enum(['carousel', 'banner']).optional().describe('carousel (default): the slides at the top of the home page; banner: a full-width lifestyle photo between the home page sections'),
       title: z.string().trim().min(1).max(160).optional().describe('Required for a new slide'),
       text: z.string().trim().max(400).nullable().optional(),
       buttonText: z.string().trim().max(60).nullable().optional(),

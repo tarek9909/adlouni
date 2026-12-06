@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { rootSql } from './helpers.ts';
-import { addButton, inStockSlug, pickSize } from './shop.ts';
+import { addButton, fillAddress, inStockSlug, pickSize } from './shop.ts';
 
 
 test('home: carousel, sale strip and sections @phone @tablet', async ({ page }) => {
@@ -12,29 +12,25 @@ test('home: carousel, sale strip and sections @phone @tablet', async ({ page }) 
     await expect(next).toHaveAttribute('aria-current', 'true');
   }
   await expect(page.getByRole('heading', { name: 'Shop by category' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'New arrivals' })).toBeVisible();
-  // All products loads when scrolled near, and Load more adds the next page
-  const all = page.locator('section', { has: page.getByRole('heading', { name: 'All products' }) });
-  await all.scrollIntoViewIfNeeded();
-  await expect(all.locator('ul.grid > li a').first()).toBeVisible();
-  const more = all.getByRole('button', { name: 'Load more' });
-  if (await more.isVisible()) {
-    const before = await all.locator('ul.grid > li').count();
-    await more.click();
-    await expect.poll(() => all.locator('ul.grid > li').count()).toBeGreaterThan(before);
-  }
+  // the home page keeps Featured only: no New arrivals and no list of every product
+  const featured = page.locator('section', { has: page.getByRole('heading', { name: 'Featured' }) });
+  await featured.scrollIntoViewIfNeeded();
+  await expect(featured.locator('ul.grid > li a').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New arrivals' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'All products' })).toHaveCount(0);
+  await expect(page.locator('a[href="/shop"]')).toHaveCount(0);
   const sale = page.getByRole('link', { name: /Shop the sale/i }).first();
   if (await sale.isVisible()) {
     await sale.click();
     await expect(page).toHaveURL(/\/sale$/);
-    await expect(page.getByRole('heading', { name: 'Sale' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sale & deals' })).toBeVisible();
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 });
 
 test('list: filters and sort live in the address bar, chips clear them, Back restores', async ({ page }) => {
-  await page.goto('/shop');
-  await expect(page.getByRole('heading', { name: 'New in' })).toBeVisible();
+  await page.goto('/c/jackets');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const aside = page.getByRole('complementary', { name: 'Filters' });
   await aside.getByRole('button', { name: 'M', exact: true }).click();
   await expect(page).toHaveURL(/sizes=/);
@@ -94,9 +90,9 @@ test('product → cart → checkout → order page, placed once even on a double
   const phone = `7${String(Date.now()).slice(-7)}`;
   await page.getByLabel('Full name').fill('E2E Shopper');
   await page.getByLabel('Mobile number').fill(phone);
-  await page.getByLabel('Area').click();
-  await page.getByRole('option').first().click();
-  await page.getByLabel('Address').fill('Hamra street, building 4, floor 2');
+  await expect(page.getByText('Enter your street.')).toBeVisible();
+  await expect(page.getByText('Enter a reference point near you.')).toBeVisible();
+  await fillAddress(page);
   await expect(page.getByText(/^Delivery$/).locator('..').getByText(/\$|Free/)).toBeVisible();
   await page.waitForTimeout(2100); // humans take more than 2 s to fill a form (bot check)
   await place.dblclick();

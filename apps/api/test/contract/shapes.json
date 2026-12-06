@@ -6046,7 +6046,8 @@
       },
       "button_text": {
        "t": [
-        "string"
+        "string",
+        "null"
        ]
       },
       "link_url": {

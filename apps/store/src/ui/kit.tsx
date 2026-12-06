@@ -32,7 +32,7 @@ export function ButtonLink({ variant = 'primary', size = 'md', className, ...res
 
 export const Spinner = () => <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden />;
 
-export function Icon({ name, className = 'size-5' }: { name: 'bag' | 'search' | 'menu' | 'close' | 'chevron-left' | 'chevron-right' | 'chevron-down' | 'minus' | 'plus' | 'whatsapp' | 'check' | 'filter' | 'ruler' | 'trash' | 'truck'; className?: string }) {
+export function Icon({ name, className = 'size-5' }: { name: 'bag' | 'search' | 'menu' | 'close' | 'chevron-left' | 'chevron-right' | 'chevron-down' | 'minus' | 'plus' | 'whatsapp' | 'check' | 'filter' | 'ruler' | 'trash' | 'truck' | 'phone'; className?: string }) {
   const p: Record<string, ReactNode> = {
     bag: <path d="M6 7h12l-1 13H7L6 7Zm3 0V6a3 3 0 0 1 6 0v1" />,
     search: <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />,
@@ -47,6 +47,7 @@ export function Icon({ name, className = 'size-5' }: { name: 'bag' | 'search' | 
     filter: <path d="M4 6h16M7 12h10M10 18h4" />,
     ruler: <path d="M3 17 17 3l4 4L7 21l-4-4Zm4-4 2 2m2-6 2 2m2-6 2 2" />,
     trash: <path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+    phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />,
     truck: <path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />,
     whatsapp: <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1Zm5-11c0 4 2 6 6 6l1-1.5-2-1-1 1c-1 0-2.5-1.5-2.5-2.5l1-1-1-2L9 9Z" />,
   };

@@ -46,8 +46,12 @@ async function shopperBuys(page: Page, slug: string, opts: { code?: string; phon
   await drawer.getByRole('button', { name: 'Checkout' }).click();
   await page.getByLabel('Full name').fill('Journey Shopper');
   await page.getByLabel('Mobile number').fill(opts.phone);
-  await page.getByLabel('Area').selectOption({ index: 1 });
-  await page.getByLabel('Address').fill('Journey street 1, building 2');
+  await page.getByLabel('Region').click();
+  await page.getByRole('option').first().click();
+  await page.getByLabel('Street').fill('Journey street 1');
+  await page.getByLabel('Building').fill('Building 2');
+  await page.getByLabel('Floor').fill('1');
+  await page.getByLabel('Reference point').fill('Near the school');
   await page.waitForTimeout(2100); // the bot check wants more than 2 s on the form
   await page.getByRole('button', { name: /Place order/ }).last().click();
   await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}\?placed=1/);

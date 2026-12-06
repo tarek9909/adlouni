@@ -59,7 +59,7 @@ export default function DeliveryPage() {
     <>
       <PageHeader
         title="Delivery"
-        description="Customers choose their area at checkout and pay its fee in cash. Drag to set the order of the list."
+        description="Your delivery areas: customers pick one as their Region at checkout and pay its fee in cash. Without at least one active area nobody can check out. Drag to set the order of the list."
         actions={
           canEdit && (
             <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>

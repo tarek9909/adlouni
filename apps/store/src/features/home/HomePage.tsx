@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useConfig, useHome, useProductList } from '../../data/queries.ts';
+import { useConfig, useHome } from '../../data/queries.ts';
 import type { Home } from '../../data/types.ts';
-import { money, timeLeft } from '../../lib/format.ts';
+import { cx, money, timeLeft } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
-import { Button, ButtonLink, Container, ErrorBox, Photo, Skeleton } from '../../ui/kit.tsx';
+import { ButtonLink, Container, ErrorBox, Photo, Skeleton } from '../../ui/kit.tsx';
 import { ProductGrid } from '../../ui/ProductCard.tsx';
 import { Carousel } from './Carousel.tsx';
 import { errorText } from '../../data/api.ts';
+
+type Banner = NonNullable<Home['banners']>[number];
 
 function SaleStrip({ promos }: { promos: Home['promotions'] }) {
   const item = promos.filter((p) => p.kind !== 'order_amount').sort((a, b) => b.value - a.value)[0];
@@ -45,46 +46,67 @@ function Section({ title, link, children }: { title: string; link?: { to: string
 }
 
 /**
- * Every published product, newest first, 24 at a time with Load more. It asks for the same list as
- * /shop (so opening Shop all afterwards is instant) and only starts loading when the shopper scrolls
- * near it, so the first screen of the home page is not slowed down.
+ * A lifestyle photo set from the dashboard (Home page, Banners). "wide" runs the full width of the
+ * screen; "tile" is one of two side by side on tablets and laptops. The whole photo is the link.
  */
-function AllProducts() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || near) return;
-    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setNear(true), { rootMargin: '600px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [near]);
-  const list = useProductList({ sort: 'newest' }, near);
-  if (list.items?.length === 0) return null;
-  return (
-    <Section title="All products" link={{ to: '/shop', label: 'Shop all' }}>
-      <div ref={ref}>
-        <ProductGrid items={list.items} loading={!list.items} count={8} />
-        {list.hasNextPage && (
-          <div className="mt-12 flex justify-center">
-            <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-              Load more
-            </Button>
-          </div>
-        )}
+function BannerCard({ b, wide }: { b: Banner; wide: boolean }) {
+  const inner = (
+    <>
+      <Photo
+        img={b.image}
+        alt={b.title}
+        sizes={wide ? '100vw' : '(min-width: 640px) 50vw, 100vw'}
+        ratio={wide ? 'aspect-[4/5] sm:aspect-[16/9] lg:aspect-[21/9]' : 'aspect-[4/5]'}
+        className="[&_img]:transition-transform [&_img]:duration-700 group-hover:[&_img]:scale-[1.03]"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+      <div className={cx('absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 text-white', wide ? 'p-6 pb-8 sm:p-12 lg:p-16' : 'p-6 sm:p-8')}>
+        <h2 className={cx('font-display leading-[1.05] font-medium tracking-tight', wide ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-3xl')}>{b.title}</h2>
+        {b.text && <p className="max-w-md text-[15px] text-white/90 sm:text-base">{b.text}</p>}
+        {b.button_text && <span className="mt-1 inline-flex h-11 items-center bg-cream px-6 text-[13px] font-medium tracking-widest text-ink uppercase">{b.button_text}</span>}
       </div>
-    </Section>
+    </>
+  );
+  return b.link_url ? (
+    <Link to={b.link_url} className="group relative block overflow-hidden">
+      {inner}
+    </Link>
+  ) : (
+    <div className="group relative overflow-hidden">{inner}</div>
+  );
+}
+
+/** One banner runs full width; two or more sit in pairs (a last odd one runs full width). */
+function Banners({ items }: { items: Banner[] }) {
+  if (!items.length) return null;
+  if (items.length === 1)
+    return (
+      <section className="mt-16 sm:mt-20" aria-label={items[0]!.title}>
+        <BannerCard b={items[0]!} wide />
+      </section>
+    );
+  return (
+    <section className="mt-16 sm:mt-20">
+      <Container className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+        {items.map((b, k) => (
+          <div key={b.id} className={cx(k === items.length - 1 && items.length % 2 === 1 && 'sm:col-span-2')}>
+            <BannerCard b={b} wide={k === items.length - 1 && items.length % 2 === 1} />
+          </div>
+        ))}
+      </Container>
+    </section>
   );
 }
 
 export default function HomePage() {
   const home = useHome();
   const cfg = useConfig();
-  const fresh = useProductList({ sort: 'newest', limit: 10 });
   // home tab reads as the brand line: name first, then the heritage line (docs/brand-identity.html)
   const homeTitle = `${cfg.data?.store.name ?? 'Adlouni Stores'} · Dressing Saida since 1977`;
   useSeo(homeTitle, 'Lebanese menswear since 1977. Cash on delivery, no account needed.', homeTitle);
   const h = home.data;
+  const banners = h?.banners ?? [];
+  const firstCategory = h?.categories[0];
 
   if (home.error && !h) return <ErrorBox message={errorText(home.error)} onRetry={() => home.refetch()} />;
 
@@ -98,7 +120,7 @@ export default function HomePage() {
             <Container className="flex flex-col items-start gap-5 py-20 sm:py-28">
               <h1 className="font-display text-4xl font-medium tracking-tight sm:text-6xl">Dressed by family.</h1>
               <p className="max-w-lg text-ink-2 sm:text-lg">Dressing Saida’s families since 1977, from the eldest to the youngest. Pay cash when it arrives.</p>
-              <ButtonLink to="/shop">Shop new in</ButtonLink>
+              {firstCategory && <ButtonLink to={`/c/${firstCategory.slug}`}>Shop {firstCategory.name}</ButtonLink>}
             </Container>
           </section>
         )
@@ -134,17 +156,16 @@ export default function HomePage() {
         </Section>
       )}
 
+      {/* the first lifestyle banner between the categories and the featured pieces, the rest after them */}
+      <Banners items={banners.slice(0, 1)} />
+
       {(!h || h.featured.length > 0) && (
-        <Section title="Featured" link={{ to: '/shop', label: 'Shop all' }}>
+        <Section title="Featured">
           <ProductGrid items={h?.featured} loading={!h} count={4} />
         </Section>
       )}
 
-      <Section title="New arrivals" link={{ to: '/shop', label: 'See all' }}>
-        <ProductGrid items={fresh.items} loading={fresh.isLoading} count={10} />
-      </Section>
-
-      <AllProducts />
+      <Banners items={banners.slice(1)} />
 
       <section className="mt-20">
         <Container className="grid gap-8 border-y border-line py-12 text-center sm:grid-cols-3">

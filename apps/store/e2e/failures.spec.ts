@@ -66,7 +66,7 @@ test('a promo code that runs out mid-checkout is explained, and the order can go
 
 test('the API is down: the shopper sees "Something went wrong" with Try again, never a blank page', async ({ page }) => {
   await page.route('**/api/v1/products?**', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":{"code":"down","message":"Service unavailable"}}' }));
-  await page.goto('/shop');
+  await page.goto('/c/jackets');
   await expect(page.getByText('Something went wrong')).toBeVisible({ timeout: 20_000 });
   await page.unroute('**/api/v1/products?**');
   await page.getByRole('button', { name: 'Try again' }).click();

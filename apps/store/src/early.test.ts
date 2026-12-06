@@ -43,14 +43,14 @@ const appList = (url: string) => {
 };
 
 describe('early.js asks for exactly what the app will', () => {
-  it.each(['/shop', '/sale', '/c/jackets', '/c/t-shirts?sort=price_asc', '/c/jackets?sizes=2,3&colours=Black&min=10&max=40', '/shop?sale=1&sort=price_desc', '/c/jackets/', '/c/caf%C3%A9'])('list %s', (url) => {
+  it.each(['/sale', '/c/jackets', '/c/t-shirts?sort=price_asc', '/c/jackets?sizes=2,3&colours=Black&min=10&max=40', '/c/jackets?sale=1&sort=price_desc', '/c/jackets/', '/c/caf%C3%A9'])('list %s', (url) => {
     const r = earlyRequests(url);
     expect(r.asked).toContain(appList(url));
     expect(r.asked).toContain('/store/config');
   });
 
-  it('home: config, home and the newest ten', () => {
-    expect(earlyRequests('/').asked).toEqual(['/store/config', '/store/home', `/products${qs(listQuery({ sort: 'newest', limit: 10 }))}`]);
+  it('home: config and home (no product list since New arrivals left the home page)', () => {
+    expect(earlyRequests('/').asked).toEqual(['/store/config', '/store/home']);
   });
 
   it('product page', () => {

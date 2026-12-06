@@ -110,7 +110,7 @@ export default function OrderPage() {
       </section>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <ButtonLink to="/shop" variant="outline">
+        <ButtonLink to="/" variant="outline">
           Keep shopping
         </ButtonLink>
         {wa && (

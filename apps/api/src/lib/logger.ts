@@ -6,7 +6,7 @@ import { config } from '../config.ts';
 export const logger = pino({
   level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
   redact: {
-    paths: ['req.headers.cookie', 'req.headers.authorization', '*.password', '*.phone', '*.address', 'body.phone', 'body.address'],
+    paths: ['req.headers.cookie', 'req.headers.authorization', '*.password', '*.phone', '*.address', 'body.phone', 'body.address', '*.street', '*.building', '*.floor', '*.referencePoint', '*.reference_point', 'body.street', 'body.building', 'body.floor', 'body.referencePoint'],
     censor: '[masked]',
   },
 });

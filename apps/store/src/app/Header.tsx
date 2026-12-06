@@ -6,6 +6,7 @@ import type { StoreConfig } from '../data/types.ts';
 import { prefetchProduct, useConfig, useSearch } from '../data/queries.ts';
 import { cx } from '../lib/format.ts';
 import { Container, Icon, Photo, Price } from '../ui/kit.tsx';
+import { ABOUT, hasPage } from './links.ts';
 import { panels } from './ui-state.ts';
 
 function SearchBox({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: boolean }) {
@@ -172,11 +173,6 @@ function ShopMenu({ cats }: { cats: StoreConfig['categories'] }) {
                   </ul>
                 </li>
               ))}
-              <li>
-                <Link to="/shop" className="text-[13px] font-medium tracking-wider uppercase underline underline-offset-8">
-                  Shop all
-                </Link>
-              </li>
             </ul>
             {pics.length > 0 && (
               <div className="flex gap-4">
@@ -214,7 +210,6 @@ export function Header() {
   }, [count]);
   useEffect(() => setSearchOpen(false), [loc.pathname, loc.search]);
   // Sale shows while an item promotion runs (and while the config is still loading)
-  const saleOn = cfg.data?.saleOn !== false;
 
   return (
     <>
@@ -232,7 +227,9 @@ export function Header() {
             <Icon name="menu" />
           </button>
           {/* brand lockup: the serif wordmark, a thin gold line, then SAIDA · 1977 (docs/brand-identity.html) */}
-          <Link to="/" className="flex flex-col items-center leading-none" aria-label={`${cfg.data?.store.name ?? 'Adlouni Stores'} home`}>
+          {/* named by its text (an aria-label that differs from the visible words fails the accessibility scan) */}
+          <Link to="/" className="flex flex-col items-center leading-none">
+            <span className="sr-only">Home: </span>
             <span className="font-display text-[16px] font-bold tracking-[0.06em] whitespace-nowrap uppercase sm:text-[22px] sm:tracking-[0.12em] lg:text-[26px] lg:tracking-[0.16em]">{cfg.data?.store.name ?? 'Adlouni Stores'}</span>
             <span className="mt-1 w-full border-t border-gold pt-1 text-center text-[8px] tracking-[0.28em] sm:text-[9px] sm:tracking-[0.32em] text-ink-2 uppercase lg:text-[10px]" aria-hidden>
               Saida · 1977
@@ -242,13 +239,13 @@ export function Header() {
             <NavLink to="/" end className={({ isActive }) => cx(navLink, isActive && 'underline')}>
               Home
             </NavLink>
-            <NavLink to="/shop" end className={({ isActive }) => cx(navLink, isActive && 'underline')}>
-              New in
-            </NavLink>
             <ShopMenu cats={cfg.data?.categories ?? []} />
-            {saleOn && (
-              <NavLink to="/sale" className={({ isActive }) => cx(navLink, 'text-accent', isActive && 'underline')}>
-                Sale
+            <NavLink to="/sale" className={({ isActive }) => cx(navLink, 'text-accent', isActive && 'underline')}>
+              Sale &amp; deals
+            </NavLink>
+            {hasPage(cfg.data, ABOUT) && (
+              <NavLink to={`/pages/${ABOUT}`} className={({ isActive }) => cx(navLink, isActive && 'underline')}>
+                About us
               </NavLink>
             )}
           </nav>

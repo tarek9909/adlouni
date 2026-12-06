@@ -10,7 +10,10 @@ import { allRoutes, routeFor } from './routes.ts';
 import { added, breaking, merge, type Shape } from './shape.ts';
 
 /** Endpoints with no success-path test, and why that is acceptable. Keep this list short. */
-export const NOT_COVERED: Record<string, string> = {};
+export const NOT_COVERED: Record<string, string> = {
+  // answers 301 (only answers under 300 count above); test/storefront-changes.test.ts checks the redirect
+  'GET /shop': 'redirect to the home page',
+};
 
 const CONTRACT = join(import.meta.dirname, '../contract/shapes.json');
 

@@ -17,6 +17,8 @@ interface Settings {
     name: string;
     contactEmail: string;
     whatsappNumber: string;
+    /** shown with a tap-to-call link under "Talk to us" in the store footer */
+    phone: string;
     currency: 'USD';
     timeZone: string;
     defaultCountryCode: string;
@@ -166,6 +168,17 @@ function Form({ initial }: { initial: Settings }) {
               inputMode="tel"
               onChange={(e) => setStore({ whatsappNumber: e.target.value })}
               placeholder="+96170123456"
+              hint="Customers message you here from the store"
+            />
+            <TextField
+              label="Phone number"
+              optional
+              value={v.store.phone ?? ''}
+              maxLength={30}
+              inputMode="tel"
+              onChange={(e) => setStore({ phone: e.target.value })}
+              placeholder="+961 7 123 456"
+              hint="Shown in the store footer under Talk to us"
             />
             <TextField label="Contact email" type="email" value={v.store.contactEmail} maxLength={190} onChange={(e) => setStore({ contactEmail: e.target.value })} />
             <TextField

@@ -20,17 +20,27 @@ interface Details {
   name: string;
   phone: string;
   email: string;
+  /** the region: a delivery area, which sets the fee */
   areaId: string;
-  address: string;
+  street: string;
+  building: string;
+  floor: string;
+  referencePoint: string;
   note: string;
 }
+
+const EMPTY: Details = { name: '', phone: '', email: '', areaId: '', street: '', building: '', floor: '', referencePoint: '', note: '' };
+/** remembered between visits (a single `address` saved before the address had parts is dropped) */
+const KEEP = ['name', 'phone', 'email', 'areaId', 'street', 'building', 'floor', 'referencePoint'] as const;
 
 function loadDetails(): Details {
   try {
     const saved = JSON.parse(localStorage.getItem(DETAILS) ?? '{}') as Partial<Details>;
-    return { name: saved.name ?? '', phone: saved.phone ?? '', email: saved.email ?? '', areaId: saved.areaId ?? '', address: saved.address ?? '', note: '' };
+    const d = { ...EMPTY };
+    for (const k of KEEP) if (typeof saved[k] === 'string') d[k] = saved[k];
+    return d;
   } catch {
-    return { name: '', phone: '', email: '', areaId: '', address: '', note: '' };
+    return { ...EMPTY };
   }
 }
 
@@ -81,6 +91,7 @@ export default function CheckoutPage() {
   const phone = normalizePhone(d.phone) ?? undefined;
   const q = useQuote(lines, { areaId, code, phone });
   const areas = cfg.data?.deliveryAreas ?? [];
+  const wa = cfg.data?.store.whatsappNumber?.replace(/\D/g, '');
 
   // a remembered area that no longer exists is cleared
   useEffect(() => {
@@ -97,8 +108,11 @@ export default function CheckoutPage() {
     if (d.name.trim().length < 2) e.name = 'Enter your name.';
     if (!normalizePhone(d.phone)) e.phone = 'Enter a mobile number, for example 70 123 456.';
     if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Check your email, or leave it empty.';
-    if (!d.areaId) e.areaId = 'Choose your area.';
-    if (d.address.trim().length < 5) e.address = 'Enter your full address (street, building, floor).';
+    if (!d.areaId) e.areaId = areas.length ? 'Choose your region.' : 'Delivery regions are not set up yet.';
+    if (d.street.trim().length < 2) e.street = 'Enter your street.';
+    if (!d.building.trim()) e.building = 'Enter your building.';
+    if (!d.floor.trim()) e.floor = 'Enter your floor.';
+    if (d.referencePoint.trim().length < 2) e.referencePoint = 'Enter a reference point near you.';
     setErrors(e);
     const first = Object.keys(e)[0];
     if (first) document.getElementById(`co-${first}`)?.focus();
@@ -115,7 +129,7 @@ export default function CheckoutPage() {
     if (!validate() || !q.data || blocked) return;
     setBusy(true);
     try {
-      localStorage.setItem(DETAILS, JSON.stringify({ name: d.name.trim(), phone: d.phone.trim(), email: d.email.trim(), areaId: d.areaId, address: d.address.trim() }));
+      localStorage.setItem(DETAILS, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, d[k].trim()]))));
       const order = await api.post<PlacedOrder>(
         '/orders',
         {
@@ -123,7 +137,10 @@ export default function CheckoutPage() {
           phone: d.phone.trim(),
           email: d.email.trim() || undefined,
           areaId,
-          address: d.address.trim(),
+          street: d.street.trim(),
+          building: d.building.trim(),
+          floor: d.floor.trim(),
+          referencePoint: d.referencePoint.trim(),
           note: d.note.trim() || undefined,
           items: lines.map((l) => ({ productId: l.productId, colourId: l.colourId, sizeId: l.sizeId, qty: l.qty })),
           code: code && !codeRejected ? code : undefined,
@@ -172,7 +189,7 @@ export default function CheckoutPage() {
       <Container className="flex flex-col items-center gap-4 py-24 text-center">
         <p className="font-display text-3xl">Your cart is empty</p>
         <p className="text-ink-2">Add something you love, then check out here.</p>
-        <ButtonLink to="/shop" className="mt-4">
+        <ButtonLink to="/" className="mt-4">
           Start shopping
         </ButtonLink>
       </Container>
@@ -212,24 +229,57 @@ export default function CheckoutPage() {
             <h2 id="h-where" className="text-[13px] font-semibold tracking-widest uppercase">
               2. Delivery
             </h2>
-            <Field id="co-areaId" label="Area" error={errors.areaId}>
+            <Field id="co-areaId" label="Region" error={errors.areaId} hint={cfg.data && !areas.length ? undefined : 'The delivery fee depends on your region.'}>
               <Dropdown
                 id="co-areaId"
                 value={d.areaId}
                 onChange={(v) => set('areaId', v)}
-                placeholder="Choose your area"
+                placeholder={cfg.data && !areas.length ? 'No delivery regions yet' : 'Choose your region'}
                 options={areas.map((a) => {
-                  const text = `${a.name} · ${a.fee_cents ? money(a.fee_cents) : 'free delivery'}`;
-                  return { value: String(a.id), label: text, text };
+                  const fee = a.fee_cents ? money(a.fee_cents) : 'Free delivery';
+                  return {
+                    value: String(a.id),
+                    text: `${a.name} ${fee}`,
+                    label: (
+                      <span className="flex w-full items-baseline justify-between gap-4">
+                        <span>{a.name}</span>
+                        <span className="text-ink-2 tabular">{fee}</span>
+                      </span>
+                    ),
+                  };
                 })}
+                empty={
+                  wa ? (
+                    <>
+                      We are setting up delivery regions. To order now,{' '}
+                      <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="text-ink underline underline-offset-4">
+                        message us on WhatsApp
+                      </a>
+                      .
+                    </>
+                  ) : (
+                    'We are setting up delivery regions. Please check back soon.'
+                  )
+                }
                 className={cx('h-12', errors.areaId ? 'border-danger' : 'border-line')}
                 invalid={!!errors.areaId}
                 aria-describedby={errors.areaId ? 'co-areaId-err' : undefined}
               />
             </Field>
-            <Field id="co-address" label="Address" error={errors.address} hint="Street, building, floor, and a landmark if it helps.">
-              <textarea id="co-address" autoComplete="street-address" rows={3} value={d.address} onChange={(e) => set('address', e.target.value)} maxLength={500} className={cx(field, 'h-auto py-3', errors.address ? 'border-danger' : 'border-line')} aria-invalid={!!errors.address} aria-describedby={errors.address ? 'co-address-err' : undefined} />
-            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(
+                [
+                  ['street', 'Street', 'address-line1', 150, 'e.g. Riad El Solh Street'],
+                  ['building', 'Building', 'address-line2', 100, 'Name or number'],
+                  ['floor', 'Floor', 'off', 30, 'e.g. 3 or Ground'],
+                  ['referencePoint', 'Reference point', 'off', 150, 'A landmark near you'],
+                ] as const
+              ).map(([k, label, auto, max, ph]) => (
+                <Field key={k} id={`co-${k}`} label={label} error={errors[k]}>
+                  <input id={`co-${k}`} autoComplete={auto} placeholder={ph} value={d[k]} onChange={(e) => set(k, e.target.value)} maxLength={max} className={cx(field, errors[k] ? 'border-danger' : 'border-line')} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `co-${k}-err` : undefined} />
+                </Field>
+              ))}
+            </div>
             <Field id="co-note" label="Note for the courier (optional)">
               <input id="co-note" value={d.note} onChange={(e) => set('note', e.target.value)} maxLength={500} className={cx(field, 'border-line')} placeholder="e.g. call when you arrive" />
             </Field>
@@ -270,7 +320,7 @@ export default function CheckoutPage() {
                   <Icon name="truck" className="size-4" /> Add {money(toFree)} more for free delivery.
                 </p>
               )}
-              <Totals q={q.data} loading={q.isFetching} showDelivery={!!areaId} deliveryHint="Choose your area" />
+              <Totals q={q.data} loading={q.isFetching} showDelivery={!!areaId} deliveryHint="Choose your region" />
               {q.error && <p className="text-[13px] text-danger" role="alert">{errorText(q.error)}</p>}
               {/* laptops only: phones and tablets use the sticky bar */}
               <div className="hidden lg:block">

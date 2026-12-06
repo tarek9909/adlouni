@@ -19,12 +19,14 @@ export const SettingsSchema = z.object({
       name: z.string().min(1).max(80),
       contactEmail: z.string().max(190),
       whatsappNumber: z.string().max(20),
+      // added after launch: a default keeps stored settings without it valid
+      phone: z.string().max(30).default(''),
       currency: z.literal('USD'),
       // an unknown zone was saved and then made every report fail with a server error
       timeZone: z.string().min(1).max(60).refine(isTimeZone, 'Use a time zone name such as Asia/Beirut.'),
       defaultCountryCode: z.string().regex(/^[1-9][0-9]{0,3}$/),
     })
-    .default({ name: 'Adlouni', contactEmail: '', whatsappNumber: '', currency: 'USD', timeZone: 'Asia/Beirut', defaultCountryCode: '961' }),
+    .default({ name: 'Adlouni', contactEmail: '', whatsappNumber: '', phone: '', currency: 'USD', timeZone: 'Asia/Beirut', defaultCountryCode: '961' }),
   topBarText: z.string().max(160).default('Lebanese menswear since 1977'),
   lowStockThreshold: z.number().int().min(0).max(1000).default(3),
   refusalLimit: z.number().int().min(1).max(20).default(2),

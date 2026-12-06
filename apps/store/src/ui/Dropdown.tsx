@@ -23,6 +23,7 @@ export function Dropdown({
   'aria-label': ariaLabel,
   'aria-describedby': describedBy,
   align = 'start',
+  empty,
 }: {
   id?: string;
   value: string;
@@ -36,6 +37,8 @@ export function Dropdown({
   'aria-label'?: string;
   'aria-describedby'?: string;
   align?: 'start' | 'end';
+  /** Shown in the open list when there are no options (an empty list showed as a thin bar). */
+  empty?: ReactNode;
 }) {
   const auto = useId();
   const bid = id ?? `dd${auto}`;
@@ -80,7 +83,7 @@ export function Dropdown({
   useIsoLayoutEffect(() => {
     if (!open || !button.current) return;
     const r = button.current.getBoundingClientRect();
-    const need = Math.min(320, options.length * 44 + 8);
+    const need = Math.min(320, Math.max(options.length, 2) * 44 + 8);
     setUp(window.innerHeight - r.bottom < need + 8 && r.top > window.innerHeight - r.bottom);
   }, [open]);
 
@@ -154,7 +157,7 @@ export function Dropdown({
         onKeyDown={onKey}
         className={cx('flex w-full cursor-pointer items-center justify-between gap-3 rounded-[2px] border bg-paper px-3.5 text-left outline-none transition-colors focus-visible:border-ink disabled:cursor-not-allowed disabled:opacity-50', open && 'border-ink', className)}
       >
-        <span className={cx('min-w-0 truncate', !selected && 'text-ink-3')}>{selected ? selected.label : placeholder}</span>
+        <span className={cx('min-w-0 flex-1 truncate', !selected && 'text-ink-3')}>{selected ? selected.label : placeholder}</span>
         <Icon name="chevron-down" className={cx('size-4 shrink-0 transition-transform duration-200', open && 'rotate-180')} />
       </button>
       {open && (
@@ -166,11 +169,16 @@ export function Dropdown({
           aria-label={ariaLabel}
           tabIndex={-1}
           className={cx(
-            'absolute z-40 max-h-80 min-w-full overflow-y-auto overscroll-contain rounded-[2px] border border-ink bg-paper py-1 shadow-[0_12px_32px_-12px_rgba(0,0,0,.25)]',
+            'absolute z-40 max-h-80 max-w-[calc(100vw-2rem)] min-w-full overflow-y-auto overscroll-contain rounded-[2px] border border-ink bg-paper py-1 shadow-[0_12px_32px_-12px_rgba(0,0,0,.25)]',
             up ? 'bottom-full mb-1' : 'top-full mt-1',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
+          {!options.length && (
+            <li role="presentation" className="px-3.5 py-3 text-[14px] whitespace-normal text-ink-2">
+              {empty ?? 'Nothing to choose yet.'}
+            </li>
+          )}
           {options.map((o, i) => {
             const isSel = i === selectedIndex;
             return (
@@ -184,13 +192,13 @@ export function Dropdown({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(i)}
                 className={cx(
-                  'flex min-h-11 cursor-pointer items-center justify-between gap-4 px-3.5 py-2 text-[14px] whitespace-nowrap',
+                  'flex min-h-11 cursor-pointer items-center justify-between gap-4 px-3.5 py-2 text-[14px] sm:whitespace-nowrap',
                   i === active && 'bg-soft',
                   isSel && 'font-medium',
                   o.disabled && 'cursor-not-allowed text-ink-3',
                 )}
               >
-                <span>{o.label}</span>
+                <span className="min-w-0 flex-1">{o.label}</span>
                 {isSel && <Icon name="check" className="size-4 shrink-0" />}
               </li>
             );

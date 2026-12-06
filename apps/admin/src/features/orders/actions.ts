@@ -40,6 +40,10 @@ export interface EditOrderInput {
   id: number;
   etag?: string | null;
   address?: string;
+  street?: string;
+  building?: string;
+  floor?: string;
+  referencePoint?: string;
   areaId?: number;
   note?: string | null;
   items?: { productId: number; colourId: number | null; sizeId: number; qty: number }[];

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { screenName } from '../data/api.ts';
 
 export interface StoreConfig {
-  store: { name: string; whatsappNumber: string; currency: string; contactEmail: string };
+  store: { name: string; whatsappNumber: string; phone?: string; currency: string; contactEmail: string };
   freeDeliveryThresholdCents: number | null;
   categories: { id: number; parent_id: number | null; name: string; slug: string }[];
   deliveryAreas: { id: number; name: string; fee_cents: number }[];

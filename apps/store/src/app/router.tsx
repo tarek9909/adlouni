@@ -1,4 +1,4 @@
-import { isRouteErrorResponse, useRouteError, type RouteObject } from 'react-router';
+import { isRouteErrorResponse, Navigate, useRouteError, type RouteObject } from 'react-router';
 import { ButtonLink, Container } from '../ui/kit.tsx';
 import { Layout } from './Layout.tsx';
 
@@ -29,7 +29,8 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { index: true, lazy: lazy(() => import('../features/home/HomePage.tsx')) },
-      { path: '/shop', lazy: lazy(() => import('../features/list/ListPage.tsx')) },
+      // the all-products page was removed (products are browsed by category); old links land on the home page
+      { path: '/shop', element: <Navigate to="/" replace /> },
       { path: '/sale', lazy: lazy(() => import('../features/list/ListPage.tsx')) },
       { path: '/c/:slug', lazy: lazy(() => import('../features/list/ListPage.tsx')) },
       { path: '/products/:slug', lazy: lazy(() => import('../features/product/ProductPage.tsx')) },
