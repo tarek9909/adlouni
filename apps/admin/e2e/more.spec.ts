@@ -158,6 +158,8 @@ test('password reset: forgot page, then a set-password link signs the person in 
   const s = await makeStaff(request, { orders: 'view' }, 'reset');
   await page.goto('/login');
   await page.getByRole('link', { name: 'Forgot password?' }).click();
+  // wait for the reset page: the sign-in page has an Email field too, and typing into it before the swap loses the text
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
   await page.getByLabel('Email').fill(s.email);
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByText(/a reset link is on its way/)).toBeVisible();

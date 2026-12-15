@@ -69,6 +69,7 @@ test.describe('home page editor', () => {
     await expect(page.locator('li.shadow-lg', { hasText: 'Sale strip' })).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('li', { hasText: 'Sale strip' })).toHaveAttribute('style', /translate/);
+    await page.waitForTimeout(300); // the library works out the slot it is over on the next frame; dropping sooner drops in place
     await page.keyboard.press('Space');
     await expect.poll(async () => (await storeHome(page)).sections.slice(0, 2)).toEqual(['categories', 'sale']);
   });
