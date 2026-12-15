@@ -13,6 +13,7 @@
     "db:types": "npm run db:types --workspace @adlouni/api",
     "db:seed:catalog": "npm run db:seed:catalog --workspace @adlouni/api --",
     "db:seed:showcase": "npm run db:seed:showcase --workspace @adlouni/api",
+    "db:seed:home-media": "npm run db:seed:home-media --workspace @adlouni/api",
     "dev": "npm run dev --workspace @adlouni/api",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

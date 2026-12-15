@@ -9,9 +9,12 @@ import { db } from '../db/index.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { notFound, parse } from '../lib/errors.ts';
 import { imageUrls } from '../lib/images.ts';
+import type { ImageRef, SectionId } from '../lib/home-settings.ts';
 import { getSettings } from '../lib/settings.ts';
+import { storage } from '../lib/storage.ts';
 import { decodeCursor, encodeCursor } from '../lib/util.ts';
 import { toCards } from '../services/cards.ts';
+import { lookbookRows, resolvePieceOfWeek } from '../services/home.ts';
 import { loadPromotions } from '../services/promotions-data.ts';
 import { placeOrder, quoteCart, OrderBody, QuoteBody } from '../services/checkout.ts';
 
@@ -51,6 +54,8 @@ storeRouter.get('/store/config', async (_req, res) => {
       store: { name: s.store.name, whatsappNumber: s.store.whatsappNumber, phone: s.store.phone, currency: s.store.currency, contactEmail: s.store.contactEmail },
       pages,
       topBarText: s.topBarText,
+      // the scrolling line: topBarText leads, then the home page's messages (docs/home-dynamic-plan.md)
+      band: { messages: [s.topBarText, ...s.home.band.messages].map((m) => m.trim()).filter(Boolean), saleNote: s.home.band.saleNote },
       freeDeliveryThresholdCents: s.freeDeliveryThresholdCents,
       categories: categories.map(({ image_key, ...c }) => ({ ...c, image: image_key ? imageUrls(image_key) : null })),
       deliveryAreas: areas,
@@ -73,25 +78,31 @@ storeRouter.get('/store/home', async (_req, res) => {
     const now = new Date();
     const running = promotions.filter((p) => isPromotionRunning(p, now));
     const settings = await getSettings();
+    const home = settings.home;
+    // only the sections that show are worked out (docs/home-dynamic-plan.md §5)
+    const sections = home.sections.filter((s) => s.visible).map((s) => s.id);
+    const on = (id: SectionId) => sections.includes(id);
     const [slides, featuredRows, categories, lookRows] = await Promise.all([
       db
         .selectFrom('home_slides as h')
         .leftJoin('promotions as p', 'p.id', 'h.promotion_id')
-        .select(['h.id', 'h.placement', 'h.image_key', 'h.title', 'h.text', 'h.button_text', 'h.link_url', 'p.ends_at as countdown_to'])
+        .select(['h.id', 'h.placement', 'h.image_key', 'h.title', 'h.text', 'h.button_text', 'h.link_url', 'h.second_button_text', 'h.second_button_url', 'p.ends_at as countdown_to'])
         .where('h.is_active', '=', 1)
         .where((eb) => eb.or([eb('h.starts_at', 'is', null), eb('h.starts_at', '<=', now)]))
         .where((eb) => eb.or([eb('h.ends_at', 'is', null), eb('h.ends_at', '>', now)]))
         .orderBy('h.sort_order')
         .execute(),
-      db
-        .selectFrom('products as p')
-        .innerJoin('categories as c', 'c.id', 'p.category_id')
-        .select(['p.id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id', 'c.name as category_name'])
-        .where('p.status', '=', 'published')
-        .where('p.is_featured', '=', 1)
-        .orderBy('p.published_at', 'desc')
-        .limit(8)
-        .execute(),
+      on('featured')
+        ? db
+            .selectFrom('products as p')
+            .innerJoin('categories as c', 'c.id', 'p.category_id')
+            .select(['p.id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id', 'c.name as category_name'])
+            .where('p.status', '=', 'published')
+            .where('p.is_featured', '=', 1)
+            .orderBy('p.published_at', 'desc')
+            .limit(home.featured.limit)
+            .execute()
+        : [],
       db
         .selectFrom('categories as c')
         .select(['c.id', 'c.parent_id', 'c.name', 'c.slug', 'c.blurb', 'c.image_key'])
@@ -117,17 +128,7 @@ storeRouter.get('/store/home', async (_req, res) => {
         .where('c.is_visible', '=', 1)
         .orderBy('c.sort_order')
         .execute(),
-      // lookbook: lifestyle photos of published pieces, newest first
-      db
-        .selectFrom('photos as ph')
-        .innerJoin('products as p', 'p.id', 'ph.product_id')
-        .select(['ph.id', 'ph.storage_key', 'ph.colour_id', 'p.id as product_id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id'])
-        .where('ph.kind', '=', 'lifestyle')
-        .where('p.status', '=', 'published')
-        .orderBy('p.is_featured', 'desc')
-        .orderBy('ph.id', 'desc')
-        .limit(12)
-        .execute(),
+      on('lookbook') ? lookbookRows(home.lookbook) : [],
     ]);
     const cats = categories.map(({ image_key, cover_key, ...c }) => ({
       ...c,
@@ -137,20 +138,15 @@ storeRouter.get('/store/home', async (_req, res) => {
     }));
     const top = cats.filter((c) => !c.parent_id && c.product_count > 0);
 
-    // piece of the week: chosen in the dashboard, else the newest featured piece with a lifestyle photo
-    const lifestyleOf = new Map<number, (typeof lookRows)[number]>();
-    for (const l of lookRows) if (!lifestyleOf.has(l.product_id)) lifestyleOf.set(l.product_id, l);
-    let week: { id: number; colourId: number | null } | null = settings.home.pieceOfWeek ? { id: settings.home.pieceOfWeek.productId, colourId: settings.home.pieceOfWeek.colourId } : null;
-    if (!week) {
-      const pick = featuredRows.find((f) => lifestyleOf.has(f.id)) ?? featuredRows[0];
-      if (pick) week = { id: pick.id, colourId: lifestyleOf.get(pick.id)?.colour_id ?? null };
-    }
-    const weekSlug = week ? (await db.selectFrom('products').select('slug').where('id', '=', week.id).where('status', '=', 'published').executeTakeFirst())?.slug : undefined;
+    // piece of the week: the owner's piece, or this week's automatic pick (services/home.ts)
+    const week = on('week') ? await resolvePieceOfWeek(now) : null;
+    const weekSlug = week ? (await db.selectFrom('products').select('slug').where('id', '=', week.productId).where('status', '=', 'published').executeTakeFirst())?.slug : undefined;
     const weekProduct = weekSlug ? await storeProduct(weekSlug, promotions) : null;
+    const chosenWeek = week?.source === 'chosen';
 
     // spotlight: a category with its photo and four of its pieces
-    const chosen = settings.home.spotlight;
-    const spotCat = (chosen && top.find((c) => c.id === chosen.categoryId)) || top.find((c) => c.image) || top[0];
+    const chosen = home.spotlight;
+    const spotCat = on('spotlight') ? (chosen.categoryId !== null && top.find((c) => c.id === chosen.categoryId)) || top.find((c) => c.image) || top[0] : undefined;
     let spotRows: Array<{ id: number; title: string; slug: string; price_cents: number; category_id: number; category_name: string }> = [];
     if (spotCat) {
       const base = db
@@ -158,8 +154,9 @@ storeRouter.get('/store/home', async (_req, res) => {
         .innerJoin('categories as c', 'c.id', 'p.category_id')
         .select(['p.id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id', 'c.name as category_name'])
         .where('p.status', '=', 'published');
-      const picked = chosen?.categoryId === spotCat.id && chosen.productIds.length ? await base.where('p.id', 'in', chosen.productIds).execute() : [];
-      spotRows = chosen?.productIds.length ? chosen.productIds.map((id) => picked.find((r) => r.id === id)).filter((r) => !!r) : [];
+      const mine = chosen.categoryId === spotCat.id ? chosen.productIds : [];
+      const picked = mine.length ? await base.where('p.id', 'in', mine).execute() : [];
+      spotRows = mine.map((id) => picked.find((r) => r.id === id)).filter((r) => !!r);
       if (spotRows.length < 4) {
         const more = await base
           .where('p.category_id', '=', spotCat.id)
@@ -171,26 +168,90 @@ storeRouter.get('/store/home', async (_req, res) => {
         for (const r of more) if (spotRows.length < 4 && !spotRows.some((x) => x.id === r.id)) spotRows.push(r);
       }
     }
+
+    const img = (ref: ImageRef | null) => (ref ? { img: imageUrls(ref.key), alt: ref.alt } : null);
+    const branches = settings.branches.length;
+    const video = home.heroVideo && home.hero.video ? { url: storage.url(home.hero.video.key), type: home.hero.video.type } : null;
     return {
+      sections,
+      hero: { video, poster: home.hero.poster ? imageUrls(home.hero.poster.key) : null, eyebrow: home.hero.eyebrow, showSeal: home.hero.showSeal },
+      // kept for older clients: whether the banner video plays
+      heroVideo: !!video,
       // the carousel at the top; banners are the full-width lifestyle photos between sections
-      slides: slides.filter((s) => s.placement === 'carousel').map(({ placement: _p, ...s }) => ({ ...s, image: imageUrls(s.image_key) })),
-      banners: slides.filter((s) => s.placement === 'banner').map(({ placement: _p, countdown_to: _c, ...s }) => ({ ...s, image: imageUrls(s.image_key) })),
+      slides: slides
+        .filter((s) => s.placement === 'carousel')
+        .map(({ placement: _p, second_button_text, second_button_url, ...s }) => ({
+          ...s,
+          more: second_button_text && second_button_url ? { label: second_button_text, to: second_button_url } : null,
+          image: imageUrls(s.image_key),
+        })),
+      banners: on('banners')
+        ? slides
+            .filter((s) => s.placement === 'banner')
+            .map(({ placement: _p, countdown_to: _c, second_button_text: _t, second_button_url: _u, ...s }) => ({ ...s, image: imageUrls(s.image_key) }))
+        : [],
       featured: await toCards(featuredRows, running),
       promotions: running
         .filter((p) => p.kind !== 'order_amount' || p.minOrderCents !== null)
         .map((p) => ({ id: p.id, kind: p.kind, value: p.value, minOrderCents: p.minOrderCents, target: p.target, endsAt: p.endsAt })),
       categories: cats,
-      heroVideo: settings.home.heroVideo,
-      pieceOfWeek: weekProduct ? { product: weekProduct, colourId: weekProduct.colours.some((c) => c.id === week!.colourId) ? week!.colourId : null } : null,
-      spotlight: spotCat && spotRows.length ? { category: spotCat, items: await toCards(spotRows, running) } : null,
-      lookbook: lookRows.slice(0, 10).map((l) => {
+      pieceOfWeek: weekProduct
+        ? {
+            product: weekProduct,
+            colourId: weekProduct.colours.some((c) => c.id === week!.colourId) ? week!.colourId : null,
+            eyebrow: home.pieceOfWeek.eyebrow,
+            // the owner's own words and photo apply to their chosen piece only
+            title: chosenWeek && home.pieceOfWeek.title ? home.pieceOfWeek.title : null,
+            text: chosenWeek && home.pieceOfWeek.text ? home.pieceOfWeek.text : null,
+            photo: chosenWeek ? img(home.pieceOfWeek.photo) : null,
+          }
+        : null,
+      spotlight:
+        spotCat && spotRows.length
+          ? {
+              category: spotCat,
+              items: await toCards(spotRows, running),
+              photo: img(chosen.photo),
+              eyebrow: fill(chosen.eyebrow, { count: String(spotCat.product_count), category: spotCat.name.toLowerCase() }),
+              button: fill(chosen.button, { count: String(spotCat.product_count), category: spotCat.name.toLowerCase() }),
+            }
+          : null,
+      lookbook: lookRows.map((l) => {
         const priced = priceLine({ key: String(l.product_id), productId: l.product_id, categoryId: l.category_id, qty: 1, unitPriceCents: l.price_cents }, running);
         return { id: l.id, image: imageUrls(l.storage_key), product: { title: l.title, slug: l.slug, priceCents: priced.unitCents } };
       }),
+      copy: {
+        sale: home.sale,
+        categories: home.categories,
+        featured: { eyebrow: home.featured.eyebrow, title: home.featured.title },
+        lookbook: { eyebrow: home.lookbook.eyebrow, title: home.lookbook.title, hint: home.lookbook.hint },
+        story: {
+          eyebrow: home.story.eyebrow,
+          title: home.story.title,
+          text: home.story.text,
+          photo1: img(home.story.photo1),
+          photo2: img(home.story.photo2),
+          // {branches} is the number of branches; the figure hides while there are none
+          figures: home.story.figures.flatMap((f) => {
+            if (!f.value.includes('{branches}')) return [f];
+            if (!branches) return [];
+            return [{ label: branches === 1 && f.label === 'Branches' ? 'Shop' : f.label, value: fill(f.value, { branches: String(branches) }) }];
+          }),
+          button: home.story.button,
+        },
+        services: home.services,
+        statement: { ...home.statement, pill1: home.statement.pill1 ? imageUrls(home.statement.pill1.key) : null, pill2: home.statement.pill2 ? imageUrls(home.statement.pill2.key) : null },
+      },
+      seo: { title: fill(home.seo.title, { store: settings.store.name }), description: fill(home.seo.description, { store: settings.store.name }) },
     };
   });
   res.json(data);
 });
+
+/** Fills {placeholders}; unknown ones stay as typed. */
+function fill(text: string, values: Record<string, string>): string {
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
+}
 
 /* ------------------------------ product list ---------------------------- */
 

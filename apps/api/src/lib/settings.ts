@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { db, type Db, type Tx } from '../db/index.ts';
 import { cache, TAGS } from './cache.ts';
+import { HomeSchema, readHome } from './home-settings.ts';
 
 /** true for a time zone the runtime knows (IANA names such as Asia/Beirut). */
 export function isTimeZone(tz: string): boolean {
@@ -29,17 +30,16 @@ export const SettingsSchema = z.object({
     .default({ name: 'Adlouni', contactEmail: '', whatsappNumber: '', phone: '', currency: 'USD', timeZone: 'Asia/Beirut', defaultCountryCode: '961' }),
   topBarText: z.string().max(160).default('Lebanese menswear since 1977'),
   /**
-   * Home page sections chosen in the dashboard (docs/store-restyle-plan.md, D5). Anything left
-   * empty is picked automatically, so the home page never shows an empty section.
+   * Everything on the store's home page (docs/home-dynamic-plan.md): texts, photos, the banner
+   * video, which sections show and in what order. The defaults are the wording the store shipped
+   * with, so an empty settings table shows the same page.
    */
-  home: z
-    .object({
-      // the banner film plays behind the headlines; off shows the slide photos instead
-      heroVideo: z.boolean().default(true),
-      pieceOfWeek: z.object({ productId: z.number().int().positive(), colourId: z.number().int().positive().nullable().default(null) }).nullable().default(null),
-      spotlight: z.object({ categoryId: z.number().int().positive(), productIds: z.array(z.number().int().positive()).max(4).default([]) }).nullable().default(null),
-    })
-    .default({ heroVideo: true, pieceOfWeek: null, spotlight: null }),
+  home: HomeSchema.default(() => HomeSchema.parse({})),
+  /** The automatic Piece of the week, kept for the week it was picked (docs/home-dynamic-plan.md §4). */
+  homeAuto: z
+    .object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), productId: z.number().int().positive().nullable(), prevProductId: z.number().int().positive().nullable() })
+    .nullable()
+    .default(null),
   /** The shop's branches (About us, footer, contact). Hidden on the store while empty. (D7) */
   branches: z
     .array(
@@ -79,6 +79,8 @@ export async function getSettings(q: Db | Tx = db, fresh = q !== db): Promise<Se
     const rows = await q.selectFrom('settings').select(['key', 'value_json']).execute();
     const raw: Record<string, unknown> = {};
     for (const r of rows) raw[r.key] = r.value_json;
+    // the home page is read field by field, so one damaged field keeps the rest
+    raw.home = readHome(raw.home);
     // invalid stored values fall back to defaults rather than breaking the store
     const parsed = SettingsSchema.safeParse(raw);
     if (parsed.success) return parsed.data;

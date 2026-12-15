@@ -150,7 +150,12 @@ async function metaFor(req: Request): Promise<Meta> {
   if (path === '/sale') return { title: `Sale & deals · ${store}`, description: `Everything on sale at ${store}.`, path };
   if (path === '/about')
     return { title: `About us · ${store}`, description: `A family menswear house in Saida since 1977, dressing every generation: children, youth and men.`, path, image: '/brand/family.jpg' };
-  return { title: path === '/' ? `${store} · Dressing Saida since 1977` : store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path: path === '/' ? '/' : path };
+  if (path === '/') {
+    // the home page's title and description are set in the dashboard ({store} is the store's name)
+    const fillStore = (t: string) => t.replace(/\{store\}/g, store);
+    return { title: fillStore(s.home.seo.title), description: fillStore(s.home.seo.description), path: '/', ...(s.home.hero.poster ? { image: imageUrls(s.home.hero.poster.key).large } : {}) };
+  }
+  return { title: store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path };
 }
 
 export const seoRouter = Router();
@@ -191,9 +196,11 @@ async function preloads(path: string): Promise<string> {
   const tags = [fetchTag('/api/v1/store/config')];
   if (path === '/') {
     tags.push(fetchTag('/api/v1/store/home'));
-    // with the banner film on, its poster is the first thing on screen
-    if ((await getSettings()).home.heroVideo) {
-      tags.push(`<link rel="preload" as="image" href="/video/hero-poster.jpg" fetchpriority="high">`);
+    // with the banner video on, its still image is the first thing on screen (Hero.tsx)
+    const { home } = await getSettings();
+    if (home.heroVideo && home.hero.video && home.hero.poster) {
+      const u = imageUrls(home.hero.poster.key);
+      tags.push(`<link rel="preload" as="image" imagesrcset="${esc(`${u.small} 400w, ${u.medium} 800w, ${u.large} 1600w`)}" imagesizes="100vw" fetchpriority="high">`);
       return tags.join('\n');
     }
     const hero = await cache.wrap('seo:hero', 60_000, [TAGS.content], async () => {

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { Home } from '../../data/types.ts';
 import { cx, timeLeft } from '../../lib/format.ts';
 import { reduced } from '../../motion/motion.ts';
-import { Icon, Img, lastItalic, Lines, Seal } from '../../ui/kit.tsx';
+import { Icon, Img, Lines, plainTitle, Seal, titleLines } from '../../ui/kit.tsx';
 import { isFirstPageShown } from '../../ui/first-page.ts';
 
 type Slide = { key: string; h: ReactNode[]; short: string; text: string | null; button: string | null; to: string | null; more?: { label: string; to: string }; countdown?: string | null; image?: Home['slides'][number]['image'] };
@@ -36,23 +36,17 @@ function Go({ to, className, tabIndex, children }: { to: string; className: stri
 }
 
 /**
- * The home banner: the family film (or the slide photos) behind the store's slides, shown as
+ * The home banner: the banner video (or the slide photos) behind the store's slides, shown as
  * headlines one after another. The page then rises over it like a sheet (styles/pages.css .hero).
+ * Everything in it is set in the dashboard (docs/home-dynamic-plan.md).
  */
-export function Hero({ slides: apiSlides, video }: { slides: Home['slides']; video: boolean }) {
-  const slides: Slide[] = [
-    {
-      key: 'brand',
-      h: ['Dressed by', <em key="f">family.</em>],
-      short: 'Dressed by family',
-      text: 'Lebanese menswear since 1977, from the eldest to the youngest. Pay cash when it arrives.',
-      button: apiSlides[0]?.button_text ?? 'Shop now',
-      to: apiSlides[0]?.link_url ?? '/sale',
-      more: { label: 'Our story', to: '/about' },
-      image: apiSlides[0]?.image,
-    },
-    ...apiSlides.map((s) => ({ key: String(s.id), h: [lastItalic(s.title)], short: s.title, text: s.text, button: s.button_text, to: s.link_url, countdown: s.countdown_to, image: s.image })),
-  ].slice(0, 5);
+export function Hero({ slides: apiSlides, hero: h }: { slides: Home['slides']; hero: Home['hero'] }) {
+  const slides: Slide[] = apiSlides
+    .map((s) => ({ key: String(s.id), h: titleLines(s.title), short: plainTitle(s.title), text: s.text, button: s.button_text, to: s.link_url, more: s.more ?? undefined, countdown: s.countdown_to, image: s.image }))
+    .slice(0, 5);
+  const video = h.video;
+  // the still shown before (and instead of) the video: its own, else the first slide's photo
+  const poster = h.poster ?? slides[0]?.image ?? null;
   const n = slides.length;
   // the server draws the first headline in place; a visit from another page brings it in
   const [cur, setCur] = useState(() => (isFirstPageShown() ? -1 : 0));
@@ -63,7 +57,10 @@ export function Hero({ slides: apiSlides, video }: { slides: Home['slides']; vid
   const vid = useRef<HTMLVideoElement>(null);
   const still = useRef(false);
 
+  // the slide on screen, readable from timers (a tab chosen early wins over the first-slide timer)
+  const curRef = useRef(cur);
   const show = (i: number) => {
+    curRef.current = i;
     setCur(i);
     setRound((r) => r + 1);
   };
@@ -87,8 +84,9 @@ export function Hero({ slides: apiSlides, video }: { slides: Home['slides']; vid
     };
     const intro = document.getElementById('intro');
     if (cur === -1 || intro?.classList.contains('play')) {
+      curRef.current = -1;
       setCur(-1);
-      const t = setTimeout(() => show(0), intro?.classList.contains('play') ? 1500 : 120);
+      const t = setTimeout(() => curRef.current === -1 && show(0), intro?.classList.contains('play') ? 1500 : 120);
       return () => {
         clearTimeout(t);
         stopFilm();
@@ -136,13 +134,13 @@ export function Hero({ slides: apiSlides, video }: { slides: Home['slides']; vid
 
   const shownImage = slides[Math.max(0, cur)]?.image ?? slides.find((s) => s.image)?.image;
   return (
-    <section ref={hero} className={cx('hero', held && 'is-held', !video && !shownImage && 'hero-plain')} aria-roledescription="carousel" aria-label="Highlights">
+    <section ref={hero} className={cx('hero', held && 'is-held', !(video ? poster : shownImage) && 'hero-plain')} aria-roledescription="carousel" aria-label="Highlights">
       <div className="hero-media">
         {video ? (
           <>
-            {/* the poster is the first thing on screen; the film takes over once it plays */}
-            <img src="/video/hero-poster.jpg" alt="" fetchPriority="high" className="on" style={{ objectPosition: '50% 28%' }} />
-            {film && <video ref={vid} autoPlay muted loop playsInline preload="auto" poster="/video/hero-poster.jpg" src="/video/hero.mp4" aria-hidden tabIndex={-1} />}
+            {/* the still is the first thing on screen; the video takes over once it plays */}
+            {poster && <Img img={poster} alt="" sizes="100vw" priority className="on" style={{ objectPosition: '50% 28%' }} />}
+            {film && <video ref={vid} autoPlay muted loop playsInline preload="auto" poster={poster?.large} src={video.url} aria-hidden tabIndex={-1} />}
           </>
         ) : (
           slides.map((s, i) => (s.image ? <Img key={s.key} img={s.image} alt="" sizes="100vw" priority={i === 0} className={cx((i === Math.max(0, cur) || (cur === -1 && i === 0)) && 'on')} /> : null))
@@ -151,7 +149,7 @@ export function Hero({ slides: apiSlides, video }: { slides: Home['slides']; vid
       <div className="hero-shade" />
       <div className="hero-in wrap">
         <div className="hero-copy">
-          <p className="eyebrow hero-eye">Saida · Since 1977</p>
+          {h.eyebrow && <p className="eyebrow hero-eye">{h.eyebrow}</p>}
           <div className="hero-slides">
             {slides.map((s, i) => {
               const on = i === cur;
@@ -180,9 +178,11 @@ export function Hero({ slides: apiSlides, video }: { slides: Home['slides']; vid
             })}
           </div>
         </div>
-        <div className="hero-seal">
-          <Seal size={148} />
-        </div>
+        {h.showSeal && (
+          <div className="hero-seal">
+            <Seal size={148} />
+          </div>
+        )}
       </div>
       <div className="hero-foot wrap">
         {n > 1 && (

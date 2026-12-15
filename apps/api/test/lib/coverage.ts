@@ -13,6 +13,8 @@ import { added, breaking, merge, type Shape } from './shape.ts';
 export const NOT_COVERED: Record<string, string> = {
   // answers 301 (only answers under 300 count above); test/storefront-changes.test.ts checks the redirect
   'GET /shop': 'redirect to the home page',
+  // answers 301 to /about; test/restyle.test.ts checks the redirect
+  'GET /pages/about-us': 'redirect to the About us page',
 };
 
 const CONTRACT = join(import.meta.dirname, '../contract/shapes.json');

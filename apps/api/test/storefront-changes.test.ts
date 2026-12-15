@@ -99,14 +99,24 @@ describe('home page banners', () => {
     expect(home.banners.map((s: { title: string }) => s.title)).toEqual(['Sunday family lunch', 'Father and son']);
     // a banner missing from the list is refused
     expect((await owner.put('/home-slides/order', { ids: [b2.id], placement: 'banner' })).status).not.toBe(204);
-    // with the banner film on (the default), the page preloads the film's poster
+    // no banner video uploaded yet: the first photo preload is the carousel slide, never a banner
     let page = await store().get('/').set('Accept-Encoding', 'identity');
-    expect(page.text).toContain('/video/hero-poster.jpg');
-    // with it off, the first photo preload is the carousel slide, never a banner
-    await owner.patch('/home-sections', { heroVideo: false }).expect(200);
-    page = await store().get('/').set('Accept-Encoding', 'identity');
     expect(page.text).toContain(slide.image_key);
     expect(page.text).not.toContain(b1.image_key);
+    // with a video and its still image, the still is preloaded instead
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(64)]);
+    await owner.agent.put('/api/v1/admin/home-sections/media/heroVideo').set('X-Requested-With', 'adlouni-admin').attach('file', mp4, 'film.mp4').expect(200);
+    const set = await owner.agent.put('/api/v1/admin/home-sections/media/heroPoster').set('X-Requested-With', 'adlouni-admin').attach('file', await pngBuffer(), 'still.png').expect(200);
+    const posterKey = set.body.hero.poster.key as string;
+    const preload = (html: string) => /<link rel="preload" as="image"[^>]*>/.exec(html)?.[0] ?? '';
+    page = await store().get('/').set('Accept-Encoding', 'identity');
+    expect(preload(page.text)).toContain(posterKey);
+    expect(page.text).not.toContain(slide.image_key);
+    // with it off, the carousel slide again
+    await owner.patch('/home-sections', { heroVideo: false }).expect(200);
+    page = await store().get('/').set('Accept-Encoding', 'identity');
+    expect(preload(page.text)).toContain(slide.image_key);
+    expect(preload(page.text)).not.toContain(posterKey);
   });
 });
 

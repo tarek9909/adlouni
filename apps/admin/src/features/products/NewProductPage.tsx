@@ -117,7 +117,7 @@ export default function NewProductPage() {
       {guard.dialog}
       <PageHeader back={{ to: '/products', label: 'Products' }} title="New product" description="The basics, sizes, colours and how many you have. You add photos on the next screen." />
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <DetailsCard v={v} set={form.set} errors={form.errors} />
           <Card title="Sizes and colours">
             <div className="flex flex-col gap-5">

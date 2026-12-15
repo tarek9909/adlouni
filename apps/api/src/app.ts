@@ -25,6 +25,15 @@ import { seoRouter } from './modules/seo.ts';
 import { staffRouter } from './modules/staff.ts';
 import { storeRouter } from './modules/store.ts';
 
+/** The photo storage's origin when it is on another host (an S3 bucket or a CDN), for media-src. */
+function mediaOrigin(): string[] {
+  try {
+    return /^https?:\/\//.test(config.MEDIA_PUBLIC_URL) ? [new URL(config.MEDIA_PUBLIC_URL).origin] : [];
+  } catch {
+    return [];
+  }
+}
+
 export function buildApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -40,6 +49,8 @@ export function buildApp() {
         directives: {
           defaultSrc: ["'self'"],
           imgSrc: ["'self'", 'data:', 'https:'],
+          // the home page's banner video is served from the photo storage (local /media or the S3 bucket)
+          mediaSrc: ["'self'", ...mediaOrigin()],
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],

@@ -18,7 +18,7 @@ test('products: create with sizes and colours, set stock, upload photos, make co
   await page.goto('/products/new');
   // the form explains what is missing before anything is sent
   await page.getByRole('button', { name: 'Create product' }).click();
-  await expect(page.getByText('Add at least one colour').first()).toBeVisible();
+  await expect(page.getByText('Give the product a title.').first()).toBeVisible();
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Category').click();
   await page.getByRole('option').nth(1).click();

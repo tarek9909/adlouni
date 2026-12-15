@@ -74,7 +74,7 @@
     <li>Promotions (sales)</li>
     <li>Promo codes</li>
     <li>Loyalty and campaigns</li>
-    <li>Home page: carousel and lifestyle banners</li>
+    <li>Home page: sections, carousel and lifestyle banners</li>
     <li>Info pages (About us, Delivery, Returns…)</li>
     <li>Delivery regions and fees</li>
     <li>Reports</li>
@@ -306,10 +306,32 @@
 
 <!-- 13 -->
 <section class="chapter">
-  <h1>13. Home page: carousel and lifestyle banners</h1>
-  <p><span class="ui">Home page</span> controls the photos on the store's home page.</p>
+  <h1>13. Home page: sections, carousel and lifestyle banners</h1>
+  <p><span class="ui">Home page</span> controls everything on the store's home page: every word, photo and the banner video, which sections show and in what order.</p>
+  <h3>Page sections <span class="new">NEW</span></h3>
+  <p>The <i>Page sections</i> box lists the home page from top to bottom: the top band, the banner, then the sections, then the search and browser tab text.</p>
+  <ul>
+    <li><b>Order</b>: drag a section by its handle (or press Space on the handle, the arrow keys, then Space again). The store follows straight away.</li>
+    <li><b>Hide or show</b>: the eye button. A hidden section leaves no gap.</li>
+    <li><b>Change words and photos</b>: the pencil opens the section. Photos and the video upload as soon as you choose them; the words are kept when you press <span class="ui">Save</span>. <span class="ui">Reset to the original wording</span> puts the store's first wording back (your photos and choices stay).</li>
+  </ul>
+  <div class="tip"><b>Italic words in titles</b>Put stars around the words shown in italics: <code>Worn *well*</code>. Without stars the last word is in italics. A new line in a title starts a new line on the store. The editor shows a preview.</div>
+  <table>
+    <tr><th style="width:28%">Section</th><th>What you can change</th></tr>
+    <tr><td>Top band</td><td>The scrolling messages above the header (up to 9), and whether “Sale &amp; deals on now” is added while a sale runs. The first message is the same as <i>Settings → Top bar text</i>.</td></tr>
+    <tr><td>Banner</td><td>The banner video (MP4 or WebM, up to 40 MB; under 8 MB plays sooner on phones), its still image (shown while it loads and on slow connections), whether the video plays, the small line above the headline and the round seal. The headlines are the carousel slides below.</td></tr>
+    <tr><td>Sale strip</td><td>Its link text. It shows by itself while a sale runs.</td></tr>
+    <tr><td>Shop by category, Featured pieces</td><td>The small label and the title; how many featured pieces show (4 to 12).</td></tr>
+    <tr><td>Piece of the week</td><td><b>Automatic</b>: every Monday the store picks the best seller of the last 4 weeks that has a “worn by a model” photo and is in stock in at least two sizes, and keeps it all week (never the same piece two weeks running). <b>I choose</b>: pick the product, the colour shown first, and if you want your own photo, title and text. If your piece sells out or is hidden, the automatic pick shows until it is back, and the box says so.</td></tr>
+    <tr><td>Spotlight</td><td>The category (or automatic), up to four pieces, its own photo (else the category's photo), the small label and the button. <code>{count}</code> is the number of pieces and <code>{category}</code> the category's name.</td></tr>
+    <tr><td>Our story</td><td>The two photos with their descriptions, the label, title and text, up to four figures (a whole number counts up; <code>{branches}</code> is your number of branches) and the button.</td></tr>
+    <tr><td>Lookbook</td><td><b>Automatic</b> (photos marked <i>worn by a model</i>, featured products first) or <b>I choose</b>: tick up to 12 worn photos and drag them into order. The label, title and the line on the right.</td></tr>
+    <tr><td>Services strip</td><td>Up to four promises, each with an icon, a title and a line.</td></tr>
+    <tr><td>Dressed by family</td><td>The sentence (write <code>[1]</code> and <code>[2]</code> where the two small photos sit), the two small photos, the link and the signature.</td></tr>
+    <tr><td>Search and browser tab</td><td>The home page's title in the browser tab and in Google (<code>{store}</code> is the store's name), and the description under it.</td></tr>
+  </table>
   <h3>Carousel slides</h3>
-  <p>The headlines at the very top, shown one after another over the family film (or over each slide's own photo when the film is off, see <i>Home page sections</i> below). The store always starts with “Dressed by family.”, then your slides. Each slide has a photo, a title, optional text, a button text and a link (for example <code>/c/jackets</code>). You can schedule it (<i>Show from / Show until</i>) and add a countdown to a promotion. Drag to change the order; use the switch to hide a slide without deleting it.</p>
+  <p>The headlines at the very top, shown one after another over the banner video (or over each slide's own photo when the video is off). Each slide has a photo, a title, optional text, a button text and a link (for example <code>/c/jackets</code>), and if you want a <b>second button</b> beside the first (for example “Our story” to <code>/about</code>). You can schedule it (<i>Show from / Show until</i>) and add a countdown to a promotion. Drag to change the order; use the switch to hide a slide without deleting it.</p>
   <h3>Lifestyle banners <span class="new">NEW</span></h3>
   <p>Photos of people wearing your pieces, shown two side by side after <i>Featured pieces</i> (a last odd one runs full width). The banner's <i>Text</i> shows as a small label above the title, for example “Classics · M to 6XL”.</p>
   <ol class="steps">
@@ -319,14 +341,6 @@
     <li>Save. Drag banners to change their order.</li>
   </ol>
   <figure><img src="img/admin-home-page.png" alt=""><figcaption>Home page: carousel slides and lifestyle banners.</figcaption></figure>
-  <h3>Home page sections <span class="new">NEW</span></h3>
-  <p>The box on the right of the <span class="ui">Home page</span> screen:</p>
-  <ul>
-    <li><b>Family film behind the slides</b>: on, the top of the store plays the family film under your slides; off, each slide shows its own photo.</li>
-    <li><b>Piece of the week</b>: one product shown large on a dark band, with its own colour and size buttons. Choose the product and the colour shown first, or leave it on automatic (the newest featured piece with a worn photo).</li>
-    <li><b>Spotlight</b>: a category's photo beside four of its pieces. Choose the category and up to four pieces; empty places are filled from the category.</li>
-  </ul>
-  <div class="tip"><b>What else is on the home page</b>Shop by category (from Categories, with each category's photo), Featured pieces (products with Featured on, chapter 6), the family story, the lookbook (photos marked <i>worn by a model</i> on products) and the sale strip (when a promotion runs).</div>
   <h3>Links you can use</h3>
   <table>
     <tr><th style="width:40%">Link</th><th>Opens</th></tr>
@@ -420,7 +434,7 @@
 <section class="chapter">
   <h1>20. What your customers see</h1>
   <h3>The home page</h3>
-  <p>From top to bottom: the film with your slides as headlines, the sale strip (when a sale runs), the family sentence, <b>Shop by category</b>, <b>Featured pieces</b>, the lifestyle banners, the <b>Piece of the week</b>, the <b>Spotlight</b>, the family story, the <b>Lookbook</b>, and the store's promises (cash on delivery, no account needed, easy exchanges, delivery across Lebanon).</p>
+  <p>The banner video with your slides as headlines, then the sections in the order set on the <span class="ui">Home page</span> screen (chapter 13). As shipped: the sale strip (when a sale runs), <b>Shop by category</b>, <b>Featured pieces</b>, the lifestyle banners, the <b>Piece of the week</b>, the <b>Spotlight</b>, the family story, the <b>Lookbook</b>, the store's promises, and the family sentence.</p>
   <figure class="phone"><img src="img/store-home-phone.png" alt=""><figcaption>The home page on a phone.</figcaption></figure>
   <h3>The menu</h3>
   <p>Home, every category, <b>Sale &amp; deals</b> <span class="new">NEW</span>, <b>About us</b> <span class="new">NEW</span>, and the help pages. The footer adds “Talk to us” with your phone number <span class="new">NEW</span>, WhatsApp and email.</p>

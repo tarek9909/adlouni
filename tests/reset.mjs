@@ -16,6 +16,7 @@ const inputs = [
   'apps/api/src/lib/images.ts',
   'apps/api/scripts/e2e-reset.ts',
   'apps/api/scripts/seed-demo-media.ts',
+  'apps/api/src/db/seed-home-media.ts',
 ];
 const h = createHash('sha256');
 for (const f of inputs) h.update(f).update(readFileSync(at(f)));
@@ -30,6 +31,8 @@ if (existsSync(`${cache}/dump.sql`) && !process.argv.includes('--rebuild')) {
 } else {
   run('scripts/e2e-reset.ts');
   run('scripts/seed-demo-media.ts');
+  // the home page's banner video, still image and story photos (docs/home-dynamic-plan.md §7)
+  run('src/db/seed-home-media.ts');
   rmSync(at('tests/.e2e-cache'), { recursive: true, force: true });
   mkdirSync(cache, { recursive: true });
   const dump = execSync('docker exec adlouni-mysql-testall mysqldump -uroot -pe2eroot --default-character-set=utf8mb4 --single-transaction --skip-comments --no-tablespaces adlouni', { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });

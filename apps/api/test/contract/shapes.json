@@ -1,4 +1,1091 @@
 {
+ "DELETE /api/v1/admin/home-sections/media/:slot": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "heroVideo": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "hero": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "video": {
+      "t": [
+       "null"
+      ]
+     },
+     "poster": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "showSeal": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "poster",
+     "showSeal",
+     "video"
+    ]
+   },
+   "band": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "messages": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "saleNote": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "lead": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "lead",
+     "messages",
+     "saleNote"
+    ]
+   },
+   "sections": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "visible": {
+       "t": [
+        "boolean"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "visible"
+     ]
+    }
+   },
+   "sale": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "button": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "button"
+    ]
+   },
+   "categories": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "linkLabel": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "linkLabel",
+     "title"
+    ]
+   },
+   "featured": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "limit": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "limit",
+     "title"
+    ]
+   },
+   "pieceOfWeek": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "mode": {
+      "t": [
+       "string"
+      ]
+     },
+     "productId": {
+      "t": [
+       "null"
+      ]
+     },
+     "colourId": {
+      "t": [
+       "null"
+      ]
+     },
+     "photo": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "text": {
+      "t": [
+       "string"
+      ]
+     },
+     "product": {
+      "t": [
+       "null"
+      ]
+     },
+     "colours": {
+      "t": [
+       "array"
+      ]
+     },
+     "current": {
+      "t": [
+       "null"
+      ]
+     }
+    },
+    "req": [
+     "colourId",
+     "colours",
+     "current",
+     "eyebrow",
+     "mode",
+     "photo",
+     "product",
+     "productId",
+     "text",
+     "title"
+    ]
+   },
+   "spotlight": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "categoryId": {
+      "t": [
+       "null"
+      ]
+     },
+     "productIds": {
+      "t": [
+       "array"
+      ]
+     },
+     "photo": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "button": {
+      "t": [
+       "string"
+      ]
+     },
+     "products": {
+      "t": [
+       "array"
+      ]
+     }
+    },
+    "req": [
+     "button",
+     "categoryId",
+     "eyebrow",
+     "photo",
+     "productIds",
+     "products"
+    ]
+   },
+   "story": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "photo1": {
+      "t": [
+       "null"
+      ]
+     },
+     "photo2": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "text": {
+      "t": [
+       "string"
+      ]
+     },
+     "figures": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "label": {
+         "t": [
+          "string"
+         ]
+        },
+        "value": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "label",
+        "value"
+       ]
+      }
+     },
+     "button": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "label": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       },
+       "icon": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "icon",
+       "label",
+       "url"
+      ]
+     }
+    },
+    "req": [
+     "button",
+     "eyebrow",
+     "figures",
+     "photo1",
+     "photo2",
+     "text",
+     "title"
+    ]
+   },
+   "lookbook": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "mode": {
+      "t": [
+       "string"
+      ]
+     },
+     "photoIds": {
+      "t": [
+       "array"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "hint": {
+      "t": [
+       "string"
+      ]
+     },
+     "photos": {
+      "t": [
+       "array"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "hint",
+     "mode",
+     "photoIds",
+     "photos",
+     "title"
+    ]
+   },
+   "services": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "icon": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "icon",
+      "text",
+      "title"
+     ]
+    }
+   },
+   "statement": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "sentence": {
+      "t": [
+       "string"
+      ]
+     },
+     "pill1": {
+      "t": [
+       "null"
+      ]
+     },
+     "pill2": {
+      "t": [
+       "null"
+      ]
+     },
+     "link": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "label": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "label",
+       "url"
+      ]
+     },
+     "signature": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "link",
+     "pill1",
+     "pill2",
+     "sentence",
+     "signature"
+    ]
+   },
+   "seo": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "description": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "description",
+     "title"
+    ]
+   },
+   "branches": {
+    "t": [
+     "number"
+    ]
+   },
+   "storeName": {
+    "t": [
+     "string"
+    ]
+   },
+   "defaults": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "heroVideo": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "hero": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "video": {
+        "t": [
+         "null"
+        ]
+       },
+       "poster": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "showSeal": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "poster",
+       "showSeal",
+       "video"
+      ]
+     },
+     "band": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "messages": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "saleNote": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "messages",
+       "saleNote"
+      ]
+     },
+     "sections": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "visible": {
+         "t": [
+          "boolean"
+         ]
+        }
+       },
+       "req": [
+        "id",
+        "visible"
+       ]
+      }
+     },
+     "sale": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button"
+      ]
+     },
+     "categories": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "linkLabel": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "linkLabel",
+       "title"
+      ]
+     },
+     "featured": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "limit": {
+        "t": [
+         "number"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "limit",
+       "title"
+      ]
+     },
+     "pieceOfWeek": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "productId": {
+        "t": [
+         "null"
+        ]
+       },
+       "colourId": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "colourId",
+       "eyebrow",
+       "mode",
+       "photo",
+       "productId",
+       "text",
+       "title"
+      ]
+     },
+     "spotlight": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "categoryId": {
+        "t": [
+         "null"
+        ]
+       },
+       "productIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "categoryId",
+       "eyebrow",
+       "photo",
+       "productIds"
+      ]
+     },
+     "story": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "photo1": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo2": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "figures": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "label": {
+           "t": [
+            "string"
+           ]
+          },
+          "value": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "label",
+          "value"
+         ]
+        }
+       },
+       "button": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         },
+         "icon": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "icon",
+         "label",
+         "url"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "eyebrow",
+       "figures",
+       "photo1",
+       "photo2",
+       "text",
+       "title"
+      ]
+     },
+     "lookbook": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "photoIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "hint": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "hint",
+       "mode",
+       "photoIds",
+       "title"
+      ]
+     },
+     "services": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "icon": {
+         "t": [
+          "string"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "icon",
+        "text",
+        "title"
+       ]
+      }
+     },
+     "statement": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "sentence": {
+        "t": [
+         "string"
+        ]
+       },
+       "pill1": {
+        "t": [
+         "null"
+        ]
+       },
+       "pill2": {
+        "t": [
+         "null"
+        ]
+       },
+       "link": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "label",
+         "url"
+        ]
+       },
+       "signature": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "link",
+       "pill1",
+       "pill2",
+       "sentence",
+       "signature"
+      ]
+     },
+     "seo": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "description": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "description",
+       "title"
+      ]
+     }
+    },
+    "req": [
+     "band",
+     "categories",
+     "featured",
+     "hero",
+     "heroVideo",
+     "lookbook",
+     "pieceOfWeek",
+     "sale",
+     "sections",
+     "seo",
+     "services",
+     "spotlight",
+     "statement",
+     "story"
+    ]
+   }
+  },
+  "req": [
+   "band",
+   "branches",
+   "categories",
+   "defaults",
+   "featured",
+   "hero",
+   "heroVideo",
+   "lookbook",
+   "pieceOfWeek",
+   "sale",
+   "sections",
+   "seo",
+   "services",
+   "spotlight",
+   "statement",
+   "storeName",
+   "story"
+  ]
+ },
  "DELETE /api/v1/admin/products/:id/colours/:colourId": {
   "t": [
    "object"
@@ -429,6 +1516,11 @@
         "number"
        ]
       },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
       "storage_key": {
        "t": [
         "string"
@@ -487,6 +1579,7 @@
       "height",
       "id",
       "is_cover",
+      "kind",
       "sort_order",
       "storage_key",
       "urls",
@@ -685,6 +1778,11 @@
         "price_cents": {
          "t": [
           "number"
+         ]
+        },
+        "kind": {
+         "t": [
+          "string"
          ]
         },
         "isCover": {
@@ -1119,6 +2217,12 @@
         "string"
        ]
       },
+      "blurb": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
       "image_key": {
        "t": [
         "null",
@@ -1155,6 +2259,7 @@
       }
      },
      "req": [
+      "blurb",
       "id",
       "image",
       "image_key",
@@ -1512,6 +2617,26 @@
         "string"
        ]
       },
+      "street": {
+       "t": [
+        "null"
+       ]
+      },
+      "building": {
+       "t": [
+        "null"
+       ]
+      },
+      "floor": {
+       "t": [
+        "null"
+       ]
+      },
+      "reference_point": {
+       "t": [
+        "null"
+       ]
+      },
       "note": {
        "t": [
         "null"
@@ -1533,9 +2658,13 @@
      "req": [
       "address",
       "area",
+      "building",
+      "floor",
       "id",
       "last_used_at",
-      "note"
+      "note",
+      "reference_point",
+      "street"
      ]
     }
    },
@@ -1750,6 +2879,1287 @@
    "items"
   ]
  },
+ "GET /api/v1/admin/home-sections": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "heroVideo": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "hero": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "video": {
+      "t": [
+       "null"
+      ]
+     },
+     "poster": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "showSeal": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "poster",
+     "showSeal",
+     "video"
+    ]
+   },
+   "band": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "messages": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "saleNote": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "lead": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "lead",
+     "messages",
+     "saleNote"
+    ]
+   },
+   "sections": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "visible": {
+       "t": [
+        "boolean"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "visible"
+     ]
+    }
+   },
+   "sale": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "button": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "button"
+    ]
+   },
+   "categories": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "linkLabel": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "linkLabel",
+     "title"
+    ]
+   },
+   "featured": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "limit": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "limit",
+     "title"
+    ]
+   },
+   "pieceOfWeek": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "mode": {
+      "t": [
+       "string"
+      ]
+     },
+     "productId": {
+      "t": [
+       "null",
+       "number"
+      ]
+     },
+     "colourId": {
+      "t": [
+       "null",
+       "number"
+      ]
+     },
+     "photo": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "key": {
+        "t": [
+         "string"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "key",
+       "url"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "text": {
+      "t": [
+       "string"
+      ]
+     },
+     "product": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "inStock": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "cover": {
+        "t": [
+         "null"
+        ]
+       }
+      },
+      "req": [
+       "cover",
+       "id",
+       "inStock",
+       "status",
+       "title"
+      ]
+     },
+     "colours": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "name": {
+         "t": [
+          "string"
+         ]
+        },
+        "hex": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "hex",
+        "id",
+        "name"
+       ]
+      }
+     },
+     "current": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "productId": {
+        "t": [
+         "number"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "colour": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "source": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "colour",
+       "productId",
+       "source",
+       "title"
+      ]
+     }
+    },
+    "req": [
+     "colourId",
+     "colours",
+     "current",
+     "eyebrow",
+     "mode",
+     "photo",
+     "product",
+     "productId",
+     "text",
+     "title"
+    ]
+   },
+   "spotlight": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "categoryId": {
+      "t": [
+       "null"
+      ]
+     },
+     "productIds": {
+      "t": [
+       "array"
+      ]
+     },
+     "photo": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "button": {
+      "t": [
+       "string"
+      ]
+     },
+     "products": {
+      "t": [
+       "array"
+      ]
+     }
+    },
+    "req": [
+     "button",
+     "categoryId",
+     "eyebrow",
+     "photo",
+     "productIds",
+     "products"
+    ]
+   },
+   "story": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "photo1": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "key": {
+        "t": [
+         "string"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "key",
+       "url"
+      ]
+     },
+     "photo2": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "text": {
+      "t": [
+       "string"
+      ]
+     },
+     "figures": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "label": {
+         "t": [
+          "string"
+         ]
+        },
+        "value": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "label",
+        "value"
+       ]
+      }
+     },
+     "button": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "label": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       },
+       "icon": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "icon",
+       "label",
+       "url"
+      ]
+     }
+    },
+    "req": [
+     "button",
+     "eyebrow",
+     "figures",
+     "photo1",
+     "photo2",
+     "text",
+     "title"
+    ]
+   },
+   "lookbook": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "mode": {
+      "t": [
+       "string"
+      ]
+     },
+     "photoIds": {
+      "t": [
+       "array"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "hint": {
+      "t": [
+       "string"
+      ]
+     },
+     "photos": {
+      "t": [
+       "array"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "hint",
+     "mode",
+     "photoIds",
+     "photos",
+     "title"
+    ]
+   },
+   "services": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "icon": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "icon",
+      "text",
+      "title"
+     ]
+    }
+   },
+   "statement": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "sentence": {
+      "t": [
+       "string"
+      ]
+     },
+     "pill1": {
+      "t": [
+       "null"
+      ]
+     },
+     "pill2": {
+      "t": [
+       "null"
+      ]
+     },
+     "link": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "label": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "label",
+       "url"
+      ]
+     },
+     "signature": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "link",
+     "pill1",
+     "pill2",
+     "sentence",
+     "signature"
+    ]
+   },
+   "seo": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "description": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "description",
+     "title"
+    ]
+   },
+   "branches": {
+    "t": [
+     "number"
+    ]
+   },
+   "storeName": {
+    "t": [
+     "string"
+    ]
+   },
+   "defaults": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "heroVideo": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "hero": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "video": {
+        "t": [
+         "null"
+        ]
+       },
+       "poster": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "showSeal": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "poster",
+       "showSeal",
+       "video"
+      ]
+     },
+     "band": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "messages": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "saleNote": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "messages",
+       "saleNote"
+      ]
+     },
+     "sections": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "visible": {
+         "t": [
+          "boolean"
+         ]
+        }
+       },
+       "req": [
+        "id",
+        "visible"
+       ]
+      }
+     },
+     "sale": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button"
+      ]
+     },
+     "categories": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "linkLabel": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "linkLabel",
+       "title"
+      ]
+     },
+     "featured": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "limit": {
+        "t": [
+         "number"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "limit",
+       "title"
+      ]
+     },
+     "pieceOfWeek": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "productId": {
+        "t": [
+         "null"
+        ]
+       },
+       "colourId": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "colourId",
+       "eyebrow",
+       "mode",
+       "photo",
+       "productId",
+       "text",
+       "title"
+      ]
+     },
+     "spotlight": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "categoryId": {
+        "t": [
+         "null"
+        ]
+       },
+       "productIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "categoryId",
+       "eyebrow",
+       "photo",
+       "productIds"
+      ]
+     },
+     "story": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "photo1": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo2": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "figures": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "label": {
+           "t": [
+            "string"
+           ]
+          },
+          "value": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "label",
+          "value"
+         ]
+        }
+       },
+       "button": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         },
+         "icon": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "icon",
+         "label",
+         "url"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "eyebrow",
+       "figures",
+       "photo1",
+       "photo2",
+       "text",
+       "title"
+      ]
+     },
+     "lookbook": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "photoIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "hint": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "hint",
+       "mode",
+       "photoIds",
+       "title"
+      ]
+     },
+     "services": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "icon": {
+         "t": [
+          "string"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "icon",
+        "text",
+        "title"
+       ]
+      }
+     },
+     "statement": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "sentence": {
+        "t": [
+         "string"
+        ]
+       },
+       "pill1": {
+        "t": [
+         "null"
+        ]
+       },
+       "pill2": {
+        "t": [
+         "null"
+        ]
+       },
+       "link": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "label",
+         "url"
+        ]
+       },
+       "signature": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "link",
+       "pill1",
+       "pill2",
+       "sentence",
+       "signature"
+      ]
+     },
+     "seo": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "description": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "description",
+       "title"
+      ]
+     }
+    },
+    "req": [
+     "band",
+     "categories",
+     "featured",
+     "hero",
+     "heroVideo",
+     "lookbook",
+     "pieceOfWeek",
+     "sale",
+     "sections",
+     "seo",
+     "services",
+     "spotlight",
+     "statement",
+     "story"
+    ]
+   }
+  },
+  "req": [
+   "band",
+   "branches",
+   "categories",
+   "defaults",
+   "featured",
+   "hero",
+   "heroVideo",
+   "lookbook",
+   "pieceOfWeek",
+   "sale",
+   "sections",
+   "seo",
+   "services",
+   "spotlight",
+   "statement",
+   "storeName",
+   "story"
+  ]
+ },
+ "GET /api/v1/admin/home-sections/lookbook-photos": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "items": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "url": {
+       "t": [
+        "string"
+       ]
+      },
+      "productId": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "productId",
+      "status",
+      "title",
+      "url"
+     ]
+    }
+   }
+  },
+  "req": [
+   "items"
+  ]
+ },
  "GET /api/v1/admin/home-slides": {
   "t": [
    "object"
@@ -1767,6 +4177,11 @@
       "id": {
        "t": [
         "number"
+       ]
+      },
+      "placement": {
+       "t": [
+        "string"
        ]
       },
       "image_key": {
@@ -1794,6 +4209,16 @@
        "t": [
         "null",
         "string"
+       ]
+      },
+      "second_button_text": {
+       "t": [
+        "null"
+       ]
+      },
+      "second_button_url": {
+       "t": [
+        "null"
        ]
       },
       "promotion_id": {
@@ -1872,7 +4297,10 @@
       "image_key",
       "is_active",
       "link_url",
+      "placement",
       "promotion_id",
+      "second_button_text",
+      "second_button_url",
       "sort_order",
       "starts_at",
       "text",
@@ -2620,6 +5048,30 @@
      "string"
     ]
    },
+   "street": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "building": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "floor": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "reference_point": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
    "note": {
     "t": [
      "null"
@@ -3163,6 +5615,7 @@
    "allowedMoves",
    "area_id",
    "area_name",
+   "building",
    "closed_at",
    "code",
    "code_discount_cents",
@@ -3176,6 +5629,7 @@
    "delivered_at",
    "delivery_fee_cents",
    "exchange_of_order_id",
+   "floor",
    "history",
    "id",
    "idempotency_key",
@@ -3188,10 +5642,12 @@
    "phone",
    "placed_at",
    "promo_savings_cents",
+   "reference_point",
    "returns",
    "rewardCodes",
    "shipped_at",
    "status",
+   "street",
    "subtotal_cents",
    "total_cents",
    "tracking_token",
@@ -3335,6 +5791,30 @@
         "string"
        ]
       },
+      "street": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "building": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "floor": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "reference_point": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
       "note": {
        "t": [
         "null"
@@ -3417,7 +5897,9 @@
      "req": [
       "address",
       "area",
+      "building",
       "cashToCollect",
+      "floor",
       "id",
       "items",
       "name",
@@ -3425,6 +5907,8 @@
       "number",
       "phone",
       "placed_at",
+      "reference_point",
+      "street",
       "total_cents"
      ]
     }
@@ -3603,6 +6087,41 @@
       "cover": {
        "t": [
         "null"
+       ]
+      },
+      "stock_on_hand": {
+       "t": [
+        "number"
+       ]
+      },
+      "stock_reserved": {
+       "t": [
+        "number"
+       ]
+      },
+      "variant_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "variants_low": {
+       "t": [
+        "number"
+       ]
+      },
+      "variants_out": {
+       "t": [
+        "number"
+       ]
+      },
+      "colour_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "size_count": {
+       "t": [
+        "number"
        ]
       }
      },
@@ -3820,6 +6339,11 @@
         "null"
        ]
       },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
       "storage_key": {
        "t": [
         "string"
@@ -3878,6 +6402,7 @@
       "height",
       "id",
       "is_cover",
+      "kind",
       "sort_order",
       "storage_key",
       "urls",
@@ -4645,6 +7170,11 @@
        "string"
       ]
      },
+     "phone": {
+      "t": [
+       "string"
+      ]
+     },
      "currency": {
       "t": [
        "string"
@@ -4666,6 +7196,7 @@
      "currency",
      "defaultCountryCode",
      "name",
+     "phone",
      "timeZone",
      "whatsappNumber"
     ]
@@ -4673,6 +7204,558 @@
    "topBarText": {
     "t": [
      "string"
+    ]
+   },
+   "home": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "heroVideo": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "hero": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "video": {
+        "t": [
+         "null"
+        ]
+       },
+       "poster": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "showSeal": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "poster",
+       "showSeal",
+       "video"
+      ]
+     },
+     "band": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "messages": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "saleNote": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "messages",
+       "saleNote"
+      ]
+     },
+     "sections": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "visible": {
+         "t": [
+          "boolean"
+         ]
+        }
+       },
+       "req": [
+        "id",
+        "visible"
+       ]
+      }
+     },
+     "sale": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button"
+      ]
+     },
+     "categories": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "linkLabel": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "linkLabel",
+       "title"
+      ]
+     },
+     "featured": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "limit": {
+        "t": [
+         "number"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "limit",
+       "title"
+      ]
+     },
+     "pieceOfWeek": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "productId": {
+        "t": [
+         "null"
+        ]
+       },
+       "colourId": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "colourId",
+       "eyebrow",
+       "mode",
+       "photo",
+       "productId",
+       "text",
+       "title"
+      ]
+     },
+     "spotlight": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "categoryId": {
+        "t": [
+         "null"
+        ]
+       },
+       "productIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "categoryId",
+       "eyebrow",
+       "photo",
+       "productIds"
+      ]
+     },
+     "story": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "photo1": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo2": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "figures": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "label": {
+           "t": [
+            "string"
+           ]
+          },
+          "value": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "label",
+          "value"
+         ]
+        }
+       },
+       "button": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         },
+         "icon": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "icon",
+         "label",
+         "url"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "eyebrow",
+       "figures",
+       "photo1",
+       "photo2",
+       "text",
+       "title"
+      ]
+     },
+     "lookbook": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "photoIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "hint": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "hint",
+       "mode",
+       "photoIds",
+       "title"
+      ]
+     },
+     "services": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "icon": {
+         "t": [
+          "string"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "icon",
+        "text",
+        "title"
+       ]
+      }
+     },
+     "statement": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "sentence": {
+        "t": [
+         "string"
+        ]
+       },
+       "pill1": {
+        "t": [
+         "null"
+        ]
+       },
+       "pill2": {
+        "t": [
+         "null"
+        ]
+       },
+       "link": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "label",
+         "url"
+        ]
+       },
+       "signature": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "link",
+       "pill1",
+       "pill2",
+       "sentence",
+       "signature"
+      ]
+     },
+     "seo": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "description": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "description",
+       "title"
+      ]
+     }
+    },
+    "req": [
+     "band",
+     "categories",
+     "featured",
+     "hero",
+     "heroVideo",
+     "lookbook",
+     "pieceOfWeek",
+     "sale",
+     "sections",
+     "seo",
+     "services",
+     "spotlight",
+     "statement",
+     "story"
+    ]
+   },
+   "homeAuto": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {
+     "week": {
+      "t": [
+       "string"
+      ]
+     },
+     "productId": {
+      "t": [
+       "null"
+      ]
+     },
+     "prevProductId": {
+      "t": [
+       "null"
+      ]
+     }
+    },
+    "req": [
+     "prevProductId",
+     "productId",
+     "week"
+    ]
+   },
+   "branches": {
+    "t": [
+     "array"
     ]
    },
    "lowStockThreshold": {
@@ -4731,7 +7814,10 @@
    }
   },
   "req": [
+   "branches",
    "freeDeliveryThresholdCents",
+   "home",
+   "homeAuto",
    "lowStockThreshold",
    "ownerNotifyEmail",
    "refusalLimit",
@@ -5360,18 +8446,165 @@
       },
       "image": {
        "t": [
-        "null"
+        "null",
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      },
+      "hoverImage": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      },
+      "hoverIsLifestyle": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "colours": {
+       "t": [
+        "array"
+       ],
+       "items": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "name": {
+          "t": [
+           "string"
+          ]
+         },
+         "hex": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "hex",
+         "name"
+        ]
+       }
+      },
+      "colourCount": {
+       "t": [
+        "number"
+       ]
+      },
+      "quick": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {
+        "colourId": {
+         "t": [
+          "number"
+         ]
+        },
+        "colour": {
+         "t": [
+          "string"
+         ]
+        },
+        "sizes": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "id": {
+            "t": [
+             "number"
+            ]
+           },
+           "label": {
+            "t": [
+             "string"
+            ]
+           },
+           "inStock": {
+            "t": [
+             "boolean"
+            ]
+           }
+          },
+          "req": [
+           "id",
+           "inStock",
+           "label"
+          ]
+         }
+        }
+       },
+       "req": [
+        "colour",
+        "colourId",
+        "sizes"
        ]
       }
      },
      "req": [
       "badge",
       "category",
+      "colourCount",
+      "colours",
+      "hoverImage",
+      "hoverIsLifestyle",
       "id",
       "image",
       "originalPriceCents",
       "priceCents",
       "promotionEndsAt",
+      "quick",
       "slug",
       "soldOut",
       "title"
@@ -5580,6 +8813,11 @@
         "number"
        ]
       },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
       "width": {
        "t": [
         "number"
@@ -5622,6 +8860,7 @@
       "colourId",
       "height",
       "id",
+      "kind",
       "urls",
       "width"
      ]
@@ -5705,7 +8944,177 @@
    "related": {
     "t": [
      "array"
-    ]
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "category": {
+       "t": [
+        "string"
+       ]
+      },
+      "priceCents": {
+       "t": [
+        "number"
+       ]
+      },
+      "originalPriceCents": {
+       "t": [
+        "null"
+       ]
+      },
+      "badge": {
+       "t": [
+        "null"
+       ]
+      },
+      "promotionEndsAt": {
+       "t": [
+        "null"
+       ]
+      },
+      "soldOut": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "image": {
+       "t": [
+        "null"
+       ]
+      },
+      "hoverImage": {
+       "t": [
+        "null"
+       ]
+      },
+      "hoverIsLifestyle": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "colours": {
+       "t": [
+        "array"
+       ],
+       "items": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "name": {
+          "t": [
+           "string"
+          ]
+         },
+         "hex": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "hex",
+         "name"
+        ]
+       }
+      },
+      "colourCount": {
+       "t": [
+        "number"
+       ]
+      },
+      "quick": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {
+        "colourId": {
+         "t": [
+          "number"
+         ]
+        },
+        "colour": {
+         "t": [
+          "string"
+         ]
+        },
+        "sizes": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "id": {
+            "t": [
+             "number"
+            ]
+           },
+           "label": {
+            "t": [
+             "string"
+            ]
+           },
+           "inStock": {
+            "t": [
+             "boolean"
+            ]
+           }
+          },
+          "req": [
+           "id",
+           "inStock",
+           "label"
+          ]
+         }
+        }
+       },
+       "req": [
+        "colour",
+        "colourId",
+        "sizes"
+       ]
+      }
+     },
+     "req": [
+      "badge",
+      "category",
+      "colourCount",
+      "colours",
+      "hoverImage",
+      "hoverIsLifestyle",
+      "id",
+      "image",
+      "originalPriceCents",
+      "priceCents",
+      "promotionEndsAt",
+      "quick",
+      "slug",
+      "soldOut",
+      "title"
+     ]
+    }
    }
   },
   "req": [
@@ -5790,16 +9199,116 @@
        "t": [
         "null"
        ]
+      },
+      "hoverImage": {
+       "t": [
+        "null"
+       ]
+      },
+      "hoverIsLifestyle": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "colours": {
+       "t": [
+        "array"
+       ],
+       "items": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "name": {
+          "t": [
+           "string"
+          ]
+         },
+         "hex": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "hex",
+         "name"
+        ]
+       }
+      },
+      "colourCount": {
+       "t": [
+        "number"
+       ]
+      },
+      "quick": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "colourId": {
+         "t": [
+          "number"
+         ]
+        },
+        "colour": {
+         "t": [
+          "string"
+         ]
+        },
+        "sizes": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "id": {
+            "t": [
+             "number"
+            ]
+           },
+           "label": {
+            "t": [
+             "string"
+            ]
+           },
+           "inStock": {
+            "t": [
+             "boolean"
+            ]
+           }
+          },
+          "req": [
+           "id",
+           "inStock",
+           "label"
+          ]
+         }
+        }
+       },
+       "req": [
+        "colour",
+        "colourId",
+        "sizes"
+       ]
       }
      },
      "req": [
       "badge",
       "category",
+      "colourCount",
+      "colours",
+      "hoverImage",
+      "hoverIsLifestyle",
       "id",
       "image",
       "originalPriceCents",
       "priceCents",
       "promotionEndsAt",
+      "quick",
       "slug",
       "soldOut",
       "title"
@@ -5831,6 +9340,11 @@
        "string"
       ]
      },
+     "phone": {
+      "t": [
+       "string"
+      ]
+     },
      "currency": {
       "t": [
        "string"
@@ -5846,12 +9360,65 @@
      "contactEmail",
      "currency",
      "name",
+     "phone",
      "whatsappNumber"
     ]
+   },
+   "pages": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "slug": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "slug",
+      "title"
+     ]
+    }
    },
    "topBarText": {
     "t": [
      "string"
+    ]
+   },
+   "band": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "messages": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "saleNote": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "messages",
+     "saleNote"
     ]
    },
    "freeDeliveryThresholdCents": {
@@ -5888,6 +9455,12 @@
         "string"
        ]
       },
+      "blurb": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
       "image": {
        "t": [
         "null"
@@ -5895,6 +9468,7 @@
       }
      },
      "req": [
+      "blurb",
       "id",
       "image",
       "name",
@@ -5993,6 +9567,44 @@
      ]
     }
    },
+   "branches": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "address": {
+       "t": [
+        "string"
+       ]
+      },
+      "hours": {
+       "t": [
+        "string"
+       ]
+      },
+      "mapUrl": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "address",
+      "hours",
+      "mapUrl",
+      "name"
+     ]
+    }
+   },
    "saleOn": {
     "t": [
      "boolean"
@@ -6000,10 +9612,13 @@
    }
   },
   "req": [
+   "band",
+   "branches",
    "categories",
    "colours",
    "deliveryAreas",
    "freeDeliveryThresholdCents",
+   "pages",
    "saleOn",
    "sizes",
    "store",
@@ -6015,6 +9630,71 @@
    "object"
   ],
   "keys": {
+   "sections": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "string"
+     ]
+    }
+   },
+   "hero": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "video": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "url": {
+        "t": [
+         "string"
+        ]
+       },
+       "type": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "type",
+       "url"
+      ]
+     },
+     "poster": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "showSeal": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "poster",
+     "showSeal",
+     "video"
+    ]
+   },
+   "heroVideo": {
+    "t": [
+     "boolean"
+    ]
+   },
    "slides": {
     "t": [
      "array"
@@ -6046,8 +9726,8 @@
       },
       "button_text": {
        "t": [
-        "string",
-        "null"
+        "null",
+        "string"
        ]
       },
       "link_url": {
@@ -6056,6 +9736,11 @@
        ]
       },
       "countdown_to": {
+       "t": [
+        "null"
+       ]
+      },
+      "more": {
        "t": [
         "null"
        ]
@@ -6091,6 +9776,85 @@
      "req": [
       "button_text",
       "countdown_to",
+      "id",
+      "image",
+      "image_key",
+      "link_url",
+      "more",
+      "text",
+      "title"
+     ]
+    }
+   },
+   "banners": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "image_key": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "null"
+       ]
+      },
+      "button_text": {
+       "t": [
+        "null"
+       ]
+      },
+      "link_url": {
+       "t": [
+        "null"
+       ]
+      },
+      "image": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "button_text",
       "id",
       "image",
       "image_key",
@@ -6156,18 +9920,141 @@
       },
       "image": {
        "t": [
+        "null",
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      },
+      "hoverImage": {
+       "t": [
         "null"
+       ]
+      },
+      "hoverIsLifestyle": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "colours": {
+       "t": [
+        "array"
+       ],
+       "items": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "name": {
+          "t": [
+           "string"
+          ]
+         },
+         "hex": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "hex",
+         "name"
+        ]
+       }
+      },
+      "colourCount": {
+       "t": [
+        "number"
+       ]
+      },
+      "quick": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "colourId": {
+         "t": [
+          "number"
+         ]
+        },
+        "colour": {
+         "t": [
+          "string"
+         ]
+        },
+        "sizes": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "id": {
+            "t": [
+             "number"
+            ]
+           },
+           "label": {
+            "t": [
+             "string"
+            ]
+           },
+           "inStock": {
+            "t": [
+             "boolean"
+            ]
+           }
+          },
+          "req": [
+           "id",
+           "inStock",
+           "label"
+          ]
+         }
+        }
+       },
+       "req": [
+        "colour",
+        "colourId",
+        "sizes"
        ]
       }
      },
      "req": [
       "badge",
       "category",
+      "colourCount",
+      "colours",
+      "hoverImage",
+      "hoverIsLifestyle",
       "id",
       "image",
       "originalPriceCents",
       "priceCents",
       "promotionEndsAt",
+      "quick",
       "slug",
       "soldOut",
       "title"
@@ -6193,6 +10080,11 @@
         "number"
        ]
       },
+      "parent_id": {
+       "t": [
+        "null"
+       ]
+      },
       "name": {
        "t": [
         "string"
@@ -6203,7 +10095,7 @@
         "string"
        ]
       },
-      "image_key": {
+      "blurb": {
        "t": [
         "null",
         "string"
@@ -6241,24 +10133,1454 @@
         "medium",
         "small"
        ]
+      },
+      "cover": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      }
+     },
+     "req": [
+      "blurb",
+      "cover",
+      "id",
+      "image",
+      "name",
+      "parent_id",
+      "product_count",
+      "slug"
+     ]
+    }
+   },
+   "pieceOfWeek": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {
+     "product": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "slug": {
+        "t": [
+         "string"
+        ]
+       },
+       "description": {
+        "t": [
+         "null"
+        ]
+       },
+       "fabricCare": {
+        "t": [
+         "null"
+        ]
+       },
+       "category": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "name": {
+          "t": [
+           "string"
+          ]
+         },
+         "slug": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "name",
+         "slug"
+        ]
+       },
+       "priceCents": {
+        "t": [
+         "number"
+        ]
+       },
+       "originalPriceCents": {
+        "t": [
+         "null"
+        ]
+       },
+       "badge": {
+        "t": [
+         "null"
+        ]
+       },
+       "promotionEndsAt": {
+        "t": [
+         "null"
+        ]
+       },
+       "sizes": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "id": {
+           "t": [
+            "number"
+           ]
+          },
+          "label": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "id",
+          "label"
+         ]
+        }
+       },
+       "colours": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "id": {
+           "t": [
+            "number"
+           ]
+          },
+          "name": {
+           "t": [
+            "string"
+           ]
+          },
+          "hex": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "hex",
+          "id",
+          "name"
+         ]
+        }
+       },
+       "availability": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "colourId": {
+           "t": [
+            "number"
+           ]
+          },
+          "sizeId": {
+           "t": [
+            "number"
+           ]
+          },
+          "inStock": {
+           "t": [
+            "boolean"
+           ]
+          },
+          "left": {
+           "t": [
+            "null"
+           ]
+          }
+         },
+         "req": [
+          "colourId",
+          "inStock",
+          "left",
+          "sizeId"
+         ]
+        }
+       },
+       "photos": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "id": {
+           "t": [
+            "number"
+           ]
+          },
+          "colourId": {
+           "t": [
+            "null",
+            "number"
+           ]
+          },
+          "kind": {
+           "t": [
+            "string"
+           ]
+          },
+          "width": {
+           "t": [
+            "number"
+           ]
+          },
+          "height": {
+           "t": [
+            "number"
+           ]
+          },
+          "urls": {
+           "t": [
+            "object"
+           ],
+           "keys": {
+            "small": {
+             "t": [
+              "string"
+             ]
+            },
+            "medium": {
+             "t": [
+              "string"
+             ]
+            },
+            "large": {
+             "t": [
+              "string"
+             ]
+            }
+           },
+           "req": [
+            "large",
+            "medium",
+            "small"
+           ]
+          }
+         },
+         "req": [
+          "colourId",
+          "height",
+          "id",
+          "kind",
+          "urls",
+          "width"
+         ]
+        }
+       },
+       "sizeGuide": {
+        "t": [
+         "null"
+        ]
+       },
+       "related": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "id": {
+           "t": [
+            "number"
+           ]
+          },
+          "title": {
+           "t": [
+            "string"
+           ]
+          },
+          "slug": {
+           "t": [
+            "string"
+           ]
+          },
+          "category": {
+           "t": [
+            "string"
+           ]
+          },
+          "priceCents": {
+           "t": [
+            "number"
+           ]
+          },
+          "originalPriceCents": {
+           "t": [
+            "null"
+           ]
+          },
+          "badge": {
+           "t": [
+            "null"
+           ]
+          },
+          "promotionEndsAt": {
+           "t": [
+            "null"
+           ]
+          },
+          "soldOut": {
+           "t": [
+            "boolean"
+           ]
+          },
+          "image": {
+           "t": [
+            "null",
+            "object"
+           ],
+           "keys": {
+            "small": {
+             "t": [
+              "string"
+             ]
+            },
+            "medium": {
+             "t": [
+              "string"
+             ]
+            },
+            "large": {
+             "t": [
+              "string"
+             ]
+            }
+           },
+           "req": [
+            "large",
+            "medium",
+            "small"
+           ]
+          },
+          "hoverImage": {
+           "t": [
+            "null"
+           ]
+          },
+          "hoverIsLifestyle": {
+           "t": [
+            "boolean"
+           ]
+          },
+          "colours": {
+           "t": [
+            "array"
+           ],
+           "items": {
+            "t": [
+             "object"
+            ],
+            "keys": {
+             "name": {
+              "t": [
+               "string"
+              ]
+             },
+             "hex": {
+              "t": [
+               "string"
+              ]
+             }
+            },
+            "req": [
+             "hex",
+             "name"
+            ]
+           }
+          },
+          "colourCount": {
+           "t": [
+            "number"
+           ]
+          },
+          "quick": {
+           "t": [
+            "null",
+            "object"
+           ],
+           "keys": {
+            "colourId": {
+             "t": [
+              "number"
+             ]
+            },
+            "colour": {
+             "t": [
+              "string"
+             ]
+            },
+            "sizes": {
+             "t": [
+              "array"
+             ],
+             "items": {
+              "t": [
+               "object"
+              ],
+              "keys": {
+               "id": {
+                "t": [
+                 "number"
+                ]
+               },
+               "label": {
+                "t": [
+                 "string"
+                ]
+               },
+               "inStock": {
+                "t": [
+                 "boolean"
+                ]
+               }
+              },
+              "req": [
+               "id",
+               "inStock",
+               "label"
+              ]
+             }
+            }
+           },
+           "req": [
+            "colour",
+            "colourId",
+            "sizes"
+           ]
+          }
+         },
+         "req": [
+          "badge",
+          "category",
+          "colourCount",
+          "colours",
+          "hoverImage",
+          "hoverIsLifestyle",
+          "id",
+          "image",
+          "originalPriceCents",
+          "priceCents",
+          "promotionEndsAt",
+          "quick",
+          "slug",
+          "soldOut",
+          "title"
+         ]
+        }
+       }
+      },
+      "req": [
+       "availability",
+       "badge",
+       "category",
+       "colours",
+       "description",
+       "fabricCare",
+       "id",
+       "originalPriceCents",
+       "photos",
+       "priceCents",
+       "promotionEndsAt",
+       "related",
+       "sizeGuide",
+       "sizes",
+       "slug",
+       "title"
+      ]
+     },
+     "colourId": {
+      "t": [
+       "null",
+       "number"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "text": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "photo": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "img": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "small": {
+          "t": [
+           "string"
+          ]
+         },
+         "medium": {
+          "t": [
+           "string"
+          ]
+         },
+         "large": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "large",
+         "medium",
+         "small"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "img"
+      ]
+     }
+    },
+    "req": [
+     "colourId",
+     "eyebrow",
+     "photo",
+     "product",
+     "text",
+     "title"
+    ]
+   },
+   "spotlight": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {
+     "category": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "parent_id": {
+        "t": [
+         "null"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "slug": {
+        "t": [
+         "string"
+        ]
+       },
+       "blurb": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "product_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "image": {
+        "t": [
+         "null",
+         "object"
+        ],
+        "keys": {
+         "small": {
+          "t": [
+           "string"
+          ]
+         },
+         "medium": {
+          "t": [
+           "string"
+          ]
+         },
+         "large": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "large",
+         "medium",
+         "small"
+        ]
+       },
+       "cover": {
+        "t": [
+         "null",
+         "object"
+        ],
+        "keys": {
+         "small": {
+          "t": [
+           "string"
+          ]
+         },
+         "medium": {
+          "t": [
+           "string"
+          ]
+         },
+         "large": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "large",
+         "medium",
+         "small"
+        ]
+       }
+      },
+      "req": [
+       "blurb",
+       "cover",
+       "id",
+       "image",
+       "name",
+       "parent_id",
+       "product_count",
+       "slug"
+      ]
+     },
+     "items": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "slug": {
+         "t": [
+          "string"
+         ]
+        },
+        "category": {
+         "t": [
+          "string"
+         ]
+        },
+        "priceCents": {
+         "t": [
+          "number"
+         ]
+        },
+        "originalPriceCents": {
+         "t": [
+          "null"
+         ]
+        },
+        "badge": {
+         "t": [
+          "null"
+         ]
+        },
+        "promotionEndsAt": {
+         "t": [
+          "null"
+         ]
+        },
+        "soldOut": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "image": {
+         "t": [
+          "null",
+          "object"
+         ],
+         "keys": {
+          "small": {
+           "t": [
+            "string"
+           ]
+          },
+          "medium": {
+           "t": [
+            "string"
+           ]
+          },
+          "large": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "large",
+          "medium",
+          "small"
+         ]
+        },
+        "hoverImage": {
+         "t": [
+          "null",
+          "object"
+         ],
+         "keys": {
+          "small": {
+           "t": [
+            "string"
+           ]
+          },
+          "medium": {
+           "t": [
+            "string"
+           ]
+          },
+          "large": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "large",
+          "medium",
+          "small"
+         ]
+        },
+        "hoverIsLifestyle": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "colours": {
+         "t": [
+          "array"
+         ],
+         "items": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "name": {
+            "t": [
+             "string"
+            ]
+           },
+           "hex": {
+            "t": [
+             "string"
+            ]
+           }
+          },
+          "req": [
+           "hex",
+           "name"
+          ]
+         }
+        },
+        "colourCount": {
+         "t": [
+          "number"
+         ]
+        },
+        "quick": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "colourId": {
+           "t": [
+            "number"
+           ]
+          },
+          "colour": {
+           "t": [
+            "string"
+           ]
+          },
+          "sizes": {
+           "t": [
+            "array"
+           ],
+           "items": {
+            "t": [
+             "object"
+            ],
+            "keys": {
+             "id": {
+              "t": [
+               "number"
+              ]
+             },
+             "label": {
+              "t": [
+               "string"
+              ]
+             },
+             "inStock": {
+              "t": [
+               "boolean"
+              ]
+             }
+            },
+            "req": [
+             "id",
+             "inStock",
+             "label"
+            ]
+           }
+          }
+         },
+         "req": [
+          "colour",
+          "colourId",
+          "sizes"
+         ]
+        }
+       },
+       "req": [
+        "badge",
+        "category",
+        "colourCount",
+        "colours",
+        "hoverImage",
+        "hoverIsLifestyle",
+        "id",
+        "image",
+        "originalPriceCents",
+        "priceCents",
+        "promotionEndsAt",
+        "quick",
+        "slug",
+        "soldOut",
+        "title"
+       ]
+      }
+     },
+     "photo": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "img": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "small": {
+          "t": [
+           "string"
+          ]
+         },
+         "medium": {
+          "t": [
+           "string"
+          ]
+         },
+         "large": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "large",
+         "medium",
+         "small"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "img"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "button": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "button",
+     "category",
+     "eyebrow",
+     "items",
+     "photo"
+    ]
+   },
+   "lookbook": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "image": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "small": {
+         "t": [
+          "string"
+         ]
+        },
+        "medium": {
+         "t": [
+          "string"
+         ]
+        },
+        "large": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "large",
+        "medium",
+        "small"
+       ]
+      },
+      "product": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "slug": {
+         "t": [
+          "string"
+         ]
+        },
+        "priceCents": {
+         "t": [
+          "number"
+         ]
+        }
+       },
+       "req": [
+        "priceCents",
+        "slug",
+        "title"
+       ]
       }
      },
      "req": [
       "id",
       "image",
-      "image_key",
-      "name",
-      "product_count",
-      "slug"
+      "product"
      ]
     }
+   },
+   "copy": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "sale": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button"
+      ]
+     },
+     "categories": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "linkLabel": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "linkLabel",
+       "title"
+      ]
+     },
+     "featured": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "title"
+      ]
+     },
+     "lookbook": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "hint": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "hint",
+       "title"
+      ]
+     },
+     "story": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "photo1": {
+        "t": [
+         "null",
+         "object"
+        ],
+        "keys": {
+         "img": {
+          "t": [
+           "object"
+          ],
+          "keys": {
+           "small": {
+            "t": [
+             "string"
+            ]
+           },
+           "medium": {
+            "t": [
+             "string"
+            ]
+           },
+           "large": {
+            "t": [
+             "string"
+            ]
+           }
+          },
+          "req": [
+           "large",
+           "medium",
+           "small"
+          ]
+         },
+         "alt": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "alt",
+         "img"
+        ]
+       },
+       "photo2": {
+        "t": [
+         "null"
+        ]
+       },
+       "figures": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "label": {
+           "t": [
+            "string"
+           ]
+          },
+          "value": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "label",
+          "value"
+         ]
+        }
+       },
+       "button": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         },
+         "icon": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "icon",
+         "label",
+         "url"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "eyebrow",
+       "figures",
+       "photo1",
+       "photo2",
+       "text",
+       "title"
+      ]
+     },
+     "services": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "icon": {
+         "t": [
+          "string"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "icon",
+        "text",
+        "title"
+       ]
+      }
+     },
+     "statement": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "sentence": {
+        "t": [
+         "string"
+        ]
+       },
+       "pill1": {
+        "t": [
+         "null",
+         "object"
+        ],
+        "keys": {
+         "small": {
+          "t": [
+           "string"
+          ]
+         },
+         "medium": {
+          "t": [
+           "string"
+          ]
+         },
+         "large": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "large",
+         "medium",
+         "small"
+        ]
+       },
+       "pill2": {
+        "t": [
+         "null"
+        ]
+       },
+       "link": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "label",
+         "url"
+        ]
+       },
+       "signature": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "link",
+       "pill1",
+       "pill2",
+       "sentence",
+       "signature"
+      ]
+     }
+    },
+    "req": [
+     "categories",
+     "featured",
+     "lookbook",
+     "sale",
+     "services",
+     "statement",
+     "story"
+    ]
+   },
+   "seo": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "description": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "description",
+     "title"
+    ]
    }
   },
   "req": [
+   "banners",
    "categories",
+   "copy",
    "featured",
+   "hero",
+   "heroVideo",
+   "lookbook",
+   "pieceOfWeek",
    "promotions",
-   "slides"
+   "sections",
+   "seo",
+   "slides",
+   "spotlight"
   ]
  },
  "PATCH /api/v1/admin/categories/:id": {
@@ -6284,6 +11606,12 @@
    },
    "slug": {
     "t": [
+     "string"
+    ]
+   },
+   "blurb": {
+    "t": [
+     "null",
      "string"
     ]
    },
@@ -6318,6 +11646,7 @@
    }
   },
   "req": [
+   "blurb",
    "created_at",
    "id",
    "image_key",
@@ -6535,6 +11864,1391 @@
    "updated_at"
   ]
  },
+ "PATCH /api/v1/admin/home-sections": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "heroVideo": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "hero": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "video": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "key": {
+        "t": [
+         "string"
+        ]
+       },
+       "type": {
+        "t": [
+         "string"
+        ]
+       },
+       "bytes": {
+        "t": [
+         "number"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "bytes",
+       "key",
+       "type",
+       "url"
+      ]
+     },
+     "poster": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "key": {
+        "t": [
+         "string"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "key",
+       "url"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "showSeal": {
+      "t": [
+       "boolean"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "poster",
+     "showSeal",
+     "video"
+    ]
+   },
+   "band": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "messages": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "saleNote": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "lead": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "lead",
+     "messages",
+     "saleNote"
+    ]
+   },
+   "sections": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "visible": {
+       "t": [
+        "boolean"
+       ]
+      }
+     },
+     "req": [
+      "id",
+      "visible"
+     ]
+    }
+   },
+   "sale": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "button": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "button"
+    ]
+   },
+   "categories": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "linkLabel": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "linkLabel",
+     "title"
+    ]
+   },
+   "featured": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "limit": {
+      "t": [
+       "number"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "limit",
+     "title"
+    ]
+   },
+   "pieceOfWeek": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "mode": {
+      "t": [
+       "string"
+      ]
+     },
+     "productId": {
+      "t": [
+       "null",
+       "number"
+      ]
+     },
+     "colourId": {
+      "t": [
+       "null",
+       "number"
+      ]
+     },
+     "photo": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "key": {
+        "t": [
+         "string"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "key",
+       "url"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "text": {
+      "t": [
+       "string"
+      ]
+     },
+     "product": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "inStock": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "cover": {
+        "t": [
+         "null"
+        ]
+       }
+      },
+      "req": [
+       "cover",
+       "id",
+       "inStock",
+       "status",
+       "title"
+      ]
+     },
+     "colours": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "name": {
+         "t": [
+          "string"
+         ]
+        },
+        "hex": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "hex",
+        "id",
+        "name"
+       ]
+      }
+     },
+     "current": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "productId": {
+        "t": [
+         "number"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "colour": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "source": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "colour",
+       "productId",
+       "source",
+       "title"
+      ]
+     }
+    },
+    "req": [
+     "colourId",
+     "colours",
+     "current",
+     "eyebrow",
+     "mode",
+     "photo",
+     "product",
+     "productId",
+     "text",
+     "title"
+    ]
+   },
+   "spotlight": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "categoryId": {
+      "t": [
+       "null",
+       "number"
+      ]
+     },
+     "productIds": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "photo": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "key": {
+        "t": [
+         "string"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "key",
+       "url"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "button": {
+      "t": [
+       "string"
+      ]
+     },
+     "products": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "status": {
+         "t": [
+          "string"
+         ]
+        },
+        "inStock": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "cover": {
+         "t": [
+          "null"
+         ]
+        }
+       },
+       "req": [
+        "cover",
+        "id",
+        "inStock",
+        "status",
+        "title"
+       ]
+      }
+     }
+    },
+    "req": [
+     "button",
+     "categoryId",
+     "eyebrow",
+     "photo",
+     "productIds",
+     "products"
+    ]
+   },
+   "story": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "photo1": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "keys": {
+       "key": {
+        "t": [
+         "string"
+        ]
+       },
+       "alt": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "alt",
+       "key",
+       "url"
+      ]
+     },
+     "photo2": {
+      "t": [
+       "null"
+      ]
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "text": {
+      "t": [
+       "string"
+      ]
+     },
+     "figures": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "label": {
+         "t": [
+          "string"
+         ]
+        },
+        "value": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "label",
+        "value"
+       ]
+      }
+     },
+     "button": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "label": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       },
+       "icon": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "icon",
+       "label",
+       "url"
+      ]
+     }
+    },
+    "req": [
+     "button",
+     "eyebrow",
+     "figures",
+     "photo1",
+     "photo2",
+     "text",
+     "title"
+    ]
+   },
+   "lookbook": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "mode": {
+      "t": [
+       "string"
+      ]
+     },
+     "photoIds": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "number"
+       ]
+      }
+     },
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "hint": {
+      "t": [
+       "string"
+      ]
+     },
+     "photos": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "number"
+         ]
+        },
+        "url": {
+         "t": [
+          "string"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "status": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "id",
+        "status",
+        "title",
+        "url"
+       ]
+      }
+     }
+    },
+    "req": [
+     "eyebrow",
+     "hint",
+     "mode",
+     "photoIds",
+     "photos",
+     "title"
+    ]
+   },
+   "services": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "icon": {
+       "t": [
+        "string"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "icon",
+      "text",
+      "title"
+     ]
+    }
+   },
+   "statement": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "eyebrow": {
+      "t": [
+       "string"
+      ]
+     },
+     "sentence": {
+      "t": [
+       "string"
+      ]
+     },
+     "pill1": {
+      "t": [
+       "null"
+      ]
+     },
+     "pill2": {
+      "t": [
+       "null"
+      ]
+     },
+     "link": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "label": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "label",
+       "url"
+      ]
+     },
+     "signature": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "eyebrow",
+     "link",
+     "pill1",
+     "pill2",
+     "sentence",
+     "signature"
+    ]
+   },
+   "seo": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "description": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "req": [
+     "description",
+     "title"
+    ]
+   },
+   "branches": {
+    "t": [
+     "number"
+    ]
+   },
+   "storeName": {
+    "t": [
+     "string"
+    ]
+   },
+   "defaults": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "heroVideo": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "hero": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "video": {
+        "t": [
+         "null"
+        ]
+       },
+       "poster": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "showSeal": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "poster",
+       "showSeal",
+       "video"
+      ]
+     },
+     "band": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "messages": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "saleNote": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "messages",
+       "saleNote"
+      ]
+     },
+     "sections": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "visible": {
+         "t": [
+          "boolean"
+         ]
+        }
+       },
+       "req": [
+        "id",
+        "visible"
+       ]
+      }
+     },
+     "sale": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button"
+      ]
+     },
+     "categories": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "linkLabel": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "linkLabel",
+       "title"
+      ]
+     },
+     "featured": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "limit": {
+        "t": [
+         "number"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "limit",
+       "title"
+      ]
+     },
+     "pieceOfWeek": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "productId": {
+        "t": [
+         "null"
+        ]
+       },
+       "colourId": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "colourId",
+       "eyebrow",
+       "mode",
+       "photo",
+       "productId",
+       "text",
+       "title"
+      ]
+     },
+     "spotlight": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "categoryId": {
+        "t": [
+         "null"
+        ]
+       },
+       "productIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "categoryId",
+       "eyebrow",
+       "photo",
+       "productIds"
+      ]
+     },
+     "story": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "photo1": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo2": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "figures": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "label": {
+           "t": [
+            "string"
+           ]
+          },
+          "value": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "label",
+          "value"
+         ]
+        }
+       },
+       "button": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         },
+         "icon": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "icon",
+         "label",
+         "url"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "eyebrow",
+       "figures",
+       "photo1",
+       "photo2",
+       "text",
+       "title"
+      ]
+     },
+     "lookbook": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "photoIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "hint": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "hint",
+       "mode",
+       "photoIds",
+       "title"
+      ]
+     },
+     "services": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "icon": {
+         "t": [
+          "string"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "icon",
+        "text",
+        "title"
+       ]
+      }
+     },
+     "statement": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "sentence": {
+        "t": [
+         "string"
+        ]
+       },
+       "pill1": {
+        "t": [
+         "null"
+        ]
+       },
+       "pill2": {
+        "t": [
+         "null"
+        ]
+       },
+       "link": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "label",
+         "url"
+        ]
+       },
+       "signature": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "link",
+       "pill1",
+       "pill2",
+       "sentence",
+       "signature"
+      ]
+     },
+     "seo": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "description": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "description",
+       "title"
+      ]
+     }
+    },
+    "req": [
+     "band",
+     "categories",
+     "featured",
+     "hero",
+     "heroVideo",
+     "lookbook",
+     "pieceOfWeek",
+     "sale",
+     "sections",
+     "seo",
+     "services",
+     "spotlight",
+     "statement",
+     "story"
+    ]
+   }
+  },
+  "req": [
+   "band",
+   "branches",
+   "categories",
+   "defaults",
+   "featured",
+   "hero",
+   "heroVideo",
+   "lookbook",
+   "pieceOfWeek",
+   "sale",
+   "sections",
+   "seo",
+   "services",
+   "spotlight",
+   "statement",
+   "storeName",
+   "story"
+  ]
+ },
  "PATCH /api/v1/admin/home-slides/:id": {
   "t": [
    "object"
@@ -6543,6 +13257,11 @@
    "id": {
     "t": [
      "number"
+    ]
+   },
+   "placement": {
+    "t": [
+     "string"
     ]
    },
    "image_key": {
@@ -6571,6 +13290,16 @@
     "t": [
      "null",
      "string"
+    ]
+   },
+   "second_button_text": {
+    "t": [
+     "null"
+    ]
+   },
+   "second_button_url": {
+    "t": [
+     "null"
     ]
    },
    "promotion_id": {
@@ -6624,7 +13353,10 @@
    "image_key",
    "is_active",
    "link_url",
+   "placement",
    "promotion_id",
+   "second_button_text",
+   "second_button_url",
    "sort_order",
    "starts_at",
    "text",
@@ -6679,6 +13411,30 @@
    },
    "address": {
     "t": [
+     "string"
+    ]
+   },
+   "street": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "building": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "floor": {
+    "t": [
+     "null",
+     "string"
+    ]
+   },
+   "reference_point": {
+    "t": [
+     "null",
      "string"
     ]
    },
@@ -6940,8 +13696,7 @@
       },
       "actor_name": {
        "t": [
-        "null",
-        "string"
+        "null"
        ]
       },
       "created_at": {
@@ -7051,6 +13806,7 @@
    "allowedMoves",
    "area_id",
    "area_name",
+   "building",
    "closed_at",
    "code",
    "code_discount_cents",
@@ -7064,6 +13820,7 @@
    "delivered_at",
    "delivery_fee_cents",
    "exchange_of_order_id",
+   "floor",
    "history",
    "id",
    "idempotency_key",
@@ -7076,10 +13833,12 @@
    "phone",
    "placed_at",
    "promo_savings_cents",
+   "reference_point",
    "returns",
    "rewardCodes",
    "shipped_at",
    "status",
+   "street",
    "subtotal_cents",
    "total_cents",
    "tracking_token",
@@ -7323,6 +14082,11 @@
         "number"
        ]
       },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
       "storage_key": {
        "t": [
         "string"
@@ -7381,6 +14145,7 @@
       "height",
       "id",
       "is_cover",
+      "kind",
       "sort_order",
       "storage_key",
       "urls",
@@ -7897,6 +14662,11 @@
         "number"
        ]
       },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
       "storage_key": {
        "t": [
         "string"
@@ -7955,6 +14725,7 @@
       "height",
       "id",
       "is_cover",
+      "kind",
       "sort_order",
       "storage_key",
       "urls",
@@ -8188,6 +14959,11 @@
        "string"
       ]
      },
+     "phone": {
+      "t": [
+       "string"
+      ]
+     },
      "currency": {
       "t": [
        "string"
@@ -8209,6 +14985,7 @@
      "currency",
      "defaultCountryCode",
      "name",
+     "phone",
      "timeZone",
      "whatsappNumber"
     ]
@@ -8217,6 +14994,591 @@
     "t": [
      "string"
     ]
+   },
+   "home": {
+    "t": [
+     "object"
+    ],
+    "keys": {
+     "heroVideo": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "hero": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "video": {
+        "t": [
+         "null"
+        ]
+       },
+       "poster": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "showSeal": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "poster",
+       "showSeal",
+       "video"
+      ]
+     },
+     "band": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "messages": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "saleNote": {
+        "t": [
+         "boolean"
+        ]
+       }
+      },
+      "req": [
+       "messages",
+       "saleNote"
+      ]
+     },
+     "sections": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "visible": {
+         "t": [
+          "boolean"
+         ]
+        }
+       },
+       "req": [
+        "id",
+        "visible"
+       ]
+      }
+     },
+     "sale": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button"
+      ]
+     },
+     "categories": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "linkLabel": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "linkLabel",
+       "title"
+      ]
+     },
+     "featured": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "limit": {
+        "t": [
+         "number"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "limit",
+       "title"
+      ]
+     },
+     "pieceOfWeek": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "productId": {
+        "t": [
+         "null"
+        ]
+       },
+       "colourId": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "colourId",
+       "eyebrow",
+       "mode",
+       "photo",
+       "productId",
+       "text",
+       "title"
+      ]
+     },
+     "spotlight": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "categoryId": {
+        "t": [
+         "null"
+        ]
+       },
+       "productIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "photo": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "button": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "categoryId",
+       "eyebrow",
+       "photo",
+       "productIds"
+      ]
+     },
+     "story": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "photo1": {
+        "t": [
+         "null"
+        ]
+       },
+       "photo2": {
+        "t": [
+         "null"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "figures": {
+        "t": [
+         "array"
+        ],
+        "items": {
+         "t": [
+          "object"
+         ],
+         "keys": {
+          "label": {
+           "t": [
+            "string"
+           ]
+          },
+          "value": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "req": [
+          "label",
+          "value"
+         ]
+        }
+       },
+       "button": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         },
+         "icon": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "icon",
+         "label",
+         "url"
+        ]
+       }
+      },
+      "req": [
+       "button",
+       "eyebrow",
+       "figures",
+       "photo1",
+       "photo2",
+       "text",
+       "title"
+      ]
+     },
+     "lookbook": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "photoIds": {
+        "t": [
+         "array"
+        ]
+       },
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "hint": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "hint",
+       "mode",
+       "photoIds",
+       "title"
+      ]
+     },
+     "services": {
+      "t": [
+       "array"
+      ],
+      "items": {
+       "t": [
+        "object"
+       ],
+       "keys": {
+        "icon": {
+         "t": [
+          "string"
+         ]
+        },
+        "title": {
+         "t": [
+          "string"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "req": [
+        "icon",
+        "text",
+        "title"
+       ]
+      }
+     },
+     "statement": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "eyebrow": {
+        "t": [
+         "string"
+        ]
+       },
+       "sentence": {
+        "t": [
+         "string"
+        ]
+       },
+       "pill1": {
+        "t": [
+         "null"
+        ]
+       },
+       "pill2": {
+        "t": [
+         "null"
+        ]
+       },
+       "link": {
+        "t": [
+         "object"
+        ],
+        "keys": {
+         "label": {
+          "t": [
+           "string"
+          ]
+         },
+         "url": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "req": [
+         "label",
+         "url"
+        ]
+       },
+       "signature": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "eyebrow",
+       "link",
+       "pill1",
+       "pill2",
+       "sentence",
+       "signature"
+      ]
+     },
+     "seo": {
+      "t": [
+       "object"
+      ],
+      "keys": {
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "description": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "req": [
+       "description",
+       "title"
+      ]
+     }
+    },
+    "req": [
+     "band",
+     "categories",
+     "featured",
+     "hero",
+     "heroVideo",
+     "lookbook",
+     "pieceOfWeek",
+     "sale",
+     "sections",
+     "seo",
+     "services",
+     "spotlight",
+     "statement",
+     "story"
+    ]
+   },
+   "homeAuto": {
+    "t": [
+     "null",
+     "object"
+    ],
+    "keys": {
+     "week": {
+      "t": [
+       "string"
+      ]
+     },
+     "productId": {
+      "t": [
+       "null"
+      ]
+     },
+     "prevProductId": {
+      "t": [
+       "null"
+      ]
+     }
+    },
+    "req": [
+     "prevProductId",
+     "productId",
+     "week"
+    ]
+   },
+   "branches": {
+    "t": [
+     "array"
+    ],
+    "items": {
+     "t": [
+      "object"
+     ],
+     "keys": {
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "address": {
+       "t": [
+        "string"
+       ]
+      },
+      "hours": {
+       "t": [
+        "string"
+       ]
+      },
+      "mapUrl": {
+       "t": [
+        "string"
+       ]
+      }
+     },
+     "req": [
+      "address",
+      "hours",
+      "mapUrl",
+      "name"
+     ]
+    }
    },
    "lowStockThreshold": {
     "t": [
@@ -8274,7 +15636,10 @@
    }
   },
   "req": [
+   "branches",
    "freeDeliveryThresholdCents",
+   "home",
+   "homeAuto",
    "lowStockThreshold",
    "ownerNotifyEmail",
    "refusalLimit",
@@ -8654,17 +16019,17 @@
        "string"
       ]
      },
+     "content": {
+      "t": [
+       "string"
+      ]
+     },
      "customers": {
       "t": [
        "string"
       ]
      },
      "catalog": {
-      "t": [
-       "string"
-      ]
-     },
-     "content": {
       "t": [
        "string"
       ]
@@ -8757,6 +16122,27 @@
    "store"
   ]
  },
+ "POST /api/v1/admin/auth/password": {
+  "t": [
+   "object"
+  ],
+  "keys": {
+   "ok": {
+    "t": [
+     "boolean"
+    ]
+   },
+   "assistantConnectionsEnded": {
+    "t": [
+     "number"
+    ]
+   }
+  },
+  "req": [
+   "assistantConnectionsEnded",
+   "ok"
+  ]
+ },
  "POST /api/v1/admin/auth/reset": {
   "t": [
    "object"
@@ -8798,6 +16184,11 @@
      "string"
     ]
    },
+   "blurb": {
+    "t": [
+     "null"
+    ]
+   },
    "image_key": {
     "t": [
      "null"
@@ -8829,6 +16220,7 @@
    }
   },
   "req": [
+   "blurb",
    "created_at",
    "id",
    "image_key",
@@ -9178,6 +16570,11 @@
      "number"
     ]
    },
+   "placement": {
+    "t": [
+     "string"
+    ]
+   },
    "image_key": {
     "t": [
      "string"
@@ -9204,6 +16601,16 @@
     "t": [
      "null",
      "string"
+    ]
+   },
+   "second_button_text": {
+    "t": [
+     "null"
+    ]
+   },
+   "second_button_url": {
+    "t": [
+     "null"
     ]
    },
    "promotion_id": {
@@ -9254,7 +16661,10 @@
    "image_key",
    "is_active",
    "link_url",
+   "placement",
    "promotion_id",
+   "second_button_text",
+   "second_button_url",
    "sort_order",
    "starts_at",
    "text",
@@ -10114,6 +17524,26 @@
        "string"
       ]
      },
+     "street": {
+      "t": [
+       "null"
+      ]
+     },
+     "building": {
+      "t": [
+       "null"
+      ]
+     },
+     "floor": {
+      "t": [
+       "null"
+      ]
+     },
+     "reference_point": {
+      "t": [
+       "null"
+      ]
+     },
      "note": {
       "t": [
        "null"
@@ -10660,6 +18090,7 @@
      "allowedMoves",
      "area_id",
      "area_name",
+     "building",
      "closed_at",
      "code",
      "code_discount_cents",
@@ -10673,6 +18104,7 @@
      "delivered_at",
      "delivery_fee_cents",
      "exchange_of_order_id",
+     "floor",
      "history",
      "id",
      "idempotency_key",
@@ -10685,10 +18117,12 @@
      "phone",
      "placed_at",
      "promo_savings_cents",
+     "reference_point",
      "returns",
      "rewardCodes",
      "shipped_at",
      "status",
+     "street",
      "subtotal_cents",
      "total_cents",
      "tracking_token",
@@ -10756,6 +18190,26 @@
      "address": {
       "t": [
        "string"
+      ]
+     },
+     "street": {
+      "t": [
+       "null"
+      ]
+     },
+     "building": {
+      "t": [
+       "null"
+      ]
+     },
+     "floor": {
+      "t": [
+       "null"
+      ]
+     },
+     "reference_point": {
+      "t": [
+       "null"
       ]
      },
      "note": {
@@ -11198,6 +18652,7 @@
      "allowedMoves",
      "area_id",
      "area_name",
+     "building",
      "closed_at",
      "code",
      "code_discount_cents",
@@ -11211,6 +18666,7 @@
      "delivered_at",
      "delivery_fee_cents",
      "exchange_of_order_id",
+     "floor",
      "history",
      "id",
      "idempotency_key",
@@ -11223,10 +18679,12 @@
      "phone",
      "placed_at",
      "promo_savings_cents",
+     "reference_point",
      "returns",
      "rewardCodes",
      "shipped_at",
      "status",
+     "street",
      "subtotal_cents",
      "total_cents",
      "tracking_token",
@@ -12314,6 +19772,11 @@
         "number"
        ]
       },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
       "storage_key": {
        "t": [
         "string"
@@ -12372,6 +19835,7 @@
       "height",
       "id",
       "is_cover",
+      "kind",
       "sort_order",
       "storage_key",
       "urls",
@@ -13380,6 +20844,11 @@
      "string"
     ]
    },
+   "blurb": {
+    "t": [
+     "null"
+    ]
+   },
    "image_key": {
     "t": [
      "string"
@@ -13416,6 +20885,7 @@
    }
   },
   "req": [
+   "blurb",
    "created_at",
    "id",
    "image",
@@ -13695,6 +21165,11 @@
         "number"
        ]
       },
+      "kind": {
+       "t": [
+        "string"
+       ]
+      },
       "storage_key": {
        "t": [
         "string"
@@ -13753,6 +21228,7 @@
       "height",
       "id",
       "is_cover",
+      "kind",
       "sort_order",
       "storage_key",
       "urls",

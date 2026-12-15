@@ -1,16 +1,19 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
+import { sql } from 'kysely';
 import multer from 'multer';
 import { z } from 'zod';
 import { db, isDuplicateKey, withTx } from '../db/index.ts';
 import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
-import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
-import { imageKeys, imageUrls, processImage } from '../lib/images.ts';
+import { badRequest, conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
+import { HomeObject, MEDIA_SLOTS, type Home, type ImageRef, type MediaSlot, type VideoRef } from '../lib/home-settings.ts';
+import { imageKeys, imageUrls } from '../lib/images.ts';
 import { processPhoto } from '../lib/image-queue.ts';
 import { checkFullList, positions } from '../lib/sort-order.ts';
 import { saveSettings, getSettings, SettingsSchema } from '../lib/settings.ts';
 import { storage } from '../lib/storage.ts';
-import { decodeCursor, encodeCursor } from '../lib/util.ts';
+import { decodeCursor, encodeCursor, randomString } from '../lib/util.ts';
+import { resolvePieceOfWeek } from '../services/home.ts';
 import { requireArea, requirePermission } from '../middleware/core.ts';
 
 const Id = z.coerce.number().int().positive();
@@ -25,6 +28,9 @@ const SlideBody = z.object({
   text: z.string().trim().max(400).nullable().optional(),
   buttonText: z.string().trim().max(60).nullable().optional(),
   linkUrl: z.string().trim().max(400).nullable().optional(),
+  /** a second, outlined button (for example "Our story") */
+  secondButtonText: z.string().trim().max(60).nullable().optional(),
+  secondButtonUrl: z.string().trim().max(400).nullable().optional(),
   promotionId: z.coerce.number().int().positive().nullable().optional(),
   startsAt: z.coerce.date().nullable().optional(),
   endsAt: z.coerce.date().nullable().optional(),
@@ -55,6 +61,8 @@ contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.
           text: b.text ?? null,
           button_text: b.buttonText ?? null,
           link_url: b.linkUrl ?? null,
+          second_button_text: b.secondButtonText || null,
+          second_button_url: b.secondButtonUrl || null,
           promotion_id: b.promotionId ?? null,
           starts_at: b.startsAt ?? null,
           ends_at: b.endsAt ?? null,
@@ -88,6 +96,8 @@ contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), up
   if (b.text !== undefined) set.text = b.text;
   if (b.buttonText !== undefined) set.button_text = b.buttonText;
   if (b.linkUrl !== undefined) set.link_url = b.linkUrl;
+  if (b.secondButtonText !== undefined) set.second_button_text = b.secondButtonText || null;
+  if (b.secondButtonUrl !== undefined) set.second_button_url = b.secondButtonUrl || null;
   if (b.promotionId !== undefined) set.promotion_id = b.promotionId;
   if (b.startsAt !== undefined) set.starts_at = b.startsAt;
   if (b.endsAt !== undefined) set.ends_at = b.endsAt;
@@ -192,67 +202,233 @@ contentRouter.delete('/pages/:id', requirePermission('content', 'edit'), async (
   res.status(204).end();
 });
 
-/* -------------------- home page sections (store restyle) ------------------ */
+/* ---------------------- home page (docs/home-dynamic-plan.md) ---------------------- */
 
 /**
- * The home page's chosen sections (docs/store-restyle-plan.md, D5): the banner film, the Piece of
- * the week and the category spotlight. Kept in settings.home, but edited by anyone who may edit
- * content (the rest of the settings are the owner's). Empty choices are picked automatically.
+ * Everything on the store's home page, kept in settings.home. Edited by anyone who may edit
+ * content (the rest of the settings are the owner's). Photos and the video are uploaded into
+ * named slots; the texts and choices are saved with PATCH.
  */
-async function homeSections() {
-  const { home } = await getSettings();
-  const pid = home.pieceOfWeek?.productId;
-  const ids = [...(pid ? [pid] : []), ...(home.spotlight?.productIds ?? [])];
-  const products = ids.length
+const productView = async (ids: number[]) => {
+  const rows = ids.length
     ? await db
         .selectFrom('products as p')
         .select(['p.id', 'p.title', 'p.status'])
         .select((eb) => eb.selectFrom('photos as ph').select('ph.storage_key').whereRef('ph.product_id', '=', 'p.id').orderBy('ph.is_cover', 'desc').orderBy('ph.sort_order').limit(1).as('cover_key'))
+        .select(sql<number>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`.as('in_stock'))
         .where('p.id', 'in', ids)
         .execute()
     : [];
-  const colours = pid ? await db.selectFrom('colours').select(['id', 'name', 'hex']).where('product_id', '=', pid).orderBy('sort_order').execute() : [];
-  const view = (id: number) => {
-    const p = products.find((x) => x.id === id);
-    return p ? { id: p.id, title: p.title, status: p.status, cover: p.cover_key ? imageUrls(p.cover_key).small : null } : { id, title: 'Deleted product', status: 'deleted', cover: null };
+  return (id: number) => {
+    const p = rows.find((x) => x.id === id);
+    return p
+      ? { id: p.id, title: p.title, status: p.status, inStock: Boolean(Number(p.in_stock)), cover: p.cover_key ? imageUrls(p.cover_key).small : null }
+      : { id, title: 'Deleted product', status: 'deleted', inStock: false, cover: null };
   };
+};
+
+const imageView = (ref: ImageRef | null) => (ref ? { ...ref, url: imageUrls(ref.key).medium } : null);
+
+async function homeView() {
+  const s = await getSettings();
+  const home = s.home;
+  const w = home.pieceOfWeek;
+  const view = await productView([...(w.productId ? [w.productId] : []), ...home.spotlight.productIds]);
+  const colours = w.productId ? await db.selectFrom('colours').select(['id', 'name', 'hex']).where('product_id', '=', w.productId).orderBy('sort_order').execute() : [];
+  // what the store shows this week, whichever mode is on
+  const pick = await resolvePieceOfWeek();
+  const pickRow = pick
+    ? await db
+        .selectFrom('products as p')
+        .leftJoin('colours as c', (j) => j.onRef('c.product_id', '=', 'p.id').on('c.id', '=', pick.colourId ?? 0))
+        .select(['p.id', 'p.title', 'c.name as colour'])
+        .where('p.id', '=', pick.productId)
+        .executeTakeFirst()
+    : undefined;
+  const looks = home.lookbook.photoIds.length
+    ? await db
+        .selectFrom('photos as ph')
+        .innerJoin('products as p', 'p.id', 'ph.product_id')
+        .select(['ph.id', 'ph.storage_key', 'p.title', 'p.status'])
+        .where('ph.id', 'in', home.lookbook.photoIds)
+        .where('ph.kind', '=', 'lifestyle')
+        .execute()
+    : [];
   return {
-    heroVideo: home.heroVideo,
-    pieceOfWeek: home.pieceOfWeek ? { product: view(home.pieceOfWeek.productId), colourId: home.pieceOfWeek.colourId, colours } : null,
-    spotlight: home.spotlight ? { categoryId: home.spotlight.categoryId, products: home.spotlight.productIds.map(view) } : null,
+    ...home,
+    hero: { ...home.hero, video: home.hero.video ? { ...home.hero.video, url: storage.url(home.hero.video.key) } : null, poster: imageView(home.hero.poster) },
+    band: { ...home.band, lead: s.topBarText },
+    pieceOfWeek: {
+      ...w,
+      photo: imageView(w.photo),
+      product: w.productId ? view(w.productId) : null,
+      colours,
+      current: pick && pickRow ? { productId: pickRow.id, title: pickRow.title, colour: pickRow.colour ?? null, source: pick.source } : null,
+    },
+    spotlight: { ...home.spotlight, photo: imageView(home.spotlight.photo), products: home.spotlight.productIds.map(view) },
+    story: { ...home.story, photo1: imageView(home.story.photo1), photo2: imageView(home.story.photo2) },
+    statement: { ...home.statement, pill1: imageView(home.statement.pill1), pill2: imageView(home.statement.pill2) },
+    lookbook: {
+      ...home.lookbook,
+      photos: home.lookbook.photoIds.flatMap((id) => {
+        const l = looks.find((x) => x.id === id);
+        return l ? [{ id: l.id, url: imageUrls(l.storage_key).small, title: l.title, status: l.status }] : [];
+      }),
+    },
+    branches: s.branches.length,
+    storeName: s.store.name,
+    // the wording the store shipped with, for "Reset to the original wording"
+    defaults: HomeObject.parse({}),
   };
 }
 
 contentRouter.get('/home-sections', requireArea('content'), async (_req, res) => {
-  res.json(await homeSections());
+  res.json(await homeView());
 });
 
+/** Worn-by-a-model photos the lookbook may show, newest first. */
+contentRouter.get('/home-sections/lookbook-photos', requireArea('content'), async (_req, res) => {
+  const rows = await db
+    .selectFrom('photos as ph')
+    .innerJoin('products as p', 'p.id', 'ph.product_id')
+    .select(['ph.id', 'ph.storage_key', 'p.id as product_id', 'p.title', 'p.status'])
+    .where('ph.kind', '=', 'lifestyle')
+    .orderBy('ph.id', 'desc')
+    .limit(300)
+    .execute();
+  res.json({ items: rows.map((r) => ({ id: r.id, url: imageUrls(r.storage_key).small, productId: r.product_id, title: r.title, status: r.status })) });
+});
+
+const HomePatch = patchOf(HomeObject);
+
 contentRouter.patch('/home-sections', requirePermission('content', 'edit'), async (req, res) => {
-  // patchOf leaves out the fields not sent (a plain .partial() would fill them with their defaults)
-  const b = parse(patchOf(SettingsSchema.shape.home.unwrap()), req.body);
-  const { home } = await getSettings();
-  const next = { ...home, ...b };
-  if (next.pieceOfWeek) {
-    const { productId, colourId } = next.pieceOfWeek;
-    if (!(await db.selectFrom('products').select('id').where('id', '=', productId).executeTakeFirst())) throw notFound('Product');
-    if (colourId && !(await db.selectFrom('colours').select('id').where('id', '=', colourId).where('product_id', '=', productId).executeTakeFirst()))
-      throw unprocessable('bad_colour', 'That colour is not one of the product’s colours.');
+  const body: Record<string, unknown> = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? { ...req.body } : {};
+  // photos and the video change through their upload slots only; a save may update their descriptions
+  const alts: Partial<Record<MediaSlot, string>> = {};
+  for (const [slot, [sec, field]] of Object.entries(MEDIA_SLOTS) as [MediaSlot, readonly [string, string]][]) {
+    const part = body[sec];
+    if (!part || typeof part !== 'object' || Array.isArray(part) || !(field in part)) continue;
+    const copy = { ...(part as Record<string, unknown>) };
+    const media = copy[field];
+    if (media && typeof media === 'object' && typeof (media as { alt?: unknown }).alt === 'string') alts[slot] = parse(z.string().trim().max(200), (media as { alt: string }).alt);
+    delete copy[field];
+    body[sec] = copy;
   }
-  if (next.spotlight) {
-    if (!(await db.selectFrom('categories').select('id').where('id', '=', next.spotlight.categoryId).executeTakeFirst())) throw notFound('Category');
-    const ids = [...new Set(next.spotlight.productIds)];
+  // the band's first message is the store's top bar text
+  let lead: string | undefined;
+  if (body.band && typeof body.band === 'object' && 'lead' in (body.band as object)) {
+    const { lead: l, ...rest } = body.band as Record<string, unknown>;
+    lead = parse(z.string().trim().max(160), l ?? '');
+    body.band = rest;
+  }
+  const b = parse(HomePatch, body);
+  const s = await getSettings(db, true);
+  const home = s.home;
+  const next: Home = { ...home, ...b };
+  for (const [slot, [sec, field]] of Object.entries(MEDIA_SLOTS) as [MediaSlot, readonly [keyof Home, string]][]) {
+    const was = (home[sec] as Record<string, unknown>)[field] as ImageRef | VideoRef | null;
+    const keep = was && alts[slot] !== undefined && 'alt' in was ? { ...was, alt: alts[slot] } : was;
+    next[sec] = { ...(next[sec] as object), [field]: keep } as never;
+  }
+
+  if (b.pieceOfWeek) {
+    const w = next.pieceOfWeek;
+    if (w.mode === 'chosen' && !w.productId) throw unprocessable('choose_product', 'Choose the product for the Piece of the week.');
+    if (w.productId) {
+      if (!(await db.selectFrom('products').select('id').where('id', '=', w.productId).executeTakeFirst())) throw notFound('Product');
+      if (w.colourId && !(await db.selectFrom('colours').select('id').where('id', '=', w.colourId).where('product_id', '=', w.productId).executeTakeFirst()))
+        throw unprocessable('bad_colour', 'That colour is not one of the product’s colours.');
+    } else next.pieceOfWeek = { ...w, colourId: null };
+  }
+  if (b.spotlight) {
+    const sp = next.spotlight;
+    if (sp.categoryId !== null && !(await db.selectFrom('categories').select('id').where('id', '=', sp.categoryId).executeTakeFirst())) throw notFound('Category');
+    const ids = sp.categoryId === null ? [] : [...new Set(sp.productIds)];
     if (ids.length) {
       const found = await db.selectFrom('products').select('id').where('id', 'in', ids).execute();
       if (found.length !== ids.length) throw notFound('Product');
     }
-    next.spotlight = { ...next.spotlight, productIds: ids };
+    next.spotlight = { ...sp, productIds: ids };
   }
+  if (b.lookbook) {
+    const ids = [...new Set(next.lookbook.photoIds)];
+    if (ids.length) {
+      const found = await db.selectFrom('photos').select('id').where('id', 'in', ids).where('kind', '=', 'lifestyle').execute();
+      if (found.length !== ids.length) throw unprocessable('bad_photo', 'Only photos marked “worn by a model” can be in the lookbook.');
+    }
+    next.lookbook = { ...next.lookbook, photoIds: ids };
+  }
+
   await withTx(async (trx) => {
-    await saveSettings(trx, { home: next }, req.staff!.id);
-    await logActivity(trx, actorFrom(req), 'settings', null, 'home_sections', { home }, { home: next });
+    await saveSettings(trx, { home: next, ...(lead !== undefined ? { topBarText: lead } : {}) }, req.staff!.id);
+    await logActivity(trx, actorFrom(req), 'settings', null, 'home_sections', { home }, { home: next, ...(lead !== undefined ? { topBarText: lead } : {}) });
   });
   cache.invalidate(TAGS.settings);
-  res.json(await homeSections());
+  res.json(await homeView());
+});
+
+/* home page photos and video */
+
+const VIDEO_MAX = 40 * 1024 * 1024;
+const videoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: VIDEO_MAX, files: 1 } });
+const Slot = z.enum(Object.keys(MEDIA_SLOTS) as [MediaSlot, ...MediaSlot[]]);
+
+/** The video's real type, from its first bytes (not its name): MP4 has "ftyp" at byte 4, WebM starts with the EBML mark. */
+function videoType(buf: Buffer): VideoRef['type'] | null {
+  if (buf.length > 12 && buf.subarray(4, 8).toString('latin1') === 'ftyp') return 'video/mp4';
+  if (buf.length > 4 && buf.readUInt32BE(0) === 0x1a45dfa3) return 'video/webm';
+  return null;
+}
+
+const mediaKeys = (m: ImageRef | VideoRef | null) => (!m ? [] : 'type' in m ? [m.key] : imageKeys(m.key));
+
+/** Stores the new file in its slot, then removes the old file; the new file is removed if saving fails. */
+async function setSlot(req: Request, slot: MediaSlot, value: ImageRef | VideoRef | null) {
+  const [sec, field] = MEDIA_SLOTS[slot];
+  let old: ImageRef | VideoRef | null = null;
+  try {
+    await withTx(async (trx) => {
+      const { home } = await getSettings(trx);
+      old = ((home[sec] as Record<string, unknown>)[field] as ImageRef | VideoRef | null) ?? null;
+      const next = { ...home, [sec]: { ...(home[sec] as object), [field]: value } };
+      await saveSettings(trx, { home: next as Home }, req.staff!.id);
+      await logActivity(trx, actorFrom(req), 'settings', null, value ? 'home_media_set' : 'home_media_remove', { slot, key: (old as { key?: string } | null)?.key ?? null }, { slot, key: value?.key ?? null });
+    });
+  } catch (e) {
+    if (value) await storage.remove(mediaKeys(value));
+    throw e;
+  }
+  cache.invalidate(TAGS.settings);
+  if (old) await storage.remove(mediaKeys(old));
+}
+
+contentRouter.put(
+  '/home-sections/media/:slot',
+  requirePermission('content', 'edit'),
+  (req, res, next) => (req.params.slot === 'heroVideo' ? videoUpload : upload).single('file')(req, res, next),
+  async (req, res) => {
+    const slot = parse(Slot, req.params.slot);
+    const file = req.file;
+    if (!file) throw unprocessable('file_required', slot === 'heroVideo' ? 'Choose a video.' : 'Choose a photo.');
+    if (slot === 'heroVideo') {
+      const type = videoType(file.buffer);
+      if (!type) throw badRequest('Use an MP4 or WebM video.');
+      const key = `home/${Date.now().toString(36)}-${randomString(10)}.${type === 'video/mp4' ? 'mp4' : 'webm'}`;
+      await storage.put(key, file.buffer, type);
+      await setSlot(req, slot, { key, type, bytes: file.size });
+    } else {
+      const alt = parse(z.string().trim().max(200).default(''), req.body?.alt);
+      const img = await processPhoto(file.buffer, 'home');
+      await setSlot(req, slot, { key: img.baseKey, alt });
+    }
+    res.json(await homeView());
+  },
+);
+
+contentRouter.delete('/home-sections/media/:slot', requirePermission('content', 'edit'), async (req, res) => {
+  const slot = parse(Slot, req.params.slot);
+  await setSlot(req, slot, null);
+  res.json(await homeView());
 });
 
 /* ------------------------- settings (owner only) ------------------------- */

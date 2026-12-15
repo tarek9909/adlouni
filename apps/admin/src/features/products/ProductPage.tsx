@@ -14,7 +14,7 @@ import { Badge, Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '
 import { Menu } from '../../ui/overlay.tsx';
 import { duplicateProduct, storeProduct, updateProduct } from './actions.ts';
 import { PhotoManager } from './PhotoManager.tsx';
-import { DetailsCard, PriceCard, SizeGuideCard, validateProduct, type ProductFormValues } from './ProductFields.tsx';
+import { DetailsCard, PriceCard, SizeGuideCard, validateProduct, VisibilityCard, type ProductFormValues } from './ProductFields.tsx';
 import { StockSection } from './StockSection.tsx';
 import { STATUS_LABEL, STATUS_TONE, type ProductDetail } from './types.ts';
 
@@ -186,6 +186,7 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
         </div>
         <div className="flex flex-col gap-4">
           <PriceCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
+          <VisibilityCard v={v} set={form.set} disabled={!canEdit} />
           <SizeGuideCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
           {v.status === 'published' && p.photos.length === 0 && (
             <Card>

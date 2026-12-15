@@ -12,7 +12,7 @@ import { Button, ButtonLink, IconButton } from '../../ui/button.tsx';
 import { Field, Segmented, Select, Switch, TextArea, TextField , TextInput } from '../../ui/fields.tsx';
 import { Badge, Card, EmptyState, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
-import { HomeSections } from './HomeSections.tsx';
+import { HomeEditor } from './HomeEditor.tsx';
 
 type Placement = 'carousel' | 'banner';
 interface Slide {
@@ -23,6 +23,8 @@ interface Slide {
   text: string | null;
   button_text: string | null;
   link_url: string | null;
+  second_button_text: string | null;
+  second_button_url: string | null;
   promotion_id: number | null;
   starts_at: string | null;
   ends_at: string | null;
@@ -144,7 +146,7 @@ export default function HomePage() {
     <>
       <PageHeader
         title="Home page"
-        description="The carousel at the top of the store and the lifestyle banners between its sections. Featured products are chosen on each product (Featured switch)."
+        description="Everything on the store’s home page: the sections and their order, the carousel slides at the top and the lifestyle banners."
         actions={
           <>
             <ButtonLink to="/products?featured=true" variant="outline" icon={<Star className="size-4" />}>
@@ -158,8 +160,11 @@ export default function HomePage() {
           </>
         }
       />
+      <div className="mb-4">
+        <HomeEditor canEdit={canEdit} />
+      </div>
       <div className="grid gap-4 lg:grid-cols-5">
-        <div className="flex flex-col gap-4 lg:col-span-3">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
           <Card title="Carousel slides" padded={false}>
             <p className="border-b border-line px-4 py-2.5 text-[13px] text-ink-3">The headlines at the top of the store, shown one after another over the family film (or over their own photos when the film is off). Drag to change the order.</p>
             {list('carousel')}
@@ -179,7 +184,7 @@ export default function HomePage() {
             {list('banner')}
           </Card>
         </div>
-        <div className="flex flex-col gap-4 lg:col-span-2">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
         <Card
           title="Preview"
           actions={
@@ -200,7 +205,7 @@ export default function HomePage() {
                 <img src={live[0].image.medium} alt="" className="absolute inset-0 size-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                  <p className="font-serif text-lg leading-tight font-semibold">{live[0].title}</p>
+                  <p className="font-serif text-lg leading-tight font-semibold">{live[0].title.replace(/\*/g, '')}</p>
                   {live[0].text && <p className="mt-1 line-clamp-2 text-[12px] opacity-90">{live[0].text}</p>}
                   {live[0].button_text && <span className="mt-2 inline-block rounded-xs bg-white px-3 py-1 text-[12px] font-medium text-black">{live[0].button_text}</span>}
                 </div>
@@ -213,7 +218,6 @@ export default function HomePage() {
             <p className="text-[13px] text-ink-3">No slide is live right now.</p>
           )}
         </Card>
-        <HomeSections canEdit={canEdit} />
         </div>
       </div>
       {editing && <SlideDialog slide={typeof editing === 'string' ? null : editing} placement={typeof editing === 'string' ? editing : editing.placement} onClose={() => setEditing(null)} />}
@@ -234,6 +238,8 @@ function SlideDialog({ slide, placement, onClose }: { slide: Slide | null; place
     text: slide?.text ?? '',
     buttonText: slide?.button_text ?? '',
     linkUrl: slide?.link_url ?? '',
+    secondButtonText: slide?.second_button_text ?? '',
+    secondButtonUrl: slide?.second_button_url ?? '',
     promotionId: slide?.promotion_id ? String(slide.promotion_id) : '',
     startsAt: isoToLocalInput(slide?.starts_at),
     endsAt: isoToLocalInput(slide?.ends_at),
@@ -256,6 +262,8 @@ function SlideDialog({ slide, placement, onClose }: { slide: Slide | null; place
       text: v.text.trim() || null,
       buttonText: v.buttonText.trim() || null,
       linkUrl: v.linkUrl.trim() || null,
+      secondButtonText: !banner && v.secondButtonText.trim() && v.secondButtonUrl.trim() ? v.secondButtonText.trim() : null,
+      secondButtonUrl: !banner && v.secondButtonText.trim() && v.secondButtonUrl.trim() ? v.secondButtonUrl.trim() : null,
       promotionId: !banner && v.promotionId ? Number(v.promotionId) : null,
       startsAt,
       endsAt,
@@ -314,6 +322,12 @@ function SlideDialog({ slide, placement, onClose }: { slide: Slide | null; place
             <TextField label="Button text" optional value={v.buttonText} maxLength={60} onChange={(e) => set({ buttonText: e.target.value })} placeholder="Shop now" />
             <TextField label="Button link" optional value={v.linkUrl} maxLength={400} onChange={(e) => set({ linkUrl: e.target.value })} placeholder="/c/jackets" />
           </div>
+          {!banner && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField label="Second button text" optional hint="An outlined button beside the first, for example “Our story”." value={v.secondButtonText} maxLength={60} onChange={(e) => set({ secondButtonText: e.target.value })} />
+              <TextField label="Second button link" optional value={v.secondButtonUrl} maxLength={400} onChange={(e) => set({ secondButtonUrl: e.target.value })} placeholder="/about" />
+            </div>
+          )}
           {!banner && (
           <Field label="Countdown to a promotion" optional hint="Shows the time left of that promotion on the slide">
             <Select value={v.promotionId} onChange={(e) => set({ promotionId: e.target.value })} disabled={!promos.data}>

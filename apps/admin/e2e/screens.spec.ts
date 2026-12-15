@@ -120,7 +120,7 @@ test('loyalty: edit a rule, toggle it, preview and create a campaign', async ({ 
   await toast(page, 'Rule created');
   const row = page.locator('li', { hasText: name });
   await row.getByRole('switch').click();
-  await expect(row.getByText('Off')).toBeVisible();
+  await expect(row.getByText('Off', { exact: true })).toBeVisible();
   // a campaign in four steps: who, the list, the gift, send; it then runs in the background
   await page.getByRole('button', { name: 'New campaign' }).click();
   await dialog(page).getByRole('radio', { name: 'Choose…' }).click();
@@ -154,9 +154,9 @@ test('delivery: add an area, edit the fee, switch it off and on', async ({ page 
   const row = page.locator('li', { hasText: name });
   await expect(row.getByText('$4.50')).toBeVisible();
   await row.getByRole('switch').click();
-  await expect(row.getByText('Off')).toBeVisible();
+  await expect(row.getByText('Off', { exact: true })).toBeVisible();
   await row.getByRole('switch').click();
-  await expect(row.getByText('Off')).toHaveCount(0);
+  await expect(row.getByText('Off', { exact: true })).toHaveCount(0);
   await rootSql('UPDATE delivery_areas SET is_active = 0 WHERE name = ?', [name]);
 });
 
@@ -202,7 +202,7 @@ test('home page: add a slide with a photo, edit, hide, delete', async ({ page })
   await dialog(page).getByRole('button', { name: 'Save' }).click();
   await toast(page, 'Slide saved');
   await page.locator('li', { hasText: title }).getByRole('switch').click();
-  await expect(page.locator('li', { hasText: title }).getByText('Off')).toBeVisible();
+  await expect(page.locator('li', { hasText: title }).getByText('Off', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: `Edit ${title}` }).click();
   await dialog(page).getByRole('button', { name: 'Delete slide' }).click();
   await dialog(page).getByRole('button', { name: 'Delete', exact: true }).click();
