@@ -20,6 +20,10 @@ for (const f of readdirSync(dir)) {
   else if (f.endsWith('.js') && size > 80 * 1024) problems.push(`${f} is ${kb(size)} KB gzip (budget 80 KB)`);
   rows.push([f, size]);
 }
+// every file early.js tells the browser to fetch must exist: a missing one is a failing request on each page that uses it
+const written = new Set(readdirSync(dir));
+const early = readFileSync(new URL('../dist/early.js', import.meta.url), 'utf8');
+for (const m of early.matchAll(/assets\/([\w.-]+\.(?:js|css))/g)) if (!written.has(m[1])) problems.push(`early.js lists assets/${m[1]}, which the build did not write`);
 if (first > 132 * 1024) problems.push(`first load is ${kb(first)} KB gzip (budget 132 KB)`);
 rows.sort((a, b) => b[1] - a[1]);
 console.log(`first load: ${kb(first)} KB gzip; largest chunks:`);

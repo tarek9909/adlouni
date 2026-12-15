@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Plugin, Rollup } from 'vite';
@@ -33,7 +34,9 @@ function earlyScript(): Plugin {
         res.end(source());
       });
     },
-    generateBundle(_opts, bundle: Rollup.OutputBundle) {
+    // written after the bundle is final: a style-only chunk (the info pages' CSS) is dropped late, and
+    // listing it sent every category page after a script file that does not exist
+    writeBundle(opts, bundle: Rollup.OutputBundle) {
       if (ssr) return; // the server build has no early.js
       const chunks = Object.values(bundle).filter((c): c is Rollup.OutputChunk => c.type === 'chunk');
       const entry = chunks.find((c) => c.isEntry);
@@ -50,11 +53,11 @@ function earlyScript(): Plugin {
           for (const i of byFile.get(f)?.imports ?? []) walk(i);
         };
         walk(chunk!.fileName);
-        map[route] = [...files];
+        map[route] = [...files].filter((f) => bundle[f]); // only files the build really wrote
       }
       const code = source();
       if (!code.includes('/*ROUTE_CHUNKS*/ {}')) this.error('early.js: ROUTE_CHUNKS placeholder missing');
-      this.emitFile({ type: 'asset', fileName: 'early.js', source: code.replace('/*ROUTE_CHUNKS*/ {}', JSON.stringify(map)) });
+      writeFileSync(join(opts.dir ?? 'dist', 'early.js'), code.replace('/*ROUTE_CHUNKS*/ {}', JSON.stringify(map)));
     },
   };
 }
