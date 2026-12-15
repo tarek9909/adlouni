@@ -83,7 +83,6 @@ test('product → cart → checkout → order page, placed once even on a double
   await expect(drawer.getByRole('group', { name: /Quantity of/ }).getByText('2')).toBeVisible();
   await drawer.getByRole('button', { name: 'One less' }).click();
   await expect(drawer.getByRole('group', { name: /Quantity of/ }).getByText('1')).toBeVisible();
-  await drawer.getByRole('button', { name: 'Have a promo code?' }).click();
   await drawer.getByLabel('Promo code').fill('NOPE-0000');
   await drawer.getByRole('button', { name: 'Apply' }).click();
   await expect(drawer.getByRole('alert')).toContainText(/does not exist/);
@@ -105,7 +104,7 @@ test('product → cart → checkout → order page, placed once even on a double
   await expect(page.locator('.co-sum .tot').getByText(/^Delivery$/).locator('..').getByText(/\$|Free/)).toBeVisible();
   await page.waitForTimeout(2100); // humans take more than 2 s to fill a form (bot check)
   await place.dblclick();
-  await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}\?placed=1/);
+  await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}$/);
   await expect(page.getByRole('heading', { name: /Thank you,\s*E2E/ })).toBeVisible();
   expect(await orderNumber(page)).toMatch(/^ADL-\d+$/);
   // exactly one order for this phone
@@ -163,7 +162,7 @@ test('desktop: Shop menu opens on hover and click, lists categories, Escape clos
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await shop.click();
-  await menu.getByRole('link', { name: 'Jackets', exact: true }).first().click();
+  await menu.getByRole('link', { name: /^Jackets( \d+)?$/ }).first().click();
   await expect(page).toHaveURL(/\/c\/jackets/);
   await expect(menu).toBeHidden();
 });

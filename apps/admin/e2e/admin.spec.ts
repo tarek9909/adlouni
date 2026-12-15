@@ -73,7 +73,8 @@ test('staff with Orders only see Orders and cannot open Products', async ({ page
   await page.getByLabel('Name').fill('E2E Orders Only');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: 'Send invite' }).click();
-  await expect(page.getByText(`Invite sent to ${email}`)).toBeVisible();
+  // the e2e server has no email set up, so the invite says so and offers the link
+  await expect(page.getByText(/Invite (sent to|saved, but email is off)/)).toBeVisible();
   const [s] = await rootSql<{ id: number }[]>('SELECT id FROM staff WHERE email = ?', [email]);
   await setPassword(request, s!.id, 'E2E-Password-123');
 

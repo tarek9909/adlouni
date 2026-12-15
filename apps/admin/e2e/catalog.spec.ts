@@ -21,7 +21,9 @@ test('categories: sub-categories drag within their group; an unused category is 
   // keyboard drag: focus the handle of the first sub-category, Space, ArrowDown, Space
   await kids.nth(0).getByRole('button', { name: 'Drag to reorder' }).focus();
   await page.keyboard.press('Space');
+  await page.waitForTimeout(250);
   await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(250);
   await page.keyboard.press('Space');
   await expect.poll(async () => (await rootSql<{ slug: string }[]>('SELECT slug FROM categories WHERE parent_id = ? ORDER BY sort_order', [id])).map((r) => r.slug)).toEqual([`kid-b-${t}`, `kid-a-${t}`]);
   await page.reload();

@@ -73,6 +73,7 @@ test('products: create with sizes and colours, set stock, upload photos, make co
 
   await page.getByRole('button', { name: 'Product actions' }).click();
   await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+  await page.getByRole('button', { name: 'Create copy' }).click();
   await toast(page, 'Copy created as a draft');
   await rootSql("UPDATE products SET status = 'hidden' WHERE title LIKE ?", [`${title}%`]);
 });

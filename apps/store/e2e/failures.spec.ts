@@ -46,7 +46,7 @@ test('the price changes while the shopper is on checkout: the new total is shown
   expect((await rootSql<{ n: number }[]>("SELECT COUNT(*) n FROM orders WHERE phone = CONCAT('+961', ?)", [phone]))[0]!.n).toBe(0);
   // a second press, now with the new total, places it
   await placeButton(page).click();
-  await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}\?placed=1/);
+  await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}$/);
   await rootSql('UPDATE products SET price_cents = price_cents - 500 WHERE id = ?', [p.id]);
 });
 
@@ -58,7 +58,6 @@ test('a promo code that runs out mid-checkout is explained, and the order can go
   await pickSize(page);
   await addButton(page).click();
   const drawer = page.getByRole('dialog', { name: /Your cart/ });
-  await drawer.getByRole('button', { name: 'Have a promo code?' }).click();
   await drawer.getByLabel('Promo code').fill(code);
   await drawer.getByRole('button', { name: 'Apply' }).click();
   await expect(drawer.getByText(`Code ${code} applied.`)).toBeVisible();
@@ -89,7 +88,7 @@ test('placing the order fails on the network: the cart is kept and a second pres
   await expect(page).toHaveURL(/\/checkout$/);
   fail = false;
   await placeButton(page).click();
-  await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}\?placed=1/);
+  await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}$/);
   expect((await rootSql<{ n: number }[]>("SELECT COUNT(*) n FROM orders WHERE phone = CONCAT('+961', ?)", [phone]))[0]!.n).toBe(1);
 });
 
@@ -117,7 +116,6 @@ test('the cart stays in step across two tabs, and the promo code survives a refr
   const code = `E2E-KEEP-${String(Date.now()).slice(-6)}`;
   await rootSql("INSERT INTO promo_codes (code, kind, value) VALUES (?, 'percent', 5)", [code]);
   const drawer = page.getByRole('dialog', { name: /Your cart/ });
-  await drawer.getByRole('button', { name: 'Have a promo code?' }).click();
   await drawer.getByLabel('Promo code').fill(code);
   await drawer.getByRole('button', { name: 'Apply' }).click();
   await expect(drawer.getByText(`Code ${code} applied.`)).toBeVisible();
