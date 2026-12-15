@@ -21,16 +21,8 @@ export function timeLeft(iso: string | null | undefined, now = Date.now()): stri
 
 export const dateTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/** Lebanese numbers by default: "70 123 456" → "+96170123456" (mirrors the API) */
-export function normalizePhone(input: string, cc = '961'): string | null {
-  let d = input.replace(/[^\d+]/g, '');
-  if (d.startsWith('00')) d = `+${d.slice(2)}`;
-  if (d.startsWith('+')) return /^\+\d{8,15}$/.test(d) ? d : null;
-  d = d.replace(/^0+/, '');
-  if (d.startsWith(cc) && d.length > cc.length + 6) return `+${d}`;
-  const full = `+${cc}${d}`;
-  return /^\+\d{8,15}$/.test(full) ? full : null;
-}
+/** Lebanese mobiles by default: "70 123 456" → "+96170123456". The same rule runs in the API. */
+export { normalizePhone } from '@adlouni/pricing/phone';
 
 /** Safe Markdown → HTML for info pages (escapes HTML; links only http(s), mailto, tel, site paths). */
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

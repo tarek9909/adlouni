@@ -29,16 +29,8 @@ export function requestId(): string {
   return time + randomString(16, B32);
 }
 
-/** Phone numbers are stored in E.164 (+96170123456). Local numbers get the store's country code. */
-export function normalizePhone(input: string, defaultCountryCode = '961'): string | null {
-  let s = input.trim().replace(/[\s\-().]/g, '');
-  if (s.startsWith('00')) s = '+' + s.slice(2);
-  if (!s.startsWith('+')) {
-    s = s.replace(/^0+/, '');
-    s = `+${defaultCountryCode}${s}`;
-  }
-  return /^\+[1-9][0-9]{6,14}$/.test(s) ? s : null;
-}
+/** Phone numbers are stored in E.164 (+96170123456). Local numbers get the store's country code. One rule for the store, the dashboard and the API. */
+export { normalizePhone } from '@adlouni/pricing/phone';
 
 export function slugify(text: string): string {
   return (

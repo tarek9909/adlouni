@@ -95,16 +95,8 @@ export function isoToLocalInput(iso: string | null | undefined): string {
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 export const num = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('en-US'));
 
-/** Local phone input → E.164 (+961 default) */
-export function normalizePhone(input: string, cc = '961'): string | null {
-  let d = input.replace(/[^\d+]/g, '');
-  if (d.startsWith('00')) d = `+${d.slice(2)}`;
-  if (d.startsWith('+')) return /^\+\d{8,15}$/.test(d) ? d : null;
-  d = d.replace(/^0+/, '');
-  if (d.startsWith(cc) && d.length > cc.length + 6) return `+${d}`;
-  const full = `+${cc}${d}`;
-  return /^\+\d{8,15}$/.test(full) ? full : null;
-}
+/** Local phone input → E.164 (+961 default). One rule for the store, the dashboard and the API. */
+export { normalizePhone } from '@adlouni/pricing/phone';
 
 export function whatsappUrl(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
