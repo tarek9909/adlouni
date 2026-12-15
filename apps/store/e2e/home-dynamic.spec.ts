@@ -71,7 +71,7 @@ test('the banner plays the uploaded video over its still image; switched off, th
     await expect(still).toHaveAttribute('src', /\/media\/home\/.+-800\.webp$/);
     // the video starts after the page has loaded
     await expect(page.locator('.hero-media video')).toHaveAttribute('src', /\/media\/home\/.+\.mp4$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Dressed by family.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Dressed by family.' })).toBeVisible();
     await expect(page.locator('.hs.on').getByRole('link', { name: 'Our story' })).toHaveAttribute('href', '/about');
     expect((await patch({ heroVideo: false })).ok()).toBe(true);
     await page.goto('/');

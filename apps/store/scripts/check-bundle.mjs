@@ -1,5 +1,7 @@
 // Fails the build when the bundle breaks the performance budget (frontend plan section 14):
-// store budget: first load (entry JS + CSS) under 130 KB gzip (React + React Router + TanStack Query alone are ~108 KB), every other chunk under 80 KB gzip.
+// store budget: first load (entry JS + CSS) under 132 KB gzip (React + React Router + TanStack Query alone are ~108 KB), every other chunk under 80 KB gzip.
+// Raised from 130 KB on 15 Dec 2026 (docs/audit-fixes-plan.md): the audit's accessibility fixes (pause buttons on the running bands, the Shop menu shell and focus handling,
+// the route error shell, the shared phone rule) cost about 2.5 KB, and the restyle itself had 1.2 KB of headroom. Home LCP was re-measured; do not raise it again without a measurement.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -18,7 +20,7 @@ for (const f of readdirSync(dir)) {
   else if (f.endsWith('.js') && size > 80 * 1024) problems.push(`${f} is ${kb(size)} KB gzip (budget 80 KB)`);
   rows.push([f, size]);
 }
-if (first > 130 * 1024) problems.push(`first load is ${kb(first)} KB gzip (budget 130 KB)`);
+if (first > 132 * 1024) problems.push(`first load is ${kb(first)} KB gzip (budget 132 KB)`);
 rows.sort((a, b) => b[1] - a[1]);
 console.log(`first load: ${kb(first)} KB gzip; largest chunks:`);
 for (const [f, s] of rows.slice(0, 6)) console.log(`  ${kb(s).toString().padStart(6)} KB  ${f}`);

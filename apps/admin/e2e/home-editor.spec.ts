@@ -29,7 +29,7 @@ test.describe('home page editor', () => {
 
   test('change a section’s words; the store shows them; reset brings back the original wording', async ({ page }) => {
     await page.goto('/home-page');
-    await expect(page.getByText('Page sections')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Page sections' })).toBeVisible();
     await page.getByRole('button', { name: 'Edit Shop by category' }).click();
     await dialog(page).getByLabel('Small label').fill('Browse');
     await dialog(page).getByLabel('Title').fill('All our *rails*');
@@ -44,7 +44,10 @@ test.describe('home page editor', () => {
     await dialog(page).getByRole('button', { name: 'Reset to the original wording' }).click();
     await expect(dialog(page).getByLabel('Title')).toHaveValue('Shop by *category*');
     await dialog(page).getByRole('button', { name: 'Save' }).click();
+    // the first save's toast is still on screen: the dialog closing is what says the second save went through
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await toast(page, 'Home page saved');
+    await expect(page.getByText('All our rails')).toHaveCount(0);
     h = await storeHome(page);
     expect(h.copy.categories.title).toBe('Shop by *category*');
   });

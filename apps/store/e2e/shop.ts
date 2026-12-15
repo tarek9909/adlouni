@@ -57,7 +57,7 @@ export async function fillAddress(page: Page) {
   await page.getByLabel('Reference point').fill('Near the pharmacy');
 }
 
-export async function fillDetails(page: Page, phone = `7${String(Date.now()).slice(-7)}`) {
+export async function fillDetails(page: Page, phone = `71${String(Date.now()).slice(-6)}`) {
   await page.getByLabel('Full name').fill('E2E Shopper');
   await page.getByLabel('Mobile number').fill(phone);
   await fillAddress(page);

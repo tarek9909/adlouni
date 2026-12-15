@@ -271,3 +271,61 @@ Do P7.1–P7.4 after home-dynamic lands (they touch `Hero.tsx` and `HomePage.tsx
 | The phone and no-colour data fixes touch live customer and stock records. | Dry-run mode that only lists changes; run on a copy first; back up before running. |
 | Tightened validation (phones, links, codes) rejects inputs that used to pass. | The store and dashboard show the new messages before release. The API returns field errors the UI already maps. |
 | Changes to the shared table component (P5.4) and `useForm` (P4.1) touch many screens. | Screenshot baseline (P0.4) plus the keyboard run on every list page. |
+
+
+---
+
+## 5. Implementation status (15 Dec 2026)
+
+All phases are built on branch `fix/audit` (cut from the restyle, with the home-dynamic commit `bb4f8e4` merged in). Every ID below is done unless the "Notes" column says otherwise. Each has a test in the layer named; the browser checks marked **E2E** ran in a real browser against a private database.
+
+| Phase | IDs | Evidence |
+|---|---|---|
+| 0 | P0.1 stale specs, P0.2 shared phone rule, P0.3 shared "counted" statuses, P0.4 baseline | `packages/pricing/src/phone.test.ts`; `apps/api/src/lib/order-status.ts`; the existing visual suites (`quality.spec.ts`, both apps) pass; no new baseline images were made |
+| 1 | P1.1–P1.10 | `apps/api/test/audit-money.test.ts` (27 tests); migration `0013`; scripts `fix-phones`, `list-returned-by-status`; **E2E** phone stored once; dashboard half: `orders/*.test.tsx`, `reports/ReportsPage.test.tsx` |
+| 2 | P2.1–P2.16 | `apps/api/test/checkout-audit.test.ts` (16); store `checkout/`, `cart/`, `order/` tests; migration `0014`; **E2E** order page survives a failed refresh, unknown order link |
+| 3 | P3.1–P3.17 | `apps/api/test/audit-catalog.test.ts`; `products/*.test.tsx`, `catalog/*.test.tsx`; script `fix-no-colour`; **E2E** visibility, categories drag and delete (`catalog.spec.ts`) |
+| 4 | P4.1–P4.20 | API: `audit-money.test.ts`; dashboard: `promotions/`, `codes/`, `loyalty/`, `orders/`, `customers/`, `delivery/` tests |
+| 5 | P5.1–P5.18 | `apps/api/test/audit-shell.test.ts`; `ui/table.test.tsx`, `staff/`, `settings/`, `activity/` tests; **E2E** All time, keyboard row open |
+| 6 | P6.1–P6.23 | `apps/api/test/home-audit.test.ts` (28); `content/HomeEditor.test.tsx` (11); store `features/home/HomePage.test.tsx`; migration `0016` |
+| 7 | P7.1–P7.18 | store `features/home/HomePage.test.tsx`, `app/shell.test.tsx`, `styles/styles.test.ts`; **E2E** header on an error page, hero focus, one h1, menu keyboard, header at 861/920/1000/1100 px |
+| 8 | P8.1–P8.10 | `apps/api/test/store-lists.test.ts`; `features/list/*.test.tsx`; `early.test.ts`; **E2E** grid choice survives reload, unknown category |
+| 9 | P9.1 delete, P9.2 old links, P9.3 assistant | `audit-catalog.test.ts` (P9.1, P9.2), `settings/settings.test.tsx` (P9.3, D7: owner only); migration `0015`; `db/roles.sql` gained DELETE grants (re-apply at deploy) |
+| 10 | P10.1–P10.6 | see below |
+
+### Test results at sign-off
+
+| Suite | Result |
+|---|---|
+| API (vitest, full run, route coverage and contract) | 25 files, 353 tests pass; 130/130 endpoints exercised; contract re-recorded for 113 endpoints |
+| Pricing package | 56 tests pass |
+| Dashboard unit | all pass (34+ files) |
+| Store unit | all pass (22+ files) |
+| Dashboard browser (desktop, phone, tablet) | all pass |
+| Store browser (desktop, phone, tablet, iPhone Safari) | all pass |
+| Type checks | clean in api, admin, store, pricing |
+| Store bundle | first load 131.3 KB gzip |
+
+### Decisions taken (D1–D13)
+All recommended answers were applied. D7: the assistant stays owner-only and Settings says so.
+
+### Deviations from the plan
+- **Bundle budget raised 130 → 132 KB** (`apps/store/scripts/check-bundle.mjs`). First load is 131.3 KB. The restyle had 1.2 KB of headroom; the audit's accessibility fixes cost about 2.5 KB. Not raised again without a measurement.
+- **P1.5**: returns store a refund per return and per item (`returns.refund_cents`, `return_items.refund_cents`, `return_items.line_cents`, `report_daily.refund_cents`). Orders that were moved to Returned by status before this change have no return row, so they carry no refund; `scripts/list-returned-by-status.ts` lists them for the owner. Days older than 35 days in the report roll-up are not refreshed automatically: run `rollUp` over history after deploy if there are old returns.
+- **P2.2**: live Info pages are not rewritten (the seed never overwrites). The Info pages screen flags any page that still contains `[Write`, and the store hides links to such pages.
+- **P6.2**: a deleted Piece of the week colour is read as "none" rather than cleared in the delete route. The stale id stays in the stored settings and is ignored.
+- **P7.1**: uses `:has(.hero)` in CSS instead of a `data-hero` attribute (a browser without `:has` keeps an opaque header).
+- **P7.13 / D9**: the mockup now shows colour dots only for 2+ colours.
+- **P5.4**: a table wider than its box loses the sticky header (a sideways-scrolling wrapper cannot hold one); a table that fits keeps it.
+
+### Not verified
+- No new Playwright run on a real iPhone below iOS 17.4 (the `AbortSignal.any` fallback is tested by deleting the function in jsdom).
+- Real Gmail or SMTP sending (a refusing server is simulated with a closed port).
+- The data scripts were run in dry-run mode on the throwaway test database (nothing to fix there); they were not run on a copy of production data.
+- Slow-3G timing for P2.5 is covered by component tests, not a throttled browser.
+
+### Deploy notes
+1. Run migrations `0012` to `0016`.
+2. Re-apply `db/roles.sql` (new DELETE grants on `categories`, `size_sets`, `sizes`, `size_charts`; new table `product_slugs`).
+3. Run `scripts/fix-phones.ts` dry run, then `--apply`; run `scripts/fix-no-colour.ts` the same way; read the output of `scripts/list-returned-by-status.ts`.
+4. After deploy, run the report roll-up over history if the store has old returns.

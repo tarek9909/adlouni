@@ -93,13 +93,15 @@ test('product → cart → checkout → order page, placed once even on a double
   // validation stays next to each field
   const place = page.getByRole('button', { name: /Place order/ }).last();
   await place.click();
-  await expect(page.getByText('Enter your name.')).toBeVisible();
-  await expect(page.getByText(/Enter a mobile number/)).toBeVisible();
-  const phone = `7${String(Date.now()).slice(-7)}`;
+  await expect(page.getByText('Enter your name.', { exact: true })).toBeVisible();
+  await expect(page.locator('#co-phone-err')).toContainText(/Enter a mobile number/);
+  // the summary at the top names every field that needs attention
+  await expect(page.getByRole('alert').first().getByRole('link', { name: /Mobile number/ })).toBeVisible();
+  const phone = `71${String(Date.now()).slice(-6)}`;
   await page.getByLabel('Full name').fill('E2E Shopper');
   await page.getByLabel('Mobile number').fill(phone);
-  await expect(page.getByText('Enter your street.')).toBeVisible();
-  await expect(page.getByText('Enter a reference point near you.')).toBeVisible();
+  await expect(page.locator('#co-street-err')).toHaveText('Enter your street.');
+  await expect(page.getByText('Enter a reference point near you.', { exact: true })).toBeVisible();
   await fillAddress(page);
   await expect(page.locator('.co-sum .tot').getByText(/^Delivery$/).locator('..').getByText(/\$|Free/)).toBeVisible();
   await page.waitForTimeout(2100); // humans take more than 2 s to fill a form (bot check)
