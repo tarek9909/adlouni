@@ -54,6 +54,17 @@ export default function DeliveryPage() {
   const reorder = useAction(reorderAreas);
   const save = useAction(saveArea);
   const [editing, setEditing] = useState<Area | 'new' | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  /** Flips the switch at once and puts it back when the save fails. */
+  async function toggle(a: Area, on: boolean) {
+    const before = qc.getQueryData<Area[]>(qk.delivery);
+    qc.setQueryData<Area[]>(qk.delivery, (list) => list?.map((x) => (x.id === a.id ? { ...x, is_active: on } : x)));
+    setBusyId(a.id);
+    const r = await save.run({ id: a.id, body: { name: a.name, feeCents: a.fee_cents, isActive: on } }, { silent: true });
+    setBusyId(null);
+    if (!r && before) qc.setQueryData(qk.delivery, before);
+  }
 
   return (
     <>
@@ -100,7 +111,8 @@ export default function DeliveryPage() {
                 <span className="text-sm tabular">{a.fee_cents ? money(a.fee_cents) : 'Free'}</span>
                 {canEdit && (
                   <>
-                    <Switch checked={a.is_active} ariaLabel={`${a.name} active`} onChange={(on) => save.run({ id: a.id, body: { name: a.name, feeCents: a.fee_cents, isActive: on } }, { silent: true })} />
+                    {busyId === a.id && <span className="text-[12px] text-ink-3">Saving…</span>}
+                    <Switch checked={a.is_active} ariaLabel={`${a.name} active`} disabled={busyId !== null} onChange={(on) => toggle(a, on)} />
                     <IconButton size="sm" label={`Edit ${a.name}`} onClick={() => setEditing(a)}>
                       <Pencil className="size-4" />
                     </IconButton>

@@ -9,8 +9,9 @@ import { cx, money, relative } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
 import { Skeleton, StatusBadge } from '../../ui/layout.tsx';
 import { Menu } from '../../ui/overlay.tsx';
+import { useBlockPrompt } from './BlockPrompt.tsx';
 import { MOVE_LABEL, MoveDialog } from './MoveDialog.tsx';
-import { TRANSITIONS, type OrderRow, type Status } from './types.ts';
+import { etagOfRow, TRANSITIONS, type OrderRow, type Status } from './types.ts';
 
 type ColumnId = 'new' | 'confirmed' | 'shipped' | 'delivered' | 'closed';
 const COLUMNS: { id: ColumnId; label: string; statuses: Status[]; hint: string }[] = [
@@ -36,6 +37,7 @@ function targetStatus(from: Status, column: ColumnId): Status | null {
 export function OrdersBoard({ query, canEdit, counts }: { query: { q?: string; from?: string }; canEdit: boolean; counts?: Partial<Record<Status, number>> }) {
   const [dragging, setDragging] = useState<OrderRow | null>(null);
   const [move, setMove] = useState<{ order: OrderRow; to: Status } | null>(null);
+  const blockPrompt = useBlockPrompt();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
@@ -52,9 +54,7 @@ export function OrdersBoard({ query, canEdit, counts }: { query: { q?: string; f
     if (!order || !column) return;
     const to = targetStatus(order.status, column);
     if (to) setMove({ order, to });
-    else if (!COLUMNS.find((c) => c.id === column)?.statuses.includes(order.status)) {
-      toast.error(order.status === 'delivered' && column === 'closed' ? 'Record a return from the order page: it asks which items came back.' : `A ${order.status} order cannot move there.`);
-    }
+    else if (!COLUMNS.find((c) => c.id === column)?.statuses.includes(order.status)) toast.error(`A ${order.status} order cannot move there.`);
   }
 
   return (
@@ -73,7 +73,19 @@ export function OrdersBoard({ query, canEdit, counts }: { query: { q?: string; f
         ))}
       </div>
       <DragOverlay dropAnimation={null}>{dragging && <Card order={dragging} overlay />}</DragOverlay>
-      {move && <MoveDialog order={move.order} to={move.to} onClose={() => setMove(null)} onDone={(r) => r.issuedCodes.length && toast.info(`${r.issuedCodes.length} loyalty ${r.issuedCodes.length === 1 ? 'code' : 'codes'} issued. Open the order to send them.`)} />}
+      {move && (
+        <MoveDialog
+          order={move.order}
+          to={move.to}
+          etag={etagOfRow(move.order.updated_at)}
+          onClose={() => setMove(null)}
+          onDone={(r) => {
+            if (r.issuedCodes.length) toast.info(`${r.issuedCodes.length} loyalty ${r.issuedCodes.length === 1 ? 'code' : 'codes'} issued. Open the order to send them.`);
+            blockPrompt.onMoved(r);
+          }}
+        />
+      )}
+      {blockPrompt.dialog}
     </DndContext>
   );
 }

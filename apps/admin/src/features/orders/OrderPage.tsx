@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, ImageOff, Mail, MessageCircle, Pencil, Phone, Printer, RotateCcw, Send, ShieldAlert, X } from 'lucide-react';
+import { Check, ImageOff, Mail, MessageCircle, Pencil, Phone, Printer, RotateCcw, Send, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -10,8 +10,9 @@ import { qk } from '../../data/keys.ts';
 import { cx, dateTime, money, relative } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
 import { Badge, Card, DL, ErrorState, InlineAlert, ORDER_STATUS, PageHeader, PageSkeleton, StatusBadge } from '../../ui/layout.tsx';
-import { ConfirmDialog, Dialog, Menu } from '../../ui/overlay.tsx';
-import { blockCustomer, changeOrderStatus, markCodeSent } from './actions.ts';
+import { Dialog } from '../../ui/overlay.tsx';
+import { changeOrderStatus, markCodeSent } from './actions.ts';
+import { useBlockPrompt } from './BlockPrompt.tsx';
 import { MOVE_LABEL, MoveDialog, type MoveResult } from './MoveDialog.tsx';
 import { EditOrderDialog } from './EditOrderDialog.tsx';
 import { ReturnDialog } from './ReturnDialog.tsx';
@@ -37,7 +38,6 @@ export default function OrderPage() {
     enabled: Number.isInteger(id) && id > 0,
   });
   const status = useAction(changeOrderStatus);
-  const block = useAction(blockCustomer);
   const send = useAction(markCodeSent);
   const mailCode = useAction(emailCode);
   const [emailOpen, setEmailOpen] = useState(false);
@@ -47,7 +47,7 @@ export default function OrderPage() {
   const [editing, setEditing] = useState(false);
   const [returning, setReturning] = useState(false);
   const [issued, setIssued] = useState<{ id: number; code: string; kind: string; value: number; expiresAt: string }[] | null>(null);
-  const [suggestBlock, setSuggestBlock] = useState(false);
+  const blockPrompt = useBlockPrompt();
 
   if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorState error={q.error ?? new Error('Not found')} onRetry={() => q.refetch()} />;
@@ -59,7 +59,7 @@ export default function OrderPage() {
 
   const afterMove = (r: MoveResult) => {
     if (r.issuedCodes.length) setIssued(r.issuedCodes);
-    if (r.suggestBlock) setSuggestBlock(true);
+    blockPrompt.onMoved(r);
   };
   // confirming is a single click; every other move opens its popup
   async function runPrimary() {
@@ -288,16 +288,16 @@ export default function OrderPage() {
             </ol>
           </Card>
           <div className="flex flex-col gap-4">
-            {(o.rewardCodes.length > 0 || issued) && (
+            {o.rewardCodes.length > 0 && (
               <Card title="Loyalty codes earned">
                 <ul className="flex flex-col gap-2">
-                  {(issued ? issued.map((c) => ({ id: c.id, code: c.code, kind: c.kind, value: c.value, expires_at: c.expiresAt, sent_at: null as string | null, status: 'active', used_count: 0 })) : o.rewardCodes).map((c) => (
+                  {o.rewardCodes.map((c) => (
                     <li key={c.id} className="flex flex-wrap items-center gap-3">
                       <code className="rounded-xs bg-muted px-2 py-1 text-[13px] font-semibold">{c.code}</code>
                       <span className="text-[13px] text-ink-2">
                         {rewardText(c.kind, c.value)} · expires {dateTime(c.expires_at)}
                       </span>
-                      {c.used_count > 0 ? <Badge tone="ok">Used</Badge> : c.status !== 'active' ? <Badge>{c.status}</Badge> : c.sent_at ? <Badge tone="info">Sent {relative(c.sent_at)}</Badge> : null}
+                      {c.used_count > 0 ? <Badge tone="ok">Used</Badge> : c.status !== 'active' ? <Badge tone={c.status === 'expired' ? 'outline' : 'neutral'}>{c.status === 'expired' ? 'Expired' : c.status === 'disabled' ? 'Disabled' : c.status}</Badge> : c.sent_at ? <Badge tone="info">Sent {relative(c.sent_at)}</Badge> : null}
                       {can(me, 'codes_loyalty', 'edit') && c.status === 'active' && c.used_count === 0 && (
                         <Button size="sm" variant="outline" className="ml-auto" icon={<Send className="size-4" />} onClick={() => sendCode(c)}>
                           {c.sent_at ? 'Send again' : 'Send on WhatsApp'}
@@ -317,14 +317,31 @@ export default function OrderPage() {
               <Card title="Returns and exchanges">
                 <ul className="flex flex-col gap-2 text-sm">
                   {o.returns.map((r) => (
-                    <li key={r.id} className="flex flex-wrap items-center gap-2">
-                      <Badge tone="danger-outline">{r.kind === 'exchange' ? 'Exchange' : 'Return'}</Badge>
-                      <span>{dateTime(r.created_at)}</span>
-                      {r.reason && <span className="text-ink-2">· {r.reason}</span>}
-                      {r.replacement_order_id && (
-                        <Link className="underline" to={`/orders/${r.replacement_order_id}`}>
-                          Replacement order
-                        </Link>
+                    <li key={r.id} className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone="danger-outline">{r.kind === 'exchange' ? 'Exchange' : 'Return'}</Badge>
+                        <span>{dateTime(r.created_at)}</span>
+                        {r.reason && <span className="text-ink-2">· {r.reason}</span>}
+                        {r.kind === 'return' && (r.refund_cents ?? 0) > 0 && <span className="ml-auto font-medium tabular">Refunded {money(r.refund_cents!)}</span>}
+                        {r.replacement_order_id && (
+                          <Link className="underline" to={`/orders/${r.replacement_order_id}`}>
+                            Replacement order
+                          </Link>
+                        )}
+                      </div>
+                      {r.items && r.items.length > 0 && (
+                        <ul className="ml-1 flex flex-col gap-1 border-l border-line pl-3 text-[13px]">
+                          {r.items.map((it, n) => (
+                            <li key={n} className="flex flex-wrap items-baseline gap-x-2">
+                              <span>
+                                {it.qty} × {it.title}
+                              </span>
+                              <span className="text-ink-3">{[it.colour, it.size ? `Size ${it.size}` : null].filter(Boolean).join(' · ')}</span>
+                              <span className={it.backToStock ?? it.restocked ? 'text-ink-3' : 'text-danger'}>{it.backToStock ?? it.restocked ? 'back in stock' : 'not restocked'}</span>
+                              {r.kind === 'return' && (it.refund_cents ?? 0) > 0 && <span className="ml-auto tabular">{money(it.refund_cents!)}</span>}
+                            </li>
+                          ))}
+                        </ul>
                       )}
                     </li>
                   ))}
@@ -370,7 +387,7 @@ export default function OrderPage() {
               <span className="text-[13px] text-ink-2">{rewardText(c.kind, c.value)}</span>
               {can(me, 'codes_loyalty', 'edit') && (
                 <Button size="sm" variant="outline" className="ml-auto" icon={<Send className="size-4" />} onClick={() => sendCode(c)}>
-                  WhatsApp
+                  {o.rewardCodes.find((x) => x.id === c.id)?.sent_at ? 'Send again' : 'WhatsApp'}
                 </Button>
               )}
               {can(me, 'codes_loyalty', 'edit') && codeEmailable({ phone: o.phone, status: 'active', email: o.customer?.email, optedOut: o.customer?.email_opt_out_at }) && (
@@ -383,20 +400,7 @@ export default function OrderPage() {
         </ul>
       </Dialog>
 
-      <ConfirmDialog
-        open={suggestBlock && can(me, 'customers', 'edit')}
-        onOpenChange={setSuggestBlock}
-        title={`Block ${o.name}?`}
-        description={`This customer has refused ${o.customer ? o.customer.refused_count : 'several'} orders, which reaches the refusal limit. Blocked customers cannot order online.`}
-        confirmLabel="Block customer"
-        danger
-        reason={{ label: 'Reason', required: true, placeholder: 'Refused several deliveries' }}
-        onConfirm={(reason) => block.run({ id: o.customer_id, reason }).then(Boolean)}
-      >
-        <p className="mb-2 flex items-center gap-2 text-[13px] text-ink-2">
-          <ShieldAlert className="size-4" /> You can unblock them later from Customers.
-        </p>
-      </ConfirmDialog>
+      {blockPrompt.dialog}
 
       {editing && <EditOrderDialog order={o} etag={etag} onClose={() => setEditing(false)} />}
       {returning && <ReturnDialog order={o} onClose={() => setReturning(false)} />}

@@ -1,8 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Mail, MessageCircle, Plus, RotateCcw, Send, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { toast } from 'sonner';
 import { defineAction, useAction } from '../../data/actions.ts';
 import { ApiError, api, errorMessage } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
@@ -100,6 +99,17 @@ const retryCampaign = defineAction({
   run: (i: { id: number }) => api.post<Campaign>(`/loyalty/campaigns/${i.id}/retry`),
   invalidates: (i) => [qk.loyalty.campaigns, campaignKey(i.id)],
   success: () => 'Sending again',
+});
+
+/** One WhatsApp send: opens the customer's link and marks the recipient as sent. Run through useAction so a double click sends once. */
+export const sendWhatsappRecipient = defineAction({
+  id: 'loyalty.whatsappRecipient',
+  area: 'codes_loyalty',
+  level: 'edit',
+  describe: (i: { campaignId: number; recipientId: number; name: string }) => `Send ${i.name} their code on WhatsApp`,
+  run: (i: { campaignId: number; recipientId: number; name: string }) => api.post<{ url: string }>(`/loyalty/campaigns/${i.campaignId}/recipients/${i.recipientId}/whatsapp`),
+  invalidates: (i) => [campaignKey(i.campaignId), qk.loyalty.campaigns],
+  success: false,
 });
 
 export function describeFilter(f: Filter): string {
@@ -471,7 +481,7 @@ function CampaignWizard({ onClose, onStarted }: { onClose: () => void; onStarted
               <p className="font-serif text-lg font-semibold">{b.name}</p>
               <p className="mt-1 text-sm">
                 {rewardText(b.kind, b.kind === 'free_delivery' ? 0 : b.value)}
-                {b.min ? ` on orders over ${money(b.min)}` : ''}, valid {b.days} days ·{' '}
+                {b.min ? ` on orders of at least ${money(b.min)}` : ''}, valid {b.days} days ·{' '}
                 {b.codeMode === 'personal' ? 'a personal code each' : `one code for everyone${b.sharedCode ? `: ${b.sharedCode}` : ''}`}
               </p>
             </div>
@@ -518,44 +528,51 @@ function Reach({ preview, loading, byEmail, emailOff }: { preview: Preview | nul
   );
 }
 
+const PAGE = 50;
+
+/** What an empty recipient list says: different when a filter hides the people than when there are none. */
+export const emptyText = (filtered: boolean, tab: 'email' | 'whatsapp', sendEmail: boolean) =>
+  filtered ? 'Everyone here has been sent.' : tab === 'email' ? (sendEmail ? 'Nobody in this campaign has an email.' : 'This campaign was not emailed.') : 'Everyone got it by email.';
+
 /** One campaign: live progress, who got what, WhatsApp buttons for those without email, retry. */
-function CampaignDetail({ id, canEdit, onClose }: { id: number; canEdit: boolean; onClose: () => void }) {
-  const qc = useQueryClient();
+export function CampaignDetail({ id, canEdit, onClose }: { id: number; canEdit: boolean; onClose: () => void }) {
   const [tab, setTab] = useState<'email' | 'whatsapp'>('email');
   const [onlyPending, setOnlyPending] = useState(false);
-  const [limit, setLimit] = useState(50);
+  const sendWa = useAction(sendWhatsappRecipient);
   const retry = useAction(retryCampaign);
   const mailOne = useAction(emailCampaignRecipient);
   const mailList = useAction(emailWhatsappList);
   const [confirmList, setConfirmList] = useState(false);
   const emailOn = useEmailOn();
-  const q = useQuery({
-    queryKey: [...campaignKey(id), tab, onlyPending, limit],
-    queryFn: ({ signal }) =>
-      api.get<Campaign & { used_count: number; whatsapp_emailable?: number; recipients: Recipient[]; hasMore: boolean }>(`/loyalty/campaigns/${id}`, { query: { channel: tab, status: onlyPending ? 'pending' : undefined, limit }, signal }),
-    refetchInterval: (s) => (s.state.data && RUNNING.includes(s.state.data.status) ? 2000 : false),
+  // one page of 50 recipients at a time; "Load more" asks for the next 50 (offset), with no upper limit
+  const q = useInfiniteQuery({
+    queryKey: [...campaignKey(id), tab, onlyPending],
+    queryFn: ({ pageParam, signal }) =>
+      api.get<Campaign & { used_count: number; whatsapp_emailable?: number; recipients: Recipient[]; hasMore: boolean }>(`/loyalty/campaigns/${id}`, { query: { channel: tab, status: onlyPending ? 'pending' : undefined, limit: PAGE, offset: pageParam }, signal }),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.hasMore ? all.reduce((n, p) => n + p.recipients.length, 0) : undefined),
+    refetchInterval: (s) => (s.state.data && RUNNING.includes(s.state.data.pages[0]!.status) ? 2000 : false),
     placeholderData: (prev) => prev,
   });
   // pick the tab that has people in it
   useEffect(() => {
-    if (q.data && tab === 'email' && q.data.recipient_count > 0 && q.data.recipient_count === q.data.whatsapp_count) setTab('whatsapp');
+    const first = q.data?.pages[0];
+    if (first && tab === 'email' && first.recipient_count > 0 && first.recipient_count === first.whatsapp_count) setTab('whatsapp');
   }, [q.data, tab]);
 
-  const c = q.data;
+  const c = q.data?.pages[0];
+  const recipients = q.data?.pages.flatMap((p) => p.recipients) ?? [];
+  const hasMore = !!q.hasNextPage;
   const emailTotal = c ? c.recipient_count - c.whatsapp_count : 0;
 
   async function whatsapp(r: Recipient) {
+    // open the tab first so pop-up blockers allow it; a second click while this one runs does nothing
+    if (sendWa.pending) return;
     const w = window.open('about:blank', '_blank');
-    try {
-      const out = await api.post<{ url: string }>(`/loyalty/campaigns/${id}/recipients/${r.id}/whatsapp`);
-      if (w) w.location.href = out.url;
-      else window.location.href = out.url;
-      void qc.invalidateQueries({ queryKey: campaignKey(id) });
-      void qc.invalidateQueries({ queryKey: qk.loyalty.campaigns });
-    } catch (e) {
-      w?.close();
-      toast.error(errorMessage(e));
-    }
+    const out = await sendWa.run({ campaignId: id, recipientId: r.id, name: r.name });
+    if (out && w) w.location.href = out.url;
+    else if (out) window.location.href = out.url;
+    else w?.close();
   }
 
   return (
@@ -656,15 +673,14 @@ function CampaignDetail({ id, canEdit, onClose }: { id: number; canEdit: boolean
               value={tab}
               onChange={(v) => {
                 setTab(v as 'email' | 'whatsapp');
-                setLimit(50);
               }}
             />
             <div className="mb-2 flex items-center justify-between gap-2">
               <Switch checked={onlyPending} onChange={setOnlyPending} label={tab === 'whatsapp' ? 'Only not sent yet' : 'Only waiting'} />
             </div>
-            {c.recipients.length ? (
+            {recipients.length ? (
               <ul className="divide-y divide-line rounded-sm border border-line">
-                {c.recipients.map((r) => (
+                {recipients.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{r.name}</p>
@@ -695,13 +711,16 @@ function CampaignDetail({ id, canEdit, onClose }: { id: number; canEdit: boolean
                 ))}
               </ul>
             ) : (
-              <p className="rounded-sm border border-line px-3 py-6 text-center text-[13px] text-ink-3">{tab === 'email' ? (c.send_email ? 'Nobody in this campaign has an email.' : 'This campaign was not emailed.') : 'Everyone got it by email.'}</p>
+              <p className="rounded-sm border border-line px-3 py-6 text-center text-[13px] text-ink-3">{emptyText(onlyPending, tab, !!c.send_email)}</p>
             )}
-            {c.hasMore && (
-              <div className="mt-2 flex justify-center">
-                <Button size="sm" variant="ghost" onClick={() => setLimit((l) => Math.min(200, l + 50))} disabled={limit >= 200}>
-                  {limit >= 200 ? 'Showing the first 200' : 'Show more'}
-                </Button>
+            {recipients.length > 0 && (
+              <div className="mt-2 flex flex-col items-center gap-1">
+                <p className="text-[12px] text-ink-3 tabular">{onlyPending ? `Showing ${num(recipients.length)}` : `Showing ${num(recipients.length)} of ${num(tab === 'email' ? emailTotal : c.whatsapp_count)}`}</p>
+                {hasMore && (
+                  <Button size="sm" variant="ghost" loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
+                    Load more
+                  </Button>
+                )}
               </div>
             )}
           </div>

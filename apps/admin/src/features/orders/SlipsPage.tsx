@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { api } from '../../data/api.ts';
 import { dateTime } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
-import { EmptyState, ErrorState, PageHeader, PageSkeleton } from '../../ui/layout.tsx';
+import { EmptyState, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '../../ui/layout.tsx';
 
 interface Slips {
   store: string;
@@ -26,14 +26,19 @@ interface Slips {
   }[];
 }
 
+const BATCH = 100;
+
 /** Printable packing slips, one per page, with the cash amount to collect. */
 export default function SlipsPage() {
-  const [params] = useSearchParams();
-  const ids = (params.get('ids') ?? '')
+  const [params, setParams] = useSearchParams();
+  const all = (params.get('ids') ?? '')
     .split(',')
     .map(Number)
-    .filter((n) => Number.isInteger(n) && n > 0)
-    .slice(0, 100);
+    .filter((n) => Number.isInteger(n) && n > 0);
+  // the server prints up to 100 at a time: longer lists go in batches, with a button for the next one
+  const batch = Math.max(1, Math.min(Number(params.get('batch')) || 1, Math.ceil(all.length / BATCH) || 1));
+  const ids = all.slice((batch - 1) * BATCH, batch * BATCH);
+  const rest = Math.max(0, all.length - batch * BATCH);
   const q = useQuery({
     queryKey: ['orders', 'slips', ids],
     queryFn: ({ signal }) => api.get<Slips>('/orders/slips/print', { query: { ids: ids.join(',') }, signal }),
@@ -45,6 +50,7 @@ export default function SlipsPage() {
   if (!ids.length) return <EmptyState title="No orders chosen" description="Select orders in the list, then choose Packing slips." />;
   if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data.slips.length) return <EmptyState title="None of these orders were found" description="They may have been deleted. Go back to the list and choose again." />;
   const order = new Map(ids.map((id, i) => [id, i]));
   const slips = [...q.data.slips].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 
@@ -61,6 +67,23 @@ export default function SlipsPage() {
             </Button>
           }
         />
+        {all.length > BATCH && (
+          <div className="mb-4">
+            <InlineAlert
+              tone="warn"
+              action={
+                rest > 0 ? (
+                  <Button size="sm" variant="outline" onClick={() => setParams({ ids: all.join(','), batch: String(batch + 1), ...(params.get('from') ? { from: params.get('from')! } : {}) })}>
+                    Next {Math.min(rest, BATCH)}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {rest > 0 ? `First ${ids.length} of ${all.length}: print these, then open the next ${Math.min(rest, BATCH)}.` : `Last ${ids.length} of ${all.length} (batch ${batch}).`}
+            </InlineAlert>
+          </div>
+        )}
+        {slips.length < ids.length && <div className="mb-4"><InlineAlert tone="warn">{ids.length - slips.length} of these orders were not found and are left out.</InlineAlert></div>}
       </div>
       <div className="flex flex-col gap-4 print:gap-0">
         {slips.map((s) => (

@@ -75,7 +75,7 @@ export default function PromotionsPage() {
     <>
       <PageHeader
         title="Promotions"
-        description="Sale prices on items, or an amount off orders over a minimum. The best single promotion applies to each item."
+        description="Sale prices on items, or an amount off orders of at least a minimum. The best single promotion applies to each item."
         actions={
           canEdit && (
             <ButtonLink to="/promotions/new" icon={<Plus className="size-4" />}>

@@ -40,7 +40,11 @@ export function MoveDialog({
   const [courier, setCourier] = useState({ name: '', note: '' });
 
   async function doMove(reason = '') {
-    const r = await status.run({ id: order.id, number: order.number, to: to!, reason, courierName: courier.name, courierNote: courier.note, etag });
+    const r = await status.run(
+      { id: order.id, number: order.number, to: to!, reason, courierName: courier.name, courierNote: courier.note, etag },
+      // someone else moved or edited the order since this card was drawn: say so, refresh, close
+      { staleMessage: 'This order changed. Refreshed.', onStale: onClose },
+    );
     if (r) {
       setCourier({ name: '', note: '' });
       onClose();

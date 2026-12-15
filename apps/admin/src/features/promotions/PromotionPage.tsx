@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { toast } from 'sonner';
 import { can, useStaff } from '../../auth/session.ts';
 import { useAction } from '../../data/actions.ts';
 import { api, type WithEtag } from '../../data/api.ts';
@@ -14,7 +15,7 @@ import { Button } from '../../ui/button.tsx';
 import { Checkbox, Field, MoneyInput, NumberInput, SearchInput, Segmented, Switch, TextField , TextInput } from '../../ui/fields.tsx';
 import { Badge, Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog } from '../../ui/overlay.tsx';
-import { createPromotion, discountText, promotionCommand, STATUS_TEXT, STATUS_TONE, updatePromotion, type PromotionBody, type PromotionDetail, type PromoKind, type PromoTarget } from './shared.ts';
+import { changedBody, createPromotion, DEFAULT_VALUE, discountText, promotionCommand, STATUS_TEXT, STATUS_TONE, updatePromotion, type PromotionBody, type PromotionDetail, type PromoKind, type PromoTarget } from './shared.ts';
 
 interface Values extends Record<string, unknown> {
   name: string;
@@ -58,9 +59,25 @@ export default function PromotionPage() {
   });
   // the form needs the categories: start them now, next to the promotion, instead of after it (same cache)
   useCategories();
+  const me = useStaff();
+  // a viewer can't create: send them to the list instead of an empty, disabled form
+  const viewerOnNew = !id && !can(me, 'promotions', 'edit');
+  useEffect(() => {
+    if (viewerOnNew) toast.info('You can view promotions but not create them.');
+  }, [viewerOnNew]);
+  if (viewerOnNew) return <Navigate to="/promotions" replace />;
   if (id && q.isLoading) return <PageSkeleton />;
   if (id && (q.error || !q.data)) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return <PromotionForm key={id ?? 'new'} existing={q.data ?? null} />;
+}
+
+interface Preview {
+  productCount: number | null;
+  example: { sentence: string } | null;
+  freeCount?: number;
+  freeProducts?: string[];
+  cheapest?: { title: string; priceCents: number } | null;
+  warning?: string | null;
 }
 
 function toBody(v: Values): PromotionBody | string {
@@ -108,13 +125,14 @@ function PromotionForm({ existing }: { existing: WithEtag<PromotionDetail> | nul
   const body = useMemo(() => toBody(v), [v]);
 
   // live preview: "Customers pay $32 instead of $40 on 9 products"
-  const [preview, setPreview] = useState<{ productCount: number | null; example: { sentence: string } | null } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [savedWarning, setSavedWarning] = useState<string | null>(null);
   useEffect(() => {
     if (!canEdit || typeof body === 'string') return setPreview(null);
     const ctl = new AbortController();
     const t = setTimeout(() => {
       api
-        .post<{ productCount: number | null; example: { sentence: string } | null }>('/promotions/preview', body, { signal: ctl.signal })
+        .post<Preview>('/promotions/preview', body, { signal: ctl.signal })
         .then(setPreview)
         .catch(() => setPreview(null));
     }, 400);
@@ -130,17 +148,32 @@ function PromotionForm({ existing }: { existing: WithEtag<PromotionDetail> | nul
     if (!p) {
       const r = await create.run(body);
       if (r) {
+        if (r.warning) toast.warning(r.warning, { duration: 12_000 });
         guard.allowLeave();
         qc.setQueryData(qk.promotions.detail(r.id), { data: r, etag: `W/"${Date.parse(r.updated_at)}"` });
         navigate(`/promotions/${r.id}`, { replace: true });
       }
     } else {
-      const r = await update.run({ id: p.id, patch: body, etag: existing!.etag });
+      // only the fields that changed: saving a new name must not send the dates again
+      const patch = changedBody(body, Object.keys(form.changed));
+      const r = await update.run({ id: p.id, patch, etag: existing!.etag });
       if (r) {
+        setSavedWarning(r.warning ?? null);
         qc.setQueryData(qk.promotions.detail(r.id), { data: r, etag: `W/"${Date.parse(r.updated_at)}"` });
         form.reset(fromDetail(r));
       }
     }
+  }
+
+  // Pause, Resume and End now answer with the promotion as it is now: the form takes it as its starting point
+  async function runCommand(c: 'pause' | 'resume' | 'end') {
+    if (!p) return false;
+    const r = await cmd.run({ id: p.id, cmd: c, name: p.name });
+    if (!r) return false;
+    qc.setQueryData(qk.promotions.detail(r.id), { data: r, etag: `W/"${Date.parse(r.updated_at)}"` });
+    form.reset(fromDetail(r));
+    setSavedWarning(null);
+    return true;
   }
 
   const ended = p?.status === 'ended';
@@ -166,12 +199,12 @@ function PromotionForm({ existing }: { existing: WithEtag<PromotionDetail> | nul
           canEdit && (
             <>
               {(p.status === 'running' || p.status === 'scheduled') && (
-                <Button size="sm" variant="outline" loading={cmd.pending} onClick={() => cmd.run({ id: p.id, cmd: 'pause', name: p.name })}>
+                <Button size="sm" variant="outline" loading={cmd.pending} onClick={() => runCommand('pause')}>
                   Pause
                 </Button>
               )}
               {p.status === 'paused' && (
-                <Button size="sm" variant="outline" loading={cmd.pending} onClick={() => cmd.run({ id: p.id, cmd: 'resume', name: p.name })}>
+                <Button size="sm" variant="outline" loading={cmd.pending} onClick={() => runCommand('resume')}>
                   Resume
                 </Button>
               )}
@@ -199,8 +232,10 @@ function PromotionForm({ existing }: { existing: WithEtag<PromotionDetail> | nul
                   ariaLabel="Type"
                   value={v.kind}
                   onChange={(k) => {
+                    if (k === v.kind) return;
                     form.set('kind', k);
-                    if (k === 'percent' && v.value && v.value > 100) form.set('value', 20);
+                    // 20% must not turn into $0.20: each type starts at its own default
+                    form.set('value', DEFAULT_VALUE[k]);
                   }}
                   options={[
                     { value: 'percent', label: 'Percent' },
@@ -311,12 +346,20 @@ function PromotionForm({ existing }: { existing: WithEtag<PromotionDetail> | nul
               <div className="flex flex-col gap-1 text-sm">
                 {preview.example ? <p>{preview.example.sentence}</p> : <p>{discountText(body.kind, body.value, body.minOrderCents)} for every order that qualifies.</p>}
                 {preview.productCount !== null && <p className="text-[13px] text-ink-2">{preview.productCount} published products affected</p>}
+                {(preview.freeCount ?? 0) > 0 && (
+                  <InlineAlert tone="warn">
+                    {preview.freeCount === 1 ? '1 product would be free' : `${preview.freeCount} products would be free`}: {preview.freeProducts?.join(', ')}
+                    {(preview.freeCount ?? 0) > (preview.freeProducts?.length ?? 0) ? ' and more' : ''}.{preview.cheapest ? ` The cheapest in this offer is ${preview.cheapest.title} at ${money(preview.cheapest.priceCents)}.` : ''}
+                  </InlineAlert>
+                )}
+                {!(preview.freeCount ?? 0) && preview.warning && <InlineAlert tone="warn">{preview.warning}</InlineAlert>}
               </div>
             ) : (
               <p className="text-[13px] text-ink-3">{discountText(v.kind, v.value ?? 0, v.minOrderCents)}</p>
             )}
           </Card>
           {error && <InlineAlert tone="danger">{error}</InlineAlert>}
+          {savedWarning && <InlineAlert tone="warn">Saved. {savedWarning}</InlineAlert>}
         </div>
       </fieldset>
 
@@ -340,7 +383,7 @@ function PromotionForm({ existing }: { existing: WithEtag<PromotionDetail> | nul
           description="Prices go back to normal straight away. Orders already placed keep their discount."
           confirmLabel="End now"
           danger
-          onConfirm={() => cmd.run({ id: p.id, cmd: 'end', name: p.name }).then(Boolean)}
+          onConfirm={() => runCommand('end')}
         />
       )}
     </div>

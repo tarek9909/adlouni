@@ -9,6 +9,8 @@ export interface OrderRow {
   status: Status;
   total_cents: number;
   placed_at: string;
+  /** when the order last changed: the move's If-Match (see etagOfRow) */
+  updated_at?: string;
   item_count: number;
   /** up to four line photos (small URLs) */
   thumbs: string[];
@@ -29,6 +31,36 @@ export interface OrderItem {
   promotion_id: number | null;
   /** the line's colour photo, else the product cover; null when the product has no photos */
   photo: string | null;
+  /** how many units earlier returns already took back */
+  returnedQty?: number;
+}
+
+/** The ETag the API sends for a row: W/"<updated_at in ms>" (a value that already is one is kept). */
+export const etagOfRow = (updatedAt: string | null | undefined): string | null => {
+  if (!updatedAt) return null;
+  if (updatedAt.startsWith('W/')) return updatedAt;
+  const ms = Date.parse(updatedAt);
+  return Number.isNaN(ms) ? null : `W/"${ms}"`;
+};
+
+export interface ReturnItem {
+  order_item_id: number;
+  title: string;
+  colour: string | null;
+  size: string | null;
+  qty: number;
+  restocked: boolean | number;
+  backToStock?: boolean;
+  refund_cents?: number;
+}
+export interface OrderReturn {
+  id: number;
+  kind: 'return' | 'exchange';
+  reason: string | null;
+  replacement_order_id: number | null;
+  created_at: string;
+  refund_cents?: number;
+  items?: ReturnItem[];
 }
 
 /** Moves the API allows from each status (same table as the server's TRANSITIONS). */
@@ -36,7 +68,8 @@ export const TRANSITIONS: Record<Status, Status[]> = {
   new: ['confirmed', 'cancelled'],
   confirmed: ['shipped', 'cancelled'],
   shipped: ['delivered', 'refused'],
-  delivered: ['returned'],
+  // delivered -> returned only through "Record a return" (it asks which items came back)
+  delivered: [],
   cancelled: [],
   refused: [],
   returned: [],
@@ -79,7 +112,7 @@ export interface OrderDetail {
   history: { from_status: Status | null; to_status: Status; reason: string | null; actor_type: string; actor_name: string | null; created_at: string }[];
   customer: { id: number; name: string; phone: string; email: string | null; email_opt_out_at?: string | null; order_count: number; delivered_count: number; refused_count: number; is_blocked: boolean } | null;
   rewardCodes: { id: number; code: string; kind: 'percent' | 'fixed' | 'free_delivery'; value: number; expires_at: string | null; sent_at: string | null; used_count: number; status: string }[];
-  returns: { id: number; kind: 'return' | 'exchange'; reason: string | null; replacement_order_id: number | null; created_at: string }[];
+  returns: OrderReturn[];
   allowedMoves: Status[];
 }
 

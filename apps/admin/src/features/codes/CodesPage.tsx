@@ -18,6 +18,7 @@ import { DataTable, type Column } from '../../ui/table.tsx';
 import { markCodeSent } from '../orders/actions.ts';
 import { rewardText } from '../orders/types.ts';
 import { codeEmailable, emailCode, EmailDialog } from '../messages/email.tsx';
+import { canExtend, ExtendCodeDialog } from './ExtendCode.tsx';
 
 interface CodeRow {
   id: number;
@@ -99,6 +100,7 @@ export default function CodesPage() {
   const [bulkOpen, setBulkOpen] = useState(false);
   const mail = useAction(emailCode);
   const [emailing, setEmailing] = useState<CodeRow | null>(null);
+  const [extending, setExtending] = useState<CodeRow | null>(null);
 
   const sendCode = async (c: CodeRow) => {
     const w = window.open('about:blank', '_blank');
@@ -109,7 +111,7 @@ export default function CodesPage() {
 
   const columns: Column<CodeRow>[] = [
     { key: 'code', header: 'Code', cell: (c) => <code className="font-semibold">{c.code}</code>, mobile: 'title' },
-    { key: 'discount', header: 'Discount', cell: (c) => `${rewardText(c.kind, c.value)}${c.min_order_cents ? ` over ${money(c.min_order_cents)}` : ''}`, mobile: 'meta' },
+    { key: 'discount', header: 'Discount', cell: (c) => `${rewardText(c.kind, c.value)}${c.min_order_cents ? ` on orders of at least ${money(c.min_order_cents)}` : ''}`, mobile: 'meta' },
     { key: 'used', header: 'Used', cell: (c) => `${c.used_count}${c.max_uses ? ` / ${c.max_uses}` : ''}`, align: 'right', mobile: 'side' },
     { key: 'expires', header: 'Expires', cell: (c) => (c.expires_at ? dateOnly(c.expires_at) : 'Never'), mobile: 'meta' },
     {
@@ -156,6 +158,7 @@ export default function CodesPage() {
                   items={[
                     { label: c.sent_at ? 'Send again on WhatsApp' : 'Send on WhatsApp', hidden: !c.phone || c.status !== 'active', onSelect: () => sendCode(c) },
                     { label: c.sent_at ? 'Send again by email' : 'Send by email', hidden: !codeEmailable({ phone: c.phone, status: c.status, email: c.customer_email, optedOut: c.email_opt_out_at }), onSelect: () => setEmailing(c) },
+                    { label: c.status === 'expired' ? 'Extend (makes it active again)' : 'Extend', hidden: !canExtend(c), onSelect: () => setExtending(c) },
                     { label: 'Disable', danger: true, hidden: c.status !== 'active', onSelect: () => status.run({ id: c.id, code: c.code, status: 'disabled' }) },
                     { label: 'Enable', hidden: c.status !== 'disabled', onSelect: () => status.run({ id: c.id, code: c.code, status: 'active' }) },
                     { label: 'Copy code', onSelect: () => navigator.clipboard.writeText(c.code).then(() => toast.success('Copied')) },
@@ -226,6 +229,7 @@ export default function CodesPage() {
       </Card>
       {canEdit && <CodeDialog open={f.new === '1'} onClose={() => setF({ new: '' })} />}
       {canEdit && <BulkDialog open={bulkOpen} onClose={() => setBulkOpen(false)} />}
+      {canEdit && <ExtendCodeDialog key={extending?.id ?? 0} code={extending} onClose={() => setExtending(null)} />}
       <EmailDialog
         open={!!emailing}
         onOpenChange={(v) => !v && setEmailing(null)}
@@ -244,7 +248,7 @@ export default function CodesPage() {
   );
 }
 
-interface FormV {
+export interface FormV {
   kind: CodeBase['kind'];
   value: number | null;
   minOrderCents: number | null;
@@ -257,14 +261,16 @@ interface FormV {
 }
 const EMPTY: FormV = { kind: 'percent', value: 10, minOrderCents: null, appliesTo: 'order', categoryIds: [], startsAt: '', expiresAt: '', maxUses: null, maxUsesPerPhone: 1 };
 
-function toBase(v: FormV): CodeBase | string {
+export function toBase(v: FormV): CodeBase | string {
   if (v.kind !== 'free_delivery' && (!v.value || v.value < 1)) return 'Enter the discount.';
   if (v.kind === 'percent' && v.value! > 100) return 'A percentage cannot be over 100.';
-  if (v.appliesTo === 'categories' && !v.categoryIds.length) return 'Choose at least one category.';
+  // free delivery has nothing to take a share off, so the category choice (hidden for it) is ignored
+  const byCategory = v.kind !== 'free_delivery' && v.appliesTo === 'categories';
+  if (byCategory && !v.categoryIds.length) return 'Choose at least one category.';
   const startsAt = v.startsAt ? localInputToIso(v.startsAt) : null;
   const expiresAt = v.expiresAt ? localInputToIso(v.expiresAt) : null;
   if (startsAt && expiresAt && expiresAt <= startsAt) return 'The expiry must be after the start.';
-  return { kind: v.kind, value: v.kind === 'free_delivery' ? 0 : v.value!, minOrderCents: v.minOrderCents, appliesTo: v.appliesTo, categoryIds: v.appliesTo === 'categories' ? v.categoryIds : [], startsAt, expiresAt, maxUses: v.maxUses, maxUsesPerPhone: v.maxUsesPerPhone };
+  return { kind: v.kind, value: v.kind === 'free_delivery' ? 0 : v.value!, minOrderCents: v.minOrderCents, appliesTo: byCategory ? 'categories' : 'order', categoryIds: byCategory ? v.categoryIds : [], startsAt, expiresAt, maxUses: v.maxUses, maxUsesPerPhone: v.maxUsesPerPhone };
 }
 
 function CodeFields({ v, set }: { v: FormV; set: (p: Partial<FormV>) => void }) {

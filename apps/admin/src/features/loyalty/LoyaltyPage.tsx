@@ -91,7 +91,7 @@ export default function LoyaltyPage() {
                     </p>
                     <p className="text-[13px] text-ink-2">
                       {r.kind === 'next_order' ? 'After every delivered order' : `On the ${ordinal(r.order_number ?? 0)} delivered order`}: {rewardText(r.reward_kind, r.reward_value)}
-                      {r.min_order_cents ? ` on orders over ${money(r.min_order_cents)}` : ''}, valid {r.valid_days} days
+                      {r.min_order_cents ? ` on orders of at least ${money(r.min_order_cents)}` : ''}, valid {r.valid_days} days
                     </p>
                   </div>
                   {canEdit && (

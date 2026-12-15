@@ -13,6 +13,7 @@ import { ConfirmDialog } from '../../ui/overlay.tsx';
 import { blockCustomer, unblockCustomer } from '../orders/actions.ts';
 import { rewardText } from '../orders/types.ts';
 import { CustomerEmailDialog } from '../messages/email.tsx';
+import { canExtend, ExtendCodeDialog } from '../codes/ExtendCode.tsx';
 
 interface Customer {
   id: number;
@@ -43,6 +44,7 @@ export default function CustomerPage() {
   const [blockOpen, setBlockOpen] = useState(false);
   const [unblockOpen, setUnblockOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [extending, setExtending] = useState<Customer['codes'][number] | null>(null);
 
   if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -105,11 +107,14 @@ export default function CustomerPage() {
             <ul className="divide-y divide-line">
               {c.orders.map((o) => (
                 <li key={o.id}>
-                  <Link to={`/orders/${o.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface sm:px-5">
-                    <span className="w-24 font-medium">{o.number}</span>
-                    <StatusBadge status={o.status} />
-                    <span className="ml-auto text-[12px] text-ink-3">{dateTime(o.placed_at)}</span>
-                    <span className="w-20 text-right text-sm tabular">{money(o.total_cents)}</span>
+                  {/* below sm the row has two lines: number, status and total, then the date */}
+                  <Link to={`/orders/${o.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 hover:bg-surface sm:flex-nowrap sm:px-5">
+                    <span className="order-1 font-medium sm:w-24">{o.number}</span>
+                    <span className="order-1">
+                      <StatusBadge status={o.status} />
+                    </span>
+                    <span className="order-2 ml-auto text-right text-sm tabular sm:order-3 sm:ml-0 sm:w-20">{money(o.total_cents)}</span>
+                    <span className="order-3 basis-full text-[12px] text-ink-3 sm:order-2 sm:ml-auto sm:basis-auto">{dateTime(o.placed_at)}</span>
                   </Link>
                 </li>
               ))}
@@ -151,7 +156,14 @@ export default function CustomerPage() {
                   <li key={k.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 sm:px-5">
                     <code className="text-[13px] font-semibold">{k.code}</code>
                     <span className="text-[12px] text-ink-2">{rewardText(k.kind, k.value)}</span>
-                    <span className="ml-auto">{k.used_count > 0 ? <Badge tone="ok">Used</Badge> : <Badge tone={k.status === 'active' ? 'info' : 'neutral'}>{k.status}</Badge>}</span>
+                    <span className="ml-auto flex items-center gap-2">
+                      {k.used_count > 0 ? <Badge tone="ok">Used</Badge> : <Badge tone={k.status === 'active' ? 'info' : k.status === 'expired' ? 'outline' : 'neutral'}>{k.status[0]!.toUpperCase() + k.status.slice(1)}</Badge>}
+                      {can(me, 'codes_loyalty', 'edit') && k.used_count === 0 && canExtend(k) && (
+                        <Button size="sm" variant="outline" onClick={() => setExtending(k)}>
+                          Extend
+                        </Button>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -179,6 +191,7 @@ export default function CustomerPage() {
         confirmLabel="Unblock"
         onConfirm={() => unblock.run({ id: c.id }).then(Boolean)}
       />
+      <ExtendCodeDialog key={extending?.id ?? 0} code={extending} onClose={() => setExtending(null)} />
       {c.email && <CustomerEmailDialog customer={c} storeName={me.store.name} open={emailOpen} onOpenChange={setEmailOpen} />}
     </>
   );

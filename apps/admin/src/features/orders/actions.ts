@@ -4,7 +4,8 @@ import { qk } from '../../data/keys.ts';
 import { ORDER_STATUS } from '../../ui/layout.tsx';
 import type { OrderDetail, Status } from './types.ts';
 
-const orderKeys = (id?: number) => [qk.orders.all, qk.reports.all, qk.customers.all, ...(id ? [qk.orders.detail(id)] : [])];
+/** Everything an order change can touch: the lists, the reports, the customers (and their detail pages), and the codes (a code is given back, issued or voided). */
+export const orderKeys = (id?: number) => [qk.orders.all, qk.reports.all, qk.customers.all, qk.codes.all, ...(id ? [qk.orders.detail(id)] : [])];
 
 export const changeOrderStatus = defineAction({
   id: 'orders.changeStatus',
@@ -46,16 +47,38 @@ export interface EditOrderInput {
   referencePoint?: string;
   areaId?: number;
   note?: string | null;
-  items?: { productId: number; colourId: number | null; sizeId: number; qty: number }[];
+  /** lines to keep, by order line id; a new line has no orderItemId */
+  items?: { orderItemId?: number; productId: number; colourId: number | null; sizeId: number; qty: number }[];
+  /** lines that can't be re-priced, taken off on purpose */
+  remove?: number[];
 }
+
+export interface CodeRemoved {
+  code: string;
+  reason: string;
+  reasonCode: string;
+}
+/** The answer to an edit with dryRun: what would happen, nothing saved. */
+export interface EditPreview {
+  dryRun: true;
+  previousTotalCents: number;
+  subtotalCents: number;
+  deliveryFeeCents: number;
+  codeDiscountCents: number;
+  totalCents: number;
+  codeRemoved: CodeRemoved | null;
+  keptLineIds: number[];
+}
+
+export const editSuccessText = (o: { codeRemoved?: CodeRemoved | null }) => (o.codeRemoved ? `Order updated. Code ${o.codeRemoved.code} was removed: ${o.codeRemoved.reason}` : 'Order updated');
 export const editOrder = defineAction({
   id: 'orders.edit',
   area: 'orders',
   level: 'edit',
   describe: (i: EditOrderInput) => `Edit order #${i.id}`,
-  run: ({ id, etag, ...body }: EditOrderInput) => api.patch<OrderDetail>(`/orders/${id}`, body, { ifMatch: etag }),
+  run: ({ id, etag, ...body }: EditOrderInput) => api.patch<OrderDetail & { codeRemoved?: CodeRemoved | null; keptLineIds?: number[] }>(`/orders/${id}`, body, { ifMatch: etag }),
   invalidates: (i) => [...orderKeys(i.id), qk.products.all],
-  success: () => 'Order updated',
+  success: (o) => editSuccessText(o),
 });
 
 export interface ReturnInput {

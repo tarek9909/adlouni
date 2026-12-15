@@ -41,6 +41,12 @@ export interface RunOptions<O> {
   onFieldErrors?: (issues: { path: string; message: string }[]) => void;
   onSuccess?: (o: O) => void;
   silent?: boolean;
+  /** shown instead of the generic message (and its Reload button) when the record changed under you; the lists are refreshed */
+  staleMessage?: string;
+  /** called when the record changed under you (with `staleMessage` set), for example to close the dialog */
+  onStale?: () => void;
+  /** called with any failure, besides the toast (for example to show the message inside a dialog) */
+  onError?: (e: unknown) => void;
 }
 
 /**
@@ -70,9 +76,14 @@ export function useAction<I, O>(action: Action<I, O>) {
       return out;
     } catch (e) {
       const keys = action.invalidates(input, undefined);
+      opts.onError?.(e);
       if (e instanceof ApiError && e.code === 'validation_failed' && opts.onFieldErrors && e.fieldIssues.length) {
         opts.onFieldErrors(e.fieldIssues);
         toast.error('Some fields need attention.');
+      } else if (e instanceof ApiError && e.code === 'stale_record' && opts.staleMessage) {
+        toast.error(opts.staleMessage);
+        keys.forEach((queryKey) => qc.invalidateQueries({ queryKey }));
+        opts.onStale?.();
       } else if (e instanceof ApiError && e.code === 'stale_record') {
         toast.error(errorMessage(e), {
           duration: 10_000,

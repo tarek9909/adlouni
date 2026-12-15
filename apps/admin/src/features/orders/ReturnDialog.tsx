@@ -8,8 +8,19 @@ import { Button, IconButton } from '../../ui/button.tsx';
 import { Checkbox, NumberInput, Segmented, TextField } from '../../ui/fields.tsx';
 import { InlineAlert } from '../../ui/layout.tsx';
 import { Dialog } from '../../ui/overlay.tsx';
+import { errorMessage } from '../../data/api.ts';
 import { recordReturn } from './actions.ts';
 import type { OrderDetail } from './types.ts';
+
+/** Adds a picked replacement to the list; the same product, colour and size becomes one line with the quantities added. */
+export function mergeReplacement(list: PickedLine[], p: PickedLine): PickedLine[] {
+  const same = list.find((x) => x.productId === p.productId && x.colourId === p.colourId && x.sizeId === p.sizeId);
+  if (!same) return [...list, p];
+  return list.map((x) => (x === same ? { ...x, qty: Math.min(100, x.qty + p.qty) } : x));
+}
+
+/** Units of a line that can still come back (ordered minus what earlier returns took). */
+export const leftToReturn = (i: { qty: number; returnedQty?: number }) => Math.max(0, i.qty - (i.returnedQty ?? 0));
 
 /** Partial or full return, or an exchange that creates a linked replacement order. */
 export function ReturnDialog({ order, onClose }: { order: OrderDetail; onClose: () => void }) {
@@ -24,14 +35,14 @@ export function ReturnDialog({ order, onClose }: { order: OrderDetail; onClose: 
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const items = order.items.filter((i) => (qty[i.id] ?? 0) > 0).map((i) => ({ orderItemId: i.id, qty: qty[i.id]!, restock: restock[i.id] ?? true }));
+  const items = order.items.filter((i) => Math.min(qty[i.id] ?? 0, leftToReturn(i)) > 0).map((i) => ({ orderItemId: i.id, qty: Math.min(qty[i.id]!, leftToReturn(i)), restock: restock[i.id] ?? true }));
   const ready = items.length > 0 && (kind === 'return' || replacement.length > 0);
 
   async function save() {
     setError(null);
     const r = await ret.run(
       { id: order.id, kind, reason: reason.trim() || undefined, items, replacement: kind === 'exchange' ? replacement.map(({ productId, colourId, sizeId, qty: q }) => ({ productId, colourId, sizeId, qty: q })) : undefined },
-      { onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')) },
+      { onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')), onError: (e) => setError(errorMessage(e)) },
     );
     if (r) {
       onClose();
@@ -77,13 +88,14 @@ export function ReturnDialog({ order, onClose }: { order: OrderDetail; onClose: 
                     <p className="truncate text-sm font-medium">{i.title_snapshot}</p>
                     <p className="text-[12px] text-ink-3">
                       {i.colour_snapshot ? `${i.colour_snapshot} · ` : ''}{i.size_snapshot} · ordered {i.qty}
+                      {(i.returnedQty ?? 0) > 0 && <span className="text-warn"> · {i.returnedQty} already returned</span>}
                     </p>
                   </div>
                   <label className="flex items-center gap-2 text-[13px]">
                     Qty
-                    <NumberInput aria-label={`Quantity returned of ${i.title_snapshot}`} className="h-9 w-16" value={qty[i.id] ?? 0} min={0} max={i.qty} onChange={(n) => setQty((q) => ({ ...q, [i.id]: n ?? 0 }))} />
+                    <NumberInput aria-label={`Quantity returned of ${i.title_snapshot}`} className="h-9 w-16" value={qty[i.id] ?? 0} min={0} max={leftToReturn(i)} disabled={leftToReturn(i) === 0} onChange={(n) => setQty((q) => ({ ...q, [i.id]: n ?? 0 }))} />
                   </label>
-                  <Checkbox label="Back in stock" checked={restock[i.id] ?? true} onChange={(v) => setRestock((r) => ({ ...r, [i.id]: v }))} disabled={!(qty[i.id] ?? 0)} />
+                  <Checkbox label="Back in stock" checked={restock[i.id] ?? true} onChange={(v) => setRestock((r) => ({ ...r, [i.id]: v }))} disabled={!(qty[i.id] ?? 0) || leftToReturn(i) === 0} />
                 </li>
               ))}
             </ul>
@@ -120,7 +132,7 @@ export function ReturnDialog({ order, onClose }: { order: OrderDetail; onClose: 
           <TextField label="Reason" optional value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} placeholder="e.g. too small" />
         </div>
       </Dialog>
-      <ProductPicker open={picking} onOpenChange={setPicking} title="Replacement item" onPick={(p) => setReplacement((r) => [...r, p])} />
+      <ProductPicker open={picking} onOpenChange={setPicking} title="Replacement item" onPick={(p) => setReplacement((r) => mergeReplacement(r, p))} />
     </>
   );
 }

@@ -246,6 +246,9 @@ test('returns: a delivered order is partly returned', async ({ page, request }) 
   await dialog(page).getByRole('button', { name: 'Record return' }).click();
   await toast(page, /Return recorded/);
   await expect(page.getByText('Returns and exchanges')).toBeVisible();
+  // P4.5 / P1.5: the order page says what came back, and the refund
+  await expect(page.getByText('back in stock')).toBeVisible();
+  await expect(page.getByText(/Refunded [$]/)).toBeVisible();
 });
 
 test('customers: search, block and unblock', async ({ page, request }) => {
@@ -287,6 +290,7 @@ test('reports: every report opens, CSV exports, activity rows expand', async ({ 
     await expect(page.locator('table, :text("No data in this range")').first()).toBeVisible();
   }
   await page.goto('/reports/sales?range=30d');
+  await expect(page.getByText('Refunds', { exact: true }).first()).toBeVisible(); // P1.5
   const dl = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
   expect((await dl).suggestedFilename()).toMatch(/^sales_.*\.csv$/);

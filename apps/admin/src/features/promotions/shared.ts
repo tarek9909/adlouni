@@ -25,6 +25,8 @@ export interface PromotionRow {
 export interface PromotionDetail extends Omit<PromotionRow, 'orders' | 'sales_cents'> {
   products: { id: number; title: string }[];
   categories: { id: number; name: string }[];
+  /** set on a save: the offer makes some products free (shown to the staff member) */
+  warning?: string | null;
 }
 export interface PromotionBody {
   name: string;
@@ -38,13 +40,28 @@ export interface PromotionBody {
   endsAt: string | null;
 }
 
+/** What the discount number starts at when the type is switched (20% would otherwise become $0.20). */
+export const DEFAULT_VALUE: Record<PromoKind, number> = { percent: 20, fixed: 500, order_amount: 500 };
+
+/** Only what the staff member changed goes to the server, so saving a rename cannot move the dates. */
+export function changedBody(body: PromotionBody, changed: string[]): Partial<PromotionBody> {
+  const has = (...k: string[]) => k.some((x) => changed.includes(x));
+  const out: Partial<PromotionBody> = {};
+  if (has('name')) out.name = body.name;
+  if (has('kind', 'value', 'minOrderCents')) Object.assign(out, { kind: body.kind, value: body.value, minOrderCents: body.minOrderCents });
+  if (has('kind', 'target', 'products', 'categoryIds')) Object.assign(out, { target: body.target, productIds: body.productIds, categoryIds: body.categoryIds });
+  if (has('startsAt')) out.startsAt = body.startsAt;
+  if (has('endsAt', 'noEnd')) out.endsAt = body.endsAt;
+  return out;
+}
+
 export const STATUS_TONE: Record<PromoStatus, 'ok' | 'info' | 'neutral' | 'outline'> = { running: 'ok', scheduled: 'info', paused: 'neutral', ended: 'outline' };
 export const STATUS_TEXT: Record<PromoStatus, string> = { running: 'Running', scheduled: 'Scheduled', paused: 'Paused', ended: 'Ended' };
 
 export function discountText(kind: PromoKind, value: number, min?: number | null) {
   if (kind === 'percent') return `${value}% off`;
   if (kind === 'fixed') return `${money(value)} off each item`;
-  return `${money(value)} off orders over ${money(min ?? 0)}`;
+  return `${money(value)} off orders of at least ${money(min ?? 0)}`;
 }
 
 const keys = () => [qk.promotions.all, ['products', 'list'], qk.reports.all];

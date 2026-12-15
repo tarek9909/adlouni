@@ -31,8 +31,11 @@ interface Def {
   y?: string;
   money?: boolean;
   series?: { key: string; label: string; color: string }[];
-  cols: { key: string; label: string; money?: boolean; day?: boolean }[];
+  cols: { key: string; label: string; money?: boolean; day?: boolean; /** words, not numbers: left-aligned */ text?: boolean; /** raw value -> what to show */ labels?: Record<string, string> }[];
 }
+
+/** Where a promo code came from, as the API names it. */
+export const CODE_SOURCE: Record<string, string> = { manual: 'Typed by staff', loyalty: 'Loyalty reward', campaign: 'Campaign', welcome: 'Welcome offer' };
 
 const REPORTS: Def[] = [
   {
@@ -53,14 +56,15 @@ const REPORTS: Def[] = [
       { key: 'promo_savings_cents', label: 'Promotions', money: true },
       { key: 'code_discount_cents', label: 'Codes', money: true },
       { key: 'delivery_fee_cents', label: 'Delivery', money: true },
-      { key: 'net_cents', label: 'Net', money: true },
+      { key: 'refund_cents', label: 'Refunds', money: true },
+      { key: 'net_cents', label: 'Net after refunds', money: true },
     ],
   },
-  { name: 'by-category', label: 'By category', chart: 'bars', x: 'category', y: 'revenue', cols: [{ key: 'category', label: 'Category' }, { key: 'qty', label: 'Units' }, { key: 'revenue', label: 'Revenue', money: true }] },
-  { name: 'by-product', label: 'By product', chart: 'bars', x: 'title', y: 'revenue', cols: [{ key: 'title', label: 'Product' }, { key: 'qty', label: 'Units' }, { key: 'revenue', label: 'Revenue', money: true }] },
-  { name: 'sizes-colours', label: 'Sizes & colours sold', chart: 'none', cols: [{ key: 'size', label: 'Size' }, { key: 'colour', label: 'Colour' }, { key: 'qty', label: 'Units' }, { key: 'revenue', label: 'Revenue', money: true }] },
-  { name: 'promotions', label: 'Promotions', chart: 'bars', x: 'name', y: 'sales_cents', cols: [{ key: 'name', label: 'Promotion' }, { key: 'orders', label: 'Orders' }, { key: 'units', label: 'Units' }, { key: 'sales_cents', label: 'Sales', money: true }, { key: 'discount_cents', label: 'Discount given', money: true }] },
-  { name: 'codes', label: 'Promo codes', chart: 'none', cols: [{ key: 'source', label: 'Source' }, { key: 'uses', label: 'Uses' }, { key: 'discount_cents', label: 'Discount', money: true }, { key: 'sales_cents', label: 'Sales', money: true }] },
+  { name: 'by-category', label: 'By category', chart: 'bars', x: 'category', y: 'revenue', cols: [{ key: 'category', label: 'Category', text: true }, { key: 'qty', label: 'Units' }, { key: 'revenue', label: 'Revenue', money: true }] },
+  { name: 'by-product', label: 'By product', chart: 'bars', x: 'title', y: 'revenue', cols: [{ key: 'title', label: 'Product', text: true }, { key: 'qty', label: 'Units' }, { key: 'revenue', label: 'Revenue', money: true }] },
+  { name: 'sizes-colours', label: 'Sizes & colours sold', chart: 'none', cols: [{ key: 'size', label: 'Size', text: true }, { key: 'colour', label: 'Colour', text: true }, { key: 'qty', label: 'Units' }, { key: 'revenue', label: 'Revenue', money: true }] },
+  { name: 'promotions', label: 'Promotions', chart: 'bars', x: 'name', y: 'sales_cents', cols: [{ key: 'name', label: 'Promotion', text: true }, { key: 'orders', label: 'Orders' }, { key: 'units', label: 'Units' }, { key: 'sales_cents', label: 'Sales', money: true }, { key: 'discount_cents', label: 'Discount given', money: true }] },
+  { name: 'codes', label: 'Promo codes', chart: 'none', cols: [{ key: 'source', label: 'Source', text: true, labels: CODE_SOURCE }, { key: 'uses', label: 'Uses' }, { key: 'discount_cents', label: 'Discount', money: true }, { key: 'sales_cents', label: 'Sales', money: true }] },
   {
     name: 'refusals',
     label: 'Refused & cancelled',
@@ -81,7 +85,7 @@ const REPORTS: Def[] = [
     ],
     cols: [{ key: 'day', label: 'Day', day: true }, { key: 'new', label: 'New' }, { key: 'returning', label: 'Returning' }],
   },
-  { name: 'loyalty', label: 'Loyalty', chart: 'none', cols: [{ key: 'source', label: 'Source' }, { key: 'issued', label: 'Issued' }, { key: 'sent', label: 'Sent' }, { key: 'used', label: 'Used' }] },
+  { name: 'loyalty', label: 'Loyalty', chart: 'none', cols: [{ key: 'source', label: 'Source', text: true, labels: CODE_SOURCE }, { key: 'issued', label: 'Issued' }, { key: 'sent', label: 'Sent' }, { key: 'used', label: 'Used' }] },
 ];
 
 export default function ReportsPage() {
@@ -155,8 +159,9 @@ export default function ReportsPage() {
       ) : (
         <div className={cx('flex flex-col gap-4 transition-opacity', q.isFetching && q.data && 'opacity-60')}>
           {def.name === 'sales' && t && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Stat label="Net sales" value={money(t.net)} sub={`${num(t.orders)} orders placed`} />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <Stat label="Net sales" value={money(t.net)} sub={`${num(t.orders)} orders placed, after refunds`} />
+              <Stat label="Refunds" value={money(t.refunds ?? 0)} sub="returned after delivery" />
               <Stat label="Average order" value={money(t.averageOrderCents)} />
               <Stat label="Delivered" value={num(t.delivered)} sub={`${num(t.cancelled)} cancelled · ${num(t.refused)} refused`} />
               <Stat label="Customers" value={num((q.data?.customers?.new ?? 0) + (q.data?.customers?.returning ?? 0))} sub={`${num(q.data?.customers?.returning ?? 0)} returning`} />
@@ -192,7 +197,7 @@ export default function ReportsPage() {
                   <thead className="sticky top-0 bg-card">
                     <tr className="border-b border-line">
                       {def.cols.map((c, i) => (
-                        <th key={c.key} className={cx('px-3 py-2.5 text-[12px] font-semibold tracking-wide whitespace-nowrap text-ink-2 uppercase', i === 0 ? 'text-left' : 'text-right')}>
+                        <th key={c.key} className={cx('px-3 py-2.5 text-[12px] font-semibold tracking-wide whitespace-nowrap text-ink-2 uppercase', i === 0 || c.text ? 'text-left' : 'text-right')}>
                           {c.label}
                         </th>
                       ))}
@@ -202,8 +207,8 @@ export default function ReportsPage() {
                     {rows.map((r, i) => (
                       <tr key={i} className="border-b border-line last:border-0">
                         {def.cols.map((c, j) => (
-                          <td key={c.key} className={cx('px-3 py-2 whitespace-nowrap', j === 0 ? 'text-left' : 'text-right tabular')}>
-                            {c.money ? money(Number(r[c.key] ?? 0)) : c.day ? dayLabel(String(r[c.key])) : typeof r[c.key] === 'number' ? num(r[c.key] as number) : String(r[c.key] ?? '—')}
+                          <td key={c.key} className={cx('px-3 py-2 whitespace-nowrap', j === 0 || c.text ? 'text-left' : 'text-right tabular')}>
+                            {c.labels ? (c.labels[String(r[c.key])] ?? String(r[c.key] ?? '—')) : c.money ? money(Number(r[c.key] ?? 0)) : c.day ? dayLabel(String(r[c.key])) : typeof r[c.key] === 'number' ? num(r[c.key] as number) : String(r[c.key] ?? '—')}
                           </td>
                         ))}
                       </tr>
