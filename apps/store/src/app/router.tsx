@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, Navigate, useRouteError, type RouteObject } from 'react-router';
-import { ButtonLink, Container } from '../ui/kit.tsx';
+import { ButtonLink } from '../ui/kit.tsx';
 import { Layout } from './Layout.tsx';
 
 const lazy = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default });
@@ -8,18 +8,17 @@ function RouteError() {
   const e = useRouteError();
   const chunk = e instanceof Error && /dynamically imported module|Importing a module script failed|Failed to fetch/.test(e.message);
   return (
-    <Container className="py-24 text-center">
-      <p className="font-display text-3xl">{isRouteErrorResponse(e) && e.status === 404 ? 'Page not found' : chunk ? 'The store was just updated' : 'Something went wrong'}</p>
-      <p className="mt-3 text-ink-2">{chunk ? 'Reload to continue shopping.' : 'Please reload the page.'}</p>
-      <button type="button" className="mt-8 h-12 bg-ink px-8 text-sm font-medium tracking-wide text-cream uppercase" onClick={() => window.location.reload()}>
+    <div className="wrap empty empty-page">
+      <p className="eyebrow">{isRouteErrorResponse(e) && e.status === 404 ? 'Page not found' : 'Adlouni Stores'}</p>
+      <p className="d2">{isRouteErrorResponse(e) && e.status === 404 ? 'Page not found' : chunk ? 'The store was just updated' : 'Something went wrong'}</p>
+      <p className="muted">{chunk ? 'Reload to continue shopping.' : 'Please reload the page.'}</p>
+      <button type="button" className="btn" onClick={() => window.location.reload()}>
         Reload
       </button>
-      <div className="mt-4">
-        <ButtonLink to="/" variant="ghost" size="sm">
-          Home
-        </ButtonLink>
-      </div>
-    </Container>
+      <ButtonLink to="/" variant="outline" size="sm">
+        Home
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -37,6 +36,8 @@ export const routes: RouteObject[] = [
       { path: '/search', lazy: lazy(() => import('../features/search/SearchPage.tsx')) },
       { path: '/checkout', lazy: lazy(() => import('../features/checkout/CheckoutPage.tsx')) },
       { path: '/order/:token', lazy: lazy(() => import('../features/order/OrderPage.tsx')) },
+      { path: '/about', lazy: lazy(() => import('../features/pages/AboutPage.tsx')) },
+      { path: '/pages/about-us', element: <Navigate to="/about" replace /> },
       { path: '/pages/:slug', lazy: lazy(() => import('../features/pages/InfoPage.tsx')) },
       { path: '*', lazy: lazy(() => import('../features/pages/NotFound.tsx')) },
     ],

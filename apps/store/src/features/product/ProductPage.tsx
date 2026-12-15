@@ -1,16 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
-import { panels } from '../../app/ui-state.ts';
 import { ApiError, errorText } from '../../data/api.ts';
-import { cart } from '../../data/cart.ts';
 import { useProduct } from '../../data/queries.ts';
 import type { Product } from '../../data/types.ts';
-import { cx, money, timeLeft } from '../../lib/format.ts';
+import { timeLeft } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
-import { Button, ButtonLink, Container, ErrorBox, Icon, Photo, Price, Skeleton } from '../../ui/kit.tsx';
+import { ButtonLink, Crumbs, ErrorBox, Eyebrow, Icon, Img, Lines, Price, SectionHead, Skeleton } from '../../ui/kit.tsx';
+import { DrawerFrame, Layer } from '../../ui/Layer.tsx';
 import { ProductGrid } from '../../ui/ProductCard.tsx';
-
-const Drawer = lazy(() => import('../../ui/Drawer.tsx').then((m) => ({ default: m.Drawer })));
+import { BuyBox, colourOptions, startColour, type BuyBoxHandle } from './BuyBox.tsx';
+import '../../styles/routes/product.css';
 
 export default function ProductPage() {
   const { slug = '' } = useParams();
@@ -18,13 +17,16 @@ export default function ProductPage() {
   if (q.isLoading) return <ProductSkeleton />;
   if (q.error instanceof ApiError && q.error.status === 404)
     return (
-      <Container className="py-24 text-center">
-        <p className="font-display text-3xl">This piece is no longer available</p>
-        <p className="mt-3 text-ink-2">It may have sold out or been taken down.</p>
-        <ButtonLink to="/" className="mt-8">
-          Back to the shop
+      <div className="wrap empty empty-page">
+        <p className="eyebrow">Not on the rail</p>
+        <h1 className="d2">
+          This piece is no longer <em>available</em>
+        </h1>
+        <p className="muted">It may have sold out or been taken down.</p>
+        <ButtonLink to="/">
+          Back to the shop <Icon name="arrow" className="arr" />
         </ButtonLink>
-      </Container>
+      </div>
     );
   if (q.error || !q.data) return <ErrorBox message={errorText(q.error)} onRetry={() => q.refetch()} />;
   return <View key={q.data.id} p={q.data} />;
@@ -32,331 +34,346 @@ export default function ProductPage() {
 
 function ProductSkeleton() {
   return (
-    <Container className="grid gap-8 pt-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(360px,1fr)] lg:gap-14 lg:pt-10">
-      <Skeleton className="aspect-[4/5]" />
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-3/4" />
-        <Skeleton className="h-6 w-1/4" />
-        <Skeleton className="mt-8 h-24" />
-        <Skeleton className="h-14" />
+    <div className="wrap">
+      <div className="crumb">
+        <Skeleton className="sk-line" style={{ width: 220 }} />
       </div>
-    </Container>
+      <div className="pp-in">
+        <Skeleton style={{ aspectRatio: '4 / 5' }} />
+        <div className="pp-panel">
+          <Skeleton className="sk-line" style={{ width: '30%' }} />
+          <Skeleton style={{ height: 56, width: '80%' }} />
+          <Skeleton style={{ height: 80 }} />
+          <Skeleton style={{ height: 58 }} />
+        </div>
+      </div>
+    </div>
   );
 }
 
-function Gallery({ photos, title, colourId }: { photos: Product['photos']; title: string; colourId: number | null }) {
-  // the chosen colour's photos first, then photos for every colour
-  const list = useMemo(() => {
-    if (!colourId) return photos;
-    const mine = photos.filter((p) => p.colourId === colourId);
-    return mine.length ? [...mine, ...photos.filter((p) => p.colourId !== colourId)] : photos;
-  }, [photos, colourId]);
-  const [index, setIndex] = useState(0);
-  const [zoom, setZoom] = useState<number | null>(null);
-  const strip = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    setIndex(0);
-    strip.current?.scrollTo({ left: 0 });
-  }, [colourId]);
+type Shot = { key: string; img: Product['photos'][number]['urls']; pack: boolean; colour: number | null; other?: { name: string; hex: string } };
 
-  if (!list.length) return <Photo img={null} alt="" sizes="100vw" />;
+/** The chosen colour's product shots, then its lifestyle photos, then one photo per other colour. */
+function shotsFor(p: Product, colourId: number | null): Shot[] {
+  const mine = (ph: Product['photos'][number]) => ph.colourId === colourId || ph.colourId === null;
+  const own = p.photos.filter(mine);
+  const base = own.length ? own : p.photos;
+  const list: Shot[] = [
+    ...base.filter((ph) => ph.kind !== 'lifestyle').map((ph) => ({ key: `p${ph.id}`, img: ph.urls, pack: true, colour: ph.colourId })),
+    ...base.filter((ph) => ph.kind === 'lifestyle').map((ph) => ({ key: `l${ph.id}`, img: ph.urls, pack: false, colour: ph.colourId })),
+  ];
+  if (own.length)
+    for (const c of p.colours) {
+      if (c.id === colourId) continue;
+      const ph = p.photos.find((x) => x.colourId === c.id && x.kind !== 'lifestyle') ?? p.photos.find((x) => x.colourId === c.id);
+      if (ph) list.push({ key: `o${ph.id}`, img: ph.urls, pack: ph.kind !== 'lifestyle', colour: c.id, other: { name: c.name, hex: c.hex } });
+    }
+  return list;
+}
+
+function Zoom({ shots, start, title, onClose }: { shots: Shot[]; start: number; title: string; onClose: () => void }) {
+  const [i, setI] = useState(start);
+  const n = shots.length;
+  const s = shots[i]!;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') setI((x) => (x + 1) % n);
+      if (e.key === 'ArrowLeft') setI((x) => (x - 1 + n) % n);
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [n]);
   return (
-    <>
-      {/* phone and tablet: swipe */}
-      <div className="relative -mx-4 sm:mx-0 lg:hidden">
-        <div
-          ref={strip}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            setIndex(Math.round(el.scrollLeft / el.clientWidth));
-          }}
-        >
-          {list.map((ph, k) => (
-            <button key={ph.id} type="button" className="w-full shrink-0 snap-center" onClick={() => setZoom(k)} aria-label={`Zoom photo ${k + 1}`}>
-              <Photo img={ph.urls} alt={k === 0 ? title : `${title}, photo ${k + 1}`} sizes="100vw" priority={k === 0} />
+    <div className="zm">
+      <div className="zm-top">
+        <span className="num">
+          {i + 1} / {n}
+        </span>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close zoom" data-autofocus>
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="zm-stage">
+        <img key={s.key} src={s.img.large} alt={title} />
+        {n > 1 && (
+          <>
+            <button type="button" className="round zm-p" onClick={() => setI((i - 1 + n) % n)} aria-label="Previous photo">
+              <Icon name="arrow-l" />
             </button>
-          ))}
-        </div>
-        {list.length > 1 && (
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" aria-hidden>
-            {list.map((ph, k) => (
-              <span key={ph.id} className={cx('h-1.5 rounded-full bg-ink transition-all', k === index ? 'w-5' : 'w-1.5 opacity-30')} />
-            ))}
-          </div>
+            <button type="button" className="round zm-n" onClick={() => setI((i + 1) % n)} aria-label="Next photo">
+              <Icon name="arrow" />
+            </button>
+          </>
         )}
       </div>
-      {/* laptop and up: a column of large photos, two per row after the first */}
-      <div className="hidden gap-2 lg:grid lg:grid-cols-2">
-        {list.map((ph, k) => (
-          <button key={ph.id} type="button" onClick={() => setZoom(k)} className={cx('cursor-zoom-in', k === 0 && 'col-span-2')} aria-label={`Zoom photo ${k + 1}`}>
-            <Photo img={ph.urls} alt={k === 0 ? title : `${title}, photo ${k + 1}`} sizes={k === 0 ? '(min-width: 1024px) 55vw, 100vw' : '(min-width: 1024px) 28vw, 50vw'} priority={k === 0} />
+    </div>
+  );
+}
+
+function Gallery({ p, colourId, onColour }: { p: Product; colourId: number | null; onColour: (id: number | null) => void }) {
+  const shots = useMemo(() => shotsFor(p, colourId), [p, colourId]);
+  const own = shots.filter((s) => !s.other);
+  const [cur, setCur] = useState(0);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setCur(0);
+  }, [colourId]);
+  const main = own[Math.min(cur, own.length - 1)];
+  const colourName = p.colours.find((c) => c.id === colourId)?.name;
+  if (!main) return <div className="pp-gal"><div className="pp-main ph ph-tile" /></div>;
+  return (
+    <div className="pp-gal">
+      <div className="pp-thumbs" role="group" aria-label="Photos">
+        {shots.map((s, i) => (
+          <button
+            key={s.key}
+            type="button"
+            className={`ph ph-tile${!s.other && i === cur ? ' on' : ''}`}
+            aria-label={s.other ? `Show ${s.other.name}` : `Photo ${i + 1}`}
+            aria-current={!s.other && i === cur}
+            onClick={() => (s.other ? onColour(s.colour) : setCur(i))}
+          >
+            <Img img={s.img} alt="" sizes="84px" className={s.pack ? 'pack' : undefined} />
+            {s.other && <i style={{ background: s.other.hex }} />}
           </button>
         ))}
       </div>
-      {zoom !== null && (
-        <div className="fixed inset-0 z-50 flex animate-fade flex-col bg-white" role="dialog" aria-modal="true" aria-label="Photo zoom">
-          <div className="flex h-16 items-center justify-between px-4">
-            <span className="text-sm text-ink-2 tabular">
-              {zoom + 1} / {list.length}
-            </span>
-            <button type="button" autoFocus className="flex size-11 items-center justify-center" onClick={() => setZoom(null)} aria-label="Close zoom" onKeyDown={(e) => e.key === 'Escape' && setZoom(null)}>
-              <Icon name="close" />
-            </button>
-          </div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto">
-            <img src={list[zoom]!.urls.large} alt={title} className="max-h-full max-w-full object-contain" />
-            {list.length > 1 && (
-              <>
-                <button type="button" className="absolute left-3 flex size-12 items-center justify-center rounded-full bg-white shadow" onClick={() => setZoom((zoom - 1 + list.length) % list.length)} aria-label="Previous photo">
-                  <Icon name="chevron-left" />
-                </button>
-                <button type="button" className="absolute right-3 flex size-12 items-center justify-center rounded-full bg-white shadow" onClick={() => setZoom((zoom + 1) % list.length)} aria-label="Next photo">
-                  <Icon name="chevron-right" />
-                </button>
-              </>
-            )}
-          </div>
+      <button type="button" className="pp-main ph ph-tile" onClick={() => setZoom(Math.min(cur, own.length - 1))} aria-label={`Zoom photo ${Math.min(cur, own.length - 1) + 1} / ${own.length}`}>
+        <Img key={main.key} img={main.img} alt={`${p.title}${colourName ? ` in ${colourName}` : ''}`} sizes="(min-width: 861px) 50vw, 100vw" priority className={main.pack ? 'pack' : undefined} style={{ viewTransitionName: 'pimg' }} />
+        <span className="pp-zoom">
+          <Icon name="expand" />
+        </span>
+        <span className="pp-n num">
+          {Math.min(cur, own.length - 1) + 1} / {own.length}
+        </span>
+      </button>
+      <Layer open={zoom !== null} onClose={() => setZoom(null)} side="center" label="Photo zoom">
+        {zoom !== null && <Zoom shots={own} start={zoom} title={p.title} onClose={() => setZoom(null)} />}
+      </Layer>
+    </div>
+  );
+}
+
+function SizeGuide({ p, open, onClose }: { p: Product; open: boolean; onClose: () => void }) {
+  const g = p.sizeGuide;
+  if (!g) return null;
+  return (
+    <Layer open={open} onClose={onClose} side="right" label="Size guide">
+      <DrawerFrame title="Size guide" onClose={onClose} closeLabel="Close size guide" bodyClass="sg">
+        <p className="muted">
+          {p.title} · {g.name}
+        </p>
+        <div className="sg-scroll">
+          <table className="sg-t">
+            <thead>
+              <tr>
+                <th>Size</th>
+                {g.table.columns.map((c) => (
+                  <th key={c}>{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {g.table.rows.map((r) => (
+                <tr key={r.size}>
+                  <th>{r.size}</th>
+                  {r.values.map((v, i) => (
+                    <td key={i} className="num">
+                      {v || '—'}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
-    </>
+        {g.notes && (
+          <p className="sg-n">
+            <Icon name="ruler" />
+            <span>{g.notes}</span>
+          </p>
+        )}
+      </DrawerFrame>
+    </Layer>
   );
 }
 
 function View({ p }: { p: Product }) {
   useSeo(p.title, p.description);
-  const hasNoColourVariant = p.availability.some((a) => a.colourId === null);
-  const colourOptions = useMemo(() => (p.colours.length && hasNoColourVariant ? [...p.colours, { id: null, name: 'No colour', hex: '#E9E5E1' }] : p.colours), [p.colours, hasNoColourVariant]);
-  const firstInStock = colourOptions.find((c) => p.availability.some((a) => a.colourId === c.id && a.inStock)) ?? colourOptions[0];
-  const [colourId, setColourId] = useState<number | null>(firstInStock?.id ?? null);
-  const [sizeId, setSizeId] = useState<number | null>(null);
-  const [qty, setQty] = useState(1);
-  const [needSize, setNeedSize] = useState(false);
+  const [colourId, setColourId] = useState<number | null>(() => startColour(p));
   const [guide, setGuide] = useState(false);
-  const sizeBlock = useRef<HTMLFieldSetElement>(null);
-  const avail = (s: number) => p.availability.find((a) => a.colourId === colourId && a.sizeId === s);
-  const chosen = sizeId ? avail(sizeId) : undefined;
-  const colour = colourOptions.find((c) => c.id === colourId);
+  const box = useRef<BuyBoxHandle>(null);
+  const buyRef = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState(false);
   const soldOutAll = !p.availability.some((a) => a.inStock);
-  const maxQty = chosen?.left ?? 10;
   const ends = timeLeft(p.promotionEndsAt);
+  const opts = colourOptions(p);
+  const life = p.photos.filter((ph) => ph.kind === 'lifestyle');
+  const lifeNames = [...new Set(life.map((ph) => p.colours.find((c) => c.id === ph.colourId)?.name).filter(Boolean))];
+  const first = p.sizes[0]?.label;
+  const last = p.sizes[p.sizes.length - 1]?.label;
 
+  // on phones the bar keeps Add to cart in reach whenever the main button is off screen
   useEffect(() => {
-    if (sizeId && !avail(sizeId)?.inStock) setSizeId(null);
-    setQty(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colourId]);
-
-  function add() {
-    if (!sizeId || !chosen?.inStock) {
-      setNeedSize(true);
-      sizeBlock.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-    const photo = p.photos.find((ph) => ph.colourId === colourId) ?? p.photos[0];
-    cart.add({ productId: p.id, colourId, sizeId, qty, title: p.title, slug: p.slug, colour: colourId === null ? '' : colour?.name ?? '', size: p.sizes.find((s) => s.id === sizeId)?.label ?? '', image: photo?.urls.small ?? null });
-    panels.set('cart');
-  }
-
-  const addLabel = soldOutAll ? 'Sold out' : !sizeId ? 'Choose a size' : `Add to cart · ${money(p.priceCents * qty)}`;
+    const el = buyRef.current?.querySelector('.bb-buy');
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([e]) => setBar(!e!.isIntersecting), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
-    <>
-      <Container className="pt-4 sm:pt-6 lg:pt-10">
-        <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-ink-3">
-          <Link to="/" className="hover:text-ink">
-            Home
-          </Link>{' '}
-          /{' '}
-          <Link to={`/c/${p.category.slug}`} className="hover:text-ink">
-            {p.category.name}
-          </Link>
-        </nav>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(360px,1fr)] lg:gap-14">
-          <Gallery photos={p.photos} title={p.title} colourId={colourId} />
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <h1 className="font-display text-3xl leading-tight font-medium tracking-tight sm:text-4xl">{p.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Price cents={p.priceCents} was={p.originalPriceCents} className="text-xl font-medium" />
-              {p.badge && <span className="rounded-full bg-ink px-3 py-1 text-[12px] font-medium tracking-wide text-cream">{p.badge}</span>}
-              {ends && <span suppressHydrationWarning className="text-[13px] font-medium text-accent">Sale ends in {ends}</span>}
-            </div>
-
-            {p.colours.length > 0 && (
-              <fieldset className="mt-8">
-                <legend className="mb-3 text-[13px] tracking-wide">
-                  <span className="font-semibold uppercase">Colour</span> <span className="text-ink-2">· {colour?.name}</span>
-                </legend>
-                <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Colour">
-                  {colourOptions.map((c) => {
-                    const any = p.availability.some((a) => a.colourId === c.id && a.inStock);
-                    return (
-                      <button
-                        key={c.id ?? 'none'}
-                        type="button"
-                        role="radio"
-                        aria-checked={c.id === colourId}
-                        aria-label={`${c.name}${any ? '' : ', sold out'}`}
-                        title={c.name}
-                        onClick={() => setColourId(c.id)}
-                        className={cx('relative size-11 rounded-full border transition', c.id === colourId ? 'border-ink ring-2 ring-ink ring-offset-2' : 'border-black/15 hover:ring-2 hover:ring-line hover:ring-offset-2', !any && 'opacity-40')}
-                        style={{ background: c.hex }}
-                      >
-                        {!any && <span className="absolute inset-0 m-auto h-px w-full rotate-45 bg-ink" aria-hidden />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            )}
-
-            <fieldset ref={sizeBlock} className="mt-7 scroll-mt-28">
-              <div className="mb-3 flex items-center justify-between">
-                <legend className="text-[13px] font-semibold tracking-wide uppercase">Size</legend>
-                {p.sizeGuide && (
-                  <button type="button" onClick={() => setGuide(true)} className="inline-flex items-center gap-1.5 text-[13px] underline underline-offset-4">
-                    <Icon name="ruler" className="size-4" /> Size guide
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Size">
-                {p.sizes.map((s) => {
-                  const a = avail(s.id);
-                  const ok = !!a?.inStock;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={s.id === sizeId}
-                      aria-disabled={!ok}
-                      aria-label={`${s.label}${ok ? (a?.left ? `, only ${a.left} left` : '') : ', sold out'}`}
-                      onClick={() => {
-                        if (!ok) return;
-                        setSizeId(s.id);
-                        setNeedSize(false);
-                        setQty(1);
-                      }}
-                      className={cx(
-                        'relative h-12 rounded-[2px] border text-[15px] transition-colors',
-                        s.id === sizeId ? 'border-ink bg-ink text-cream' : ok ? 'border-line hover:border-ink' : 'cursor-not-allowed border-line text-ink-3 line-through',
-                      )}
-                    >
-                      {s.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className={cx('mt-3 min-h-5 text-[13px]', needSize ? 'text-danger' : chosen?.left ? 'font-medium text-ink' : 'text-ink-2')} aria-live="polite">
-                {needSize ? 'Choose your size first.' : chosen?.left ? `Only ${chosen.left} left in this size` : chosen?.inStock ? 'In stock · cash on delivery' : soldOutAll ? 'Sold out in every size' : ' '}
+    <div className="pp">
+      <div className="wrap">
+        <Crumbs items={[{ to: `/c/${p.category.slug}`, label: p.category.name }, { label: p.title }]} />
+        <div className="pp-in">
+          <Gallery p={p} colourId={colourId} onColour={setColourId} />
+          <div className="pp-panel" ref={buyRef}>
+            <Eyebrow rv={false}>{p.category.name}</Eyebrow>
+            <h1 className="d2 pp-title">{p.title}</h1>
+            {p.description && <p className="lead pp-desc">{p.description.split('\n')[0]}</p>}
+            {ends && (
+              <p className="pp-sale" suppressHydrationWarning>
+                <Icon name="clock" /> Sale ends in {ends}
               </p>
-            </fieldset>
-
-            <div className="mt-4 flex gap-3">
-              <div className="flex h-14 items-center border border-line" role="group" aria-label="Quantity">
-                <button type="button" className="flex size-12 items-center justify-center disabled:opacity-30" onClick={() => setQty((x) => Math.max(1, x - 1))} disabled={qty <= 1} aria-label="One less">
-                  <Icon name="minus" className="size-4" />
-                </button>
-                <span className="w-8 text-center tabular" aria-live="polite">
-                  {qty}
-                </span>
-                <button type="button" className="flex size-12 items-center justify-center disabled:opacity-30" onClick={() => setQty((x) => Math.min(maxQty, x + 1))} disabled={qty >= maxQty || !sizeId} aria-label="One more">
-                  <Icon name="plus" className="size-4" />
-                </button>
-              </div>
-              {/* on phones the sticky bar at the bottom holds this button */}
-              <span className="hidden flex-1 sm:flex">
-                <Button size="lg" className="w-full" onClick={add} disabled={soldOutAll}>
-                  {addLabel}
-                </Button>
-              </span>
-            </div>
-
-            <ul className="mt-6 space-y-2 text-[13px] text-ink-2">
-              <li className="flex items-center gap-2">
-                <Icon name="truck" className="size-4" /> Delivery across Lebanon · pay cash on delivery
+            )}
+            <BuyBox ref={box} p={p} colourId={colourId} onColour={setColourId} full onGuide={p.sizeGuide ? () => setGuide(true) : undefined} />
+            <ul className="pp-notes">
+              <li>
+                <Icon name="truck" />
+                Delivery across Lebanon · pay cash on delivery
               </li>
-              <li className="flex items-center gap-2">
-                <Icon name="check" className="size-4" /> Wrong size? Exchanges are easy.
+              <li>
+                <Icon name="swap" />
+                Wrong size? Exchanges are easy.
+              </li>
+              <li>
+                <Icon name="user" />
+                No account needed: order with your name and phone.
               </li>
             </ul>
-
-            {(p.description || p.fabricCare) && (
-              <div className="mt-8 divide-y divide-line border-y border-line">
-                {p.description && (
-                  <details open className="group py-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold tracking-wide uppercase">
-                      Description <Icon name="chevron-down" className="size-4 transition-transform group-open:rotate-180" />
-                    </summary>
-                    <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-ink-2">{p.description}</p>
-                  </details>
-                )}
-                {p.fabricCare && (
-                  <details className="group py-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold tracking-wide uppercase">
-                      Fabric &amp; care <Icon name="chevron-down" className="size-4 transition-transform group-open:rotate-180" />
-                    </summary>
-                    <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-ink-2">{p.fabricCare}</p>
-                  </details>
-                )}
-              </div>
-            )}
+            <div className="pp-acc">
+              <details className="acc" open>
+                <summary>
+                  Description <Icon name="plus" />
+                </summary>
+                <div className="acc-body">
+                  {p.description && <p style={{ whiteSpace: 'pre-line' }}>{p.description}</p>}
+                  <p className="pp-spec">
+                    {p.colours.length > 0 && `Colours: ${opts.map((c) => c.name).filter(Boolean).join(', ')}. `}
+                    {first && `Sizes: ${first === last ? first : `${first} to ${last}`}.`}
+                  </p>
+                </div>
+              </details>
+              {p.fabricCare && (
+                <details className="acc">
+                  <summary>
+                    Fabric &amp; care <Icon name="plus" />
+                  </summary>
+                  <div className="acc-body">
+                    <p style={{ whiteSpace: 'pre-line' }}>{p.fabricCare}</p>
+                  </div>
+                </details>
+              )}
+              <details className="acc">
+                <summary>
+                  Delivery <Icon name="plus" />
+                </summary>
+                <div className="acc-body">
+                  <p>
+                    We deliver across Lebanon. The fee depends on your region and is shown at checkout. Pay in cash when your order arrives.{' '}
+                    <Link className="ul" to="/pages/delivery">
+                      More about delivery
+                    </Link>
+                  </p>
+                </div>
+              </details>
+              <details className="acc">
+                <summary>
+                  Returns and exchanges <Icon name="plus" />
+                </summary>
+                <div className="acc-body">
+                  <p>
+                    Wrong size? We swap it.{' '}
+                    <Link className="ul" to="/pages/returns">
+                      Our exchange policy
+                    </Link>
+                  </p>
+                </div>
+              </details>
+            </div>
           </div>
         </div>
+      </div>
 
-        {p.related.length > 0 && (
-          <section className="mt-20">
-            <h2 className="mb-6 font-display text-2xl font-medium sm:text-3xl">You may also like</h2>
+      {life.length > 0 && (
+        <section className="sec pp-life">
+          <div className="wrap pp-life-in">
+            <div className="pp-life-t">
+              <Eyebrow>On the body</Eyebrow>
+              <h2 className="d2" data-rv="lines">
+                <Lines
+                  lines={[
+                    <>
+                      Worn <em>well</em>
+                    </>,
+                  ]}
+                />
+              </h2>
+              <p className="lead" data-rv="">
+                {p.title}
+                {lifeNames.length ? ` in ${lifeNames.join(', ')}` : ''}.
+              </p>
+            </div>
+            <div className={`pp-life-g n${Math.min(life.length, 3)}`}>
+              {life.slice(0, 3).map((ph, i) => (
+                <div key={ph.id} className="ph r-45" data-rv="mask" style={{ '--d': `${i * 140}ms` } as CSSProperties}>
+                  <Img img={ph.urls} alt={`${p.title}, worn`} sizes="(min-width: 861px) 22vw, 50vw" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {p.related.length > 0 && (
+        <section className="sec pp-rel">
+          <div className="wrap">
+            <SectionHead
+              eyebrow={`More ${p.category.name.toLowerCase()}`}
+              lines={[
+                <>
+                  You may also <em>like</em>
+                </>,
+              ]}
+              right={
+                <Link className="lnk" to={`/c/${p.category.slug}`}>
+                  View all <Icon name="arrow" />
+                </Link>
+              }
+            />
             <ProductGrid items={p.related} />
-          </section>
-        )}
-      </Container>
+          </div>
+        </section>
+      )}
 
-      {/* phone: the add button stays in reach */}
       {!soldOutAll && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 p-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
-          <Button size="lg" className="w-full" onClick={add}>
-            {addLabel}
-          </Button>
+        <div className={`pp-bar${bar ? ' show' : ''}`} aria-hidden={!bar}>
+          <div className="pp-bar-t">
+            <span>{p.title}</span>
+            <Price cents={p.priceCents} was={p.originalPriceCents} />
+          </div>
+          <button type="button" className="btn" tabIndex={bar ? 0 : -1} onClick={() => box.current?.add()}>
+            Add to cart
+          </button>
         </div>
       )}
-      <div className="h-20 sm:hidden" aria-hidden />
-
-      {guide && p.sizeGuide && (
-        <Suspense fallback={null}>
-          <Drawer open={guide} onClose={() => setGuide(false)} side="bottom" title={`Size guide · ${p.sizeGuide.name}`}>
-            <div className="mx-auto max-w-3xl p-5">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-max border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-ink">
-                      <th className="py-2 pr-4 text-left font-semibold">Size</th>
-                      {p.sizeGuide.table.columns.map((c) => (
-                        <th key={c} className="px-3 py-2 text-right font-semibold">
-                          {c}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.sizeGuide.table.rows.map((r) => (
-                      <tr key={r.size} className="border-b border-line">
-                        <td className="py-2.5 pr-4 font-medium">{r.size}</td>
-                        {r.values.map((v, i) => (
-                          <td key={i} className="px-3 py-2.5 text-right tabular">
-                            {v || '—'}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {p.sizeGuide.notes && <p className="mt-4 text-[13px] text-ink-2">{p.sizeGuide.notes}</p>}
-            </div>
-          </Drawer>
-        </Suspense>
-      )}
-    </>
+      <SizeGuide p={p} open={guide} onClose={() => setGuide(false)} />
+    </div>
   );
 }

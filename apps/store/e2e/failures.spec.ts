@@ -2,6 +2,12 @@ import { expect, test } from '@playwright/test';
 import { API_URL, rootSql } from './helpers.ts';
 import { addButton, fillDetails, inStockSlug, pickSize, placeButton, toCheckout } from './shop.ts';
 
+// the opening lockup plays once per visit on the home page and covers it for 2 s: tests start as a
+// returning visitor, so clicks and screenshots see the page itself
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('adl-intro', '1'));
+});
+
 /** What can go wrong between the cart and a placed order, and what the shopper sees then. */
 
 test.beforeEach(async ({ page }) => {
@@ -70,7 +76,7 @@ test('the API is down: the shopper sees "Something went wrong" with Try again, n
   await expect(page.getByText('Something went wrong')).toBeVisible({ timeout: 20_000 });
   await page.unroute('**/api/v1/products?**');
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.locator('main ul.grid > li').first()).toBeVisible();
+  await expect(page.locator('.pgrid .pc').first()).toBeVisible();
 });
 
 test('placing the order fails on the network: the cart is kept and a second press places one order', async ({ page }) => {
@@ -145,11 +151,11 @@ test('a product that was hidden after it went into the cart is flagged, and chec
 
 test('Back from a product returns to the same filtered list', async ({ page }) => {
   await page.goto('/c/t-shirts?sort=price_asc');
-  await page.locator('main ul.grid > li a').first().click();
+  await page.locator('.pgrid .pc a').first().click();
   await expect(page).toHaveURL(/\/products\//);
   await page.goBack();
   await expect(page).toHaveURL(/\/c\/t-shirts\?sort=price_asc/);
-  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveText('Price: low to high');
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('price_asc');
 });
 
 test('an unknown product and a wrong tracking link show friendly pages', async ({ page }) => {

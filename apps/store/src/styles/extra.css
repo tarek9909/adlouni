@@ -1,0 +1,74 @@
+/* Store-only pieces the mockup did not need: real states (loading, errors, stock problems),
+   sub-categories, countdowns, Markdown pages, and the React wrappers around the mockup's markup. */
+@layer components {
+  /* header wrappers */
+  .hdr-left { display: flex; align-items: center; height: 100%; min-width: 0; }
+  .hdr-lock { justify-self: center; display: inline-flex; }
+  .mega-subs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -2px 0 8px; font-size: 13.5px; color: var(--ink-2); }
+  .mega-prev .ph { background: var(--cream-2); }
+
+  /* skeletons on cream */
+  .sk-card { display: flex; flex-direction: column; gap: 10px; }
+  .sk-card > :first-child { aspect-ratio: 4 / 5; }
+  .sk-line { height: 14px; }
+
+  /* countdown on a banner slide */
+  .cd { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--cream); color: var(--ink); font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
+  .cd svg { width: 14px; height: 14px; }
+
+  /* the banner fills the screen under the announcement band (36 px; 100svh alone left its
+     headline tabs hanging below the fold) */
+  .hero { height: calc(100svh - 36px); }
+
+  /* banner photos behind the headlines when there is no film */
+  .hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; opacity: 0; transition: opacity 1.2s var(--ease); }
+  .hero-media > img.on { opacity: 1; }
+  .hero-media > video { position: absolute; inset: 0; }
+  /* the pause button holds the headlines too (moving content can be stopped: WCAG 2.2.2) */
+  .hero.is-held .ht.on .ht-bar b { animation-play-state: paused; }
+  .hs .cd { margin-bottom: -6px; }
+
+  /* cart: a piece that changed since it was added */
+  .cl-p { font-size: 13px; color: var(--danger); }
+  .cl-p button { text-decoration: underline; text-underline-offset: 3px; margin-left: 4px; }
+  .cl .ph { display: block; }
+  .tot .is-off dd, .tot .is-off dt { color: var(--ink); }
+  .tot-note { font-size: 13px; color: var(--ink-2); }
+  .code-ok { grid-column: 1 / -1; font-size: 13px; color: var(--ok); }
+  .code-toggle { font-size: 13.5px; text-decoration: underline; text-underline-offset: 4px; align-self: flex-start; }
+
+  /* forms and notices */
+  .field textarea.input { height: auto; padding-block: 14px; }
+
+  /* Markdown info pages */
+
+  /* about: branches and the film's captions */
+  .ab-b a { margin-top: 10px; }
+  .film video::cue { font-family: var(--sans); font-size: 16px; background: rgb(0 0 0 / 0.6); }
+
+  /* product page: sale line, fabric */
+  .pp-sale { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+  .pp-sale svg { width: 15px; height: 15px; }
+
+  /* filters: price inputs */
+
+  /* list page: a header without a photo takes the full width */
+  .lhead-in.lhead-solo { grid-template-columns: minmax(0, 1fr); }
+  /* the outlined 404 sits above its label, never on it */
+
+  /* list page: sub-categories */
+  .lsubs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* the phone menu's sub-categories */
+  .mnu-sub { font-size: 15px; color: var(--ink-2); padding: 2px 0 6px 4px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+  /* sections whose seal hangs past the photo: its spinning box must never widen the page on phones */
+  .potw, .ab-hero, .her, .ab-ch { overflow-x: clip; }
+
+  /* home banner without a film or photos (an empty store) */
+  .hero-plain { background: var(--ink); }
+
+  @media (max-width: 860px) {
+    .hdr-lock { grid-column: 2; }
+  }
+}

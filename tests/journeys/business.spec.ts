@@ -34,8 +34,8 @@ const list = (x: any): any[] => (Array.isArray(x) ? x : x.items);
 
 async function shopperBuys(page: Page, slug: string, opts: { code?: string; phone: string }) {
   await page.goto(`${STORE_URL}/products/${slug}`);
-  await page.getByRole('radiogroup', { name: 'Size' }).getByRole('radio').first().click();
-  await page.getByRole('button', { name: /Add to cart/ }).last().click();
+  await page.getByRole('radiogroup', { name: 'Size' }).getByRole('radio', { disabled: false }).first().click();
+  await page.locator('.bb-add').click();
   const drawer = page.getByRole('dialog', { name: /Your cart/ });
   if (opts.code) {
     await drawer.getByRole('button', { name: 'Have a promo code?' }).click();
@@ -46,8 +46,7 @@ async function shopperBuys(page: Page, slug: string, opts: { code?: string; phon
   await drawer.getByRole('button', { name: 'Checkout' }).click();
   await page.getByLabel('Full name').fill('Journey Shopper');
   await page.getByLabel('Mobile number').fill(opts.phone);
-  await page.getByLabel('Region').click();
-  await page.getByRole('option').first().click();
+  await page.getByLabel('Region').selectOption({ index: 1 });
   await page.getByLabel('Street').fill('Journey street 1');
   await page.getByLabel('Building').fill('Building 2');
   await page.getByLabel('Floor').fill('1');
@@ -55,7 +54,8 @@ async function shopperBuys(page: Page, slug: string, opts: { code?: string; phon
   await page.waitForTimeout(2100); // the bot check wants more than 2 s on the form
   await page.getByRole('button', { name: /Place order/ }).last().click();
   await expect(page).toHaveURL(/\/order\/[A-Za-z0-9]{24}\?placed=1/);
-  return (await page.getByRole('heading', { level: 1 }).innerText()).trim();
+  // the order number is the label above the thank-you heading ("Order ADL-1042")
+  return (await page.getByText(/^Order ADL-\d+$/).innerText()).replace(/^Order\s+/i, '').trim();
 }
 
 type Size = { id: number; label: string };
@@ -85,7 +85,7 @@ test('new product and sale in the dashboard → shopper buys with a code → sta
 
   // the store shows the sale price right away: $80.00, was $100.00
   await page.goto(`${STORE_URL}/search?q=${encodeURIComponent(title)}`);
-  const card = page.locator('main li').filter({ hasText: title }).first();
+  const card = page.locator('main .pc').filter({ hasText: title }).first();
   await expect(card).toContainText('$80');
   await expect(card).toContainText('$100');
 

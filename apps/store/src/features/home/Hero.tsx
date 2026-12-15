@@ -1,0 +1,211 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import type { Home } from '../../data/types.ts';
+import { cx, timeLeft } from '../../lib/format.ts';
+import { reduced } from '../../motion/motion.ts';
+import { Icon, Img, lastItalic, Lines, Seal } from '../../ui/kit.tsx';
+import { isFirstPageShown } from '../../ui/first-page.ts';
+
+type Slide = { key: string; h: ReactNode[]; short: string; text: string | null; button: string | null; to: string | null; more?: { label: string; to: string }; countdown?: string | null; image?: Home['slides'][number]['image'] };
+
+/** Countdown that ticks every minute. */
+function Countdown({ to }: { to: string }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const left = timeLeft(to);
+  return left ? (
+    <span className="cd" suppressHydrationWarning>
+      <Icon name="clock" /> Ends in {left}
+    </span>
+  ) : null;
+}
+
+function Go({ to, className, tabIndex, children }: { to: string; className: string; tabIndex: number; children: ReactNode }) {
+  return /^https?:/.test(to) ? (
+    <a href={to} className={className} tabIndex={tabIndex}>
+      {children}
+    </a>
+  ) : (
+    <Link to={to} className={className} tabIndex={tabIndex}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * The home banner: the family film (or the slide photos) behind the store's slides, shown as
+ * headlines one after another. The page then rises over it like a sheet (styles/pages.css .hero).
+ */
+export function Hero({ slides: apiSlides, video }: { slides: Home['slides']; video: boolean }) {
+  const slides: Slide[] = [
+    {
+      key: 'brand',
+      h: ['Dressed by', <em key="f">family.</em>],
+      short: 'Dressed by family',
+      text: 'Lebanese menswear since 1977, from the eldest to the youngest. Pay cash when it arrives.',
+      button: apiSlides[0]?.button_text ?? 'Shop now',
+      to: apiSlides[0]?.link_url ?? '/sale',
+      more: { label: 'Our story', to: '/about' },
+      image: apiSlides[0]?.image,
+    },
+    ...apiSlides.map((s) => ({ key: String(s.id), h: [lastItalic(s.title)], short: s.title, text: s.text, button: s.button_text, to: s.link_url, countdown: s.countdown_to, image: s.image })),
+  ].slice(0, 5);
+  const n = slides.length;
+  // the server draws the first headline in place; a visit from another page brings it in
+  const [cur, setCur] = useState(() => (isFirstPageShown() ? -1 : 0));
+  const [round, setRound] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [film, setFilm] = useState(false);
+  const hero = useRef<HTMLElement>(null);
+  const vid = useRef<HTMLVideoElement>(null);
+  const still = useRef(false);
+
+  const show = (i: number) => {
+    setCur(i);
+    setRound((r) => r + 1);
+  };
+
+  useEffect(() => {
+    still.current = reduced();
+    // the film only where it can play smoothly (not for reduced motion, Save-Data or a slow
+    // connection), and only once the page has loaded: the poster is the first thing on screen,
+    // and the film must not compete with it and the page's code for a phone's bandwidth
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const slow = conn?.saveData || /(^|-)2g|3g/.test(conn?.effectiveType ?? '');
+    let filmTimer: ReturnType<typeof setTimeout> | undefined;
+    const startFilm = () => (filmTimer = setTimeout(() => setFilm(true), 600));
+    if (video && !still.current && !slow) {
+      if (document.readyState === 'complete') startFilm();
+      else addEventListener('load', startFilm, { once: true });
+    }
+    const stopFilm = () => {
+      clearTimeout(filmTimer);
+      removeEventListener('load', startFilm);
+    };
+    const intro = document.getElementById('intro');
+    if (cur === -1 || intro?.classList.contains('play')) {
+      setCur(-1);
+      const t = setTimeout(() => show(0), intro?.classList.contains('play') ? 1500 : 120);
+      return () => {
+        clearTimeout(t);
+        stopFilm();
+      };
+    }
+    return stopFilm;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // the film stops decoding once the page has risen over it
+  useEffect(() => {
+    if (!film) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const v = vid.current;
+      const h = hero.current;
+      if (!v || !h) return;
+      const covered = window.scrollY > h.offsetHeight * 0.9;
+      if (covered && !v.paused) {
+        v.pause();
+        v.dataset.auto = '1';
+      } else if (!covered && v.dataset.auto && !held) {
+        void v.play().catch(() => {});
+        delete v.dataset.auto;
+      }
+    };
+    const f = () => (raf ||= requestAnimationFrame(check));
+    addEventListener('scroll', f, { passive: true });
+    return () => {
+      removeEventListener('scroll', f);
+      cancelAnimationFrame(raf);
+    };
+  }, [film, held]);
+
+  const toggle = () => {
+    const v = vid.current;
+    const off = !held;
+    setHeld(off);
+    if (v) {
+      if (off) v.pause();
+      else void v.play().catch(() => {});
+    }
+  };
+
+  const shownImage = slides[Math.max(0, cur)]?.image ?? slides.find((s) => s.image)?.image;
+  return (
+    <section ref={hero} className={cx('hero', held && 'is-held', !video && !shownImage && 'hero-plain')} aria-roledescription="carousel" aria-label="Highlights">
+      <div className="hero-media">
+        {video ? (
+          <>
+            {/* the poster is the first thing on screen; the film takes over once it plays */}
+            <img src="/video/hero-poster.jpg" alt="" fetchPriority="high" className="on" style={{ objectPosition: '50% 28%' }} />
+            {film && <video ref={vid} autoPlay muted loop playsInline preload="auto" poster="/video/hero-poster.jpg" src="/video/hero.mp4" aria-hidden tabIndex={-1} />}
+          </>
+        ) : (
+          slides.map((s, i) => (s.image ? <Img key={s.key} img={s.image} alt="" sizes="100vw" priority={i === 0} className={cx((i === Math.max(0, cur) || (cur === -1 && i === 0)) && 'on')} /> : null))
+        )}
+      </div>
+      <div className="hero-shade" />
+      <div className="hero-in wrap">
+        <div className="hero-copy">
+          <p className="eyebrow hero-eye">Saida · Since 1977</p>
+          <div className="hero-slides">
+            {slides.map((s, i) => {
+              const on = i === cur;
+              const H = i ? 'h2' : 'h1';
+              return (
+                <div key={s.key} className={cx('hs', on && 'on')} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${n}`} aria-hidden={!on}>
+                  {s.countdown && <Countdown to={s.countdown} />}
+                  <H className="d1">
+                    <Lines lines={s.h} />
+                  </H>
+                  {s.text && <p className="hero-t">{s.text}</p>}
+                  <div className="hero-cta">
+                    {s.button && s.to && (
+                      <Go to={s.to} className="btn btn-light btn-lg" tabIndex={on ? 0 : -1}>
+                        {s.button} <Icon name="arrow" className="arr" />
+                      </Go>
+                    )}
+                    {s.more && (
+                      <Go to={s.more.to} className="btn btn-ghost-light btn-lg" tabIndex={on ? 0 : -1}>
+                        {s.more.label}
+                      </Go>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="hero-seal">
+          <Seal size={148} />
+        </div>
+      </div>
+      <div className="hero-foot wrap">
+        {n > 1 && (
+          <div className="hero-tabs">
+            {slides.map((s, i) => (
+              <button key={s.key} type="button" className={cx('ht', i === cur && 'on')} onClick={() => show(i)} aria-current={i === cur}>
+                {/* named by what it shows ("Show slide 02 Jackets for winter") */}
+                <span className="sr">Show slide </span>
+                <span className="ht-n num">0{i + 1}</span>
+                <span className="ht-t">{s.short}</span>
+                <i className="ht-bar">
+                  <b key={i === cur ? round : 'idle'} onAnimationEnd={() => !still.current && i === cur && show((i + 1) % n)} />
+                </i>
+              </button>
+            ))}
+          </div>
+        )}
+        {(film || n > 1) && (
+          <button type="button" className="hero-pause" onClick={toggle} aria-label={held ? 'Play the banner' : 'Pause the banner'} aria-pressed={held}>
+            <Icon name={held ? 'play' : 'pause'} />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

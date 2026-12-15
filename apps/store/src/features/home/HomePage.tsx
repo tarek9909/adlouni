@@ -1,102 +1,312 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { errorText } from '../../data/api.ts';
 import { useConfig, useHome } from '../../data/queries.ts';
 import type { Home } from '../../data/types.ts';
-import { cx, money, timeLeft } from '../../lib/format.ts';
+import { money } from '../../lib/format.ts';
+import { reduced } from '../../motion/motion.ts';
 import { useSeo } from '../../lib/seo.ts';
-import { ButtonLink, Container, ErrorBox, Photo, Skeleton } from '../../ui/kit.tsx';
-import { ProductGrid } from '../../ui/ProductCard.tsx';
-import { Carousel } from './Carousel.tsx';
-import { errorText } from '../../data/api.ts';
+import { ButtonLink, ErrorBox, Eyebrow, Icon, Img, lastItalic, Lines, Photo, Seal, SectionHead, Skeleton } from '../../ui/kit.tsx';
+import { ProductCard, ProductGrid } from '../../ui/ProductCard.tsx';
+import { useRail } from '../../ui/Rail.tsx';
+import { BuyBox, startColour } from '../product/BuyBox.tsx';
+import { Hero } from './Hero.tsx';
 
-type Banner = NonNullable<Home['banners']>[number];
+/** A sentence whose words take their ink as it scrolls through (motion.ts); pills are small photos. */
+function InkIn({ parts }: { parts: Array<string | { pill: string }> }) {
+  return (
+    <p className="stmt-t ink-in">
+      {parts.map((part, i) =>
+        typeof part === 'string' ? (
+          part.split(/(\s+)/).map((w, k) => (w.trim() ? <span key={`${i}-${k}`} className="w">{w}</span> : w))
+        ) : (
+          <span key={i} className="pill w">
+            <img src={part.pill} alt="" loading="lazy" />
+          </span>
+        ),
+      )}
+    </p>
+  );
+}
 
 function SaleStrip({ promos }: { promos: Home['promotions'] }) {
   const item = promos.filter((p) => p.kind !== 'order_amount').sort((a, b) => b.value - a.value)[0];
   const offer = promos.find((p) => p.kind === 'order_amount');
   if (!item && !offer) return null;
-  const ends = item ? timeLeft(item.endsAt) : null;
   return (
-    <Link to="/sale" className="block bg-ink text-cream transition-colors hover:bg-black">
-      <Container className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 py-3.5 text-center text-[13px] font-medium tracking-wide uppercase sm:text-sm">
-        {item && <span>Sale · {item.kind === 'percent' ? `up to ${item.value}% off` : `${money(item.value)} off selected pieces`}</span>}
-        {offer && <span>{money(offer.value)} off orders over {money(offer.minOrderCents)}</span>}
-        {ends && <span suppressHydrationWarning>Ends in {ends}</span>}
-        <span className="underline underline-offset-4">Shop the sale</span>
-      </Container>
+    <Link className="strip" to="/sale">
+      {item && <span>Sale · {item.kind === 'percent' ? `up to ${item.value}% off` : `${money(item.value)} off selected pieces`}</span>}
+      {offer && (
+        <span>
+          {money(offer.value)} off orders over {money(offer.minOrderCents)}
+        </span>
+      )}
+      <span className="ul" style={{ backgroundSize: '100% 1px' }}>
+        Shop the sale
+      </span>
     </Link>
   );
 }
 
-function Section({ title, link, children }: { title: string; link?: { to: string; label: string }; children: React.ReactNode }) {
+function Categories({ cats }: { cats: Home['categories'] }) {
+  const r = useRail();
+  const top = cats.filter((c) => !c.parent_id && c.product_count > 0);
+  if (!top.length) return null;
   return (
-    <section className="mt-16 sm:mt-20">
-      <Container>
-        <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
-          <h2 className="font-display text-2xl font-medium tracking-tight sm:text-3xl">{title}</h2>
-          {link && (
-            <Link to={link.to} className="shrink-0 text-[13px] font-medium tracking-wider uppercase underline-offset-8 hover:underline">
-              {link.label}
+    <section className="sec-tight cats">
+      <div className="wrap">
+        <SectionHead
+          eyebrow="The store"
+          lines={[
+            <>
+              Shop by <em>category</em>
+            </>,
+          ]}
+          right={r.buttons('categories')}
+        />
+      </div>
+      {r.rail(
+        'Categories',
+        top.map((c, i) => {
+          const img = c.image ?? c.cover;
+          return (
+            <Link key={c.id} className="cat zoom-host" to={`/c/${c.slug}`} data-rv="" style={{ '--d': `${Math.min(i, 4) * 80}ms` } as CSSProperties}>
+              <Photo img={img} alt="" sizes="(min-width: 860px) 24vw, 60vw" ratio="r-34" pack={!c.image} className="zoom" />
+              <div className="cat-l">
+                <span className="d4">
+                  {c.name}
+                  <sup className="sup num">{c.product_count}</sup>
+                </span>
+                <span className="cat-go">
+                  Explore <Icon name="arrow" />
+                </span>
+              </div>
             </Link>
-          )}
-        </div>
-        {children}
-      </Container>
+          );
+        }),
+      )}
+      {r.bar}
     </section>
   );
 }
 
-/**
- * A lifestyle photo set from the dashboard (Home page, Banners). "wide" runs the full width of the
- * screen; "tile" is one of two side by side on tablets and laptops. The whole photo is the link.
- */
-function BannerCard({ b, wide }: { b: Banner; wide: boolean }) {
-  const inner = (
+function Banner({ b, delay }: { b: NonNullable<Home['banners']>[number]; delay: number }) {
+  const body = (
     <>
-      <Photo
-        img={b.image}
-        alt={b.title}
-        sizes={wide ? '100vw' : '(min-width: 640px) 50vw, 100vw'}
-        ratio={wide ? 'aspect-[4/5] sm:aspect-[16/9] lg:aspect-[21/9]' : 'aspect-[4/5]'}
-        className="[&_img]:transition-transform [&_img]:duration-700 group-hover:[&_img]:scale-[1.03]"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-      <div className={cx('absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 text-white', wide ? 'p-6 pb-8 sm:p-12 lg:p-16' : 'p-6 sm:p-8')}>
-        <h2 className={cx('font-display leading-[1.05] font-medium tracking-tight', wide ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-3xl')}>{b.title}</h2>
-        {b.text && <p className="max-w-md text-[15px] text-white/90 sm:text-base">{b.text}</p>}
-        {b.button_text && <span className="mt-1 inline-flex h-11 items-center bg-cream px-6 text-[13px] font-medium tracking-widest text-ink uppercase">{b.button_text}</span>}
+      <Photo img={b.image} alt="" sizes="(min-width: 860px) 50vw, 100vw" ratio="r-45" rv="mask" className="zoom" style={{ '--d': `${delay}ms` } as CSSProperties} />
+      <div className="ban-c" data-rv="" style={{ '--d': `${delay + 250}ms` } as CSSProperties}>
+        {b.text && <p className="eyebrow">{b.text}</p>}
+        <h3 className="d3">{lastItalic(b.title)}</h3>
+        {b.button_text && (
+          <span className="btn btn-light btn-sm">
+            {b.button_text} <Icon name="arrow" className="arr" />
+          </span>
+        )}
       </div>
     </>
   );
   return b.link_url ? (
-    <Link to={b.link_url} className="group relative block overflow-hidden">
-      {inner}
+    <Link className="ban zoom-host" to={b.link_url}>
+      {body}
     </Link>
   ) : (
-    <div className="group relative overflow-hidden">{inner}</div>
+    <div className="ban zoom-host">{body}</div>
   );
 }
 
-/** One banner runs full width; two or more sit in pairs (a last odd one runs full width). */
-function Banners({ items }: { items: Banner[] }) {
-  if (!items.length) return null;
-  if (items.length === 1)
-    return (
-      <section className="mt-16 sm:mt-20" aria-label={items[0]!.title}>
-        <BannerCard b={items[0]!} wide />
-      </section>
-    );
+/** Piece of the week: a dark section with its own buy box; the photo follows the chosen colour. */
+function PieceOfWeek({ week }: { week: NonNullable<Home['pieceOfWeek']> }) {
+  const p = week.product;
+  const [colourId, setColourId] = useState<number | null>(() => startColour(p, week.colourId));
+  const photoFor = (id: number | null) => p.photos.find((ph) => ph.colourId === id && ph.kind === 'lifestyle') ?? p.photos.find((ph) => ph.colourId === id) ?? p.photos[0];
+  const colours = p.colours.length ? p.colours : [{ id: null as number | null, name: '', hex: '' }];
+  const title = p.title.trim().split(/\s+/);
+  const head = title.length > 1 ? [title.slice(0, -1).join(' '), <em key="l">{title[title.length - 1]}</em>] : [<em key="l">{p.title}</em>];
   return (
-    <section className="mt-16 sm:mt-20">
-      <Container className="grid gap-4 sm:grid-cols-2 sm:gap-5">
-        {items.map((b, k) => (
-          <div key={b.id} className={cx(k === items.length - 1 && items.length % 2 === 1 && 'sm:col-span-2')}>
-            <BannerCard b={b} wide={k === items.length - 1 && items.length % 2 === 1} />
+    <section className="sec potw on-dark">
+      <div className="wrap potw-in">
+        <div className="potw-media">
+          <div className="ph r-45" data-rv="mask" data-bb-media="">
+            {colours.map((c) => {
+              const ph = photoFor(c.id);
+              return ph ? <Img key={c.id ?? 'none'} img={ph.urls} alt={`${p.title}${c.name ? ` in ${c.name}` : ''}`} sizes="(min-width: 860px) 45vw, 100vw" className={[ph.kind === 'lifestyle' ? '' : 'pack', c.id === colourId ? 'on' : ''].join(' ').trim() || undefined} /> : null;
+            })}
           </div>
-        ))}
-      </Container>
+          <div className="potw-seal" data-plx="0.06">
+            <Seal size={124} />
+          </div>
+        </div>
+        <div className="potw-body">
+          <Eyebrow>Piece of the week</Eyebrow>
+          <h2 className="d2" data-rv="lines">
+            <Lines lines={head} />
+          </h2>
+          {p.description && (
+            <p className="lead" data-rv="">
+              {p.description.split('\n')[0]}
+            </p>
+          )}
+          <div data-rv="" data-bb="">
+            <BuyBox p={p} colourId={colourId} onColour={setColourId} dark />
+          </div>
+          <Link className="lnk" data-rv="" to={`/products/${p.slug}`}>
+            View full details <Icon name="arrow" />
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }
+
+function Spotlight({ s }: { s: NonNullable<Home['spotlight']> }) {
+  const c = s.category;
+  const img = c.image ?? c.cover;
+  return (
+    <section className="sec spot">
+      <div className="wrap spot-in">
+        <Link className="spot-hero zoom-host" to={`/c/${c.slug}`}>
+          <Photo img={img} alt="" sizes="(min-width: 860px) 50vw, 100vw" ratio="" rv="mask" pack={!c.image} tile={false} className="zoom" />
+          <div className="spot-c">
+            <p className="eyebrow">{c.product_count} pieces</p>
+            <h2 className="d2">{lastItalic(c.name)}</h2>
+            {c.blurb && <p>{c.blurb}</p>}
+            <span className="btn btn-light">
+              Shop {c.name.toLowerCase()} <Icon name="arrow" className="arr" />
+            </span>
+          </div>
+        </Link>
+        <div className="pgrid-2">
+          {s.items.slice(0, 4).map((p, i) => (
+            <ProductCard key={p.id} p={p} delay={(i % 2) * 90} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A number that counts up as it comes into view. */
+function Count({ to }: { to: number }) {
+  const ref = useRef<HTMLElement>(null);
+  const [v, setV] = useState(to);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduced() || !('IntersectionObserver' in window) || el.getBoundingClientRect().top < innerHeight) return;
+    const from = to > 100 ? to - 40 : 0;
+    setV(from);
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e!.isIntersecting) return;
+        io.disconnect();
+        const t0 = performance.now();
+        const step = (t: number) => {
+          const k = Math.min(1, (t - t0) / 1500);
+          setV(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [to]);
+  return (
+    <dd ref={ref} className="num">
+      {v}
+    </dd>
+  );
+}
+
+function Heritage({ branches }: { branches: number }) {
+  return (
+    <section className="sec her on-paper">
+      <div className="wrap her-in">
+        <div className="her-media">
+          <div className="ph r-32" data-rv="mask">
+            <img src="/brand/family.jpg" alt="Hajj Samer Adlouni seated in the shop, with his three sons standing behind him" loading="lazy" data-plx="0.05" />
+          </div>
+          <div className="her-small" data-plx="0.1">
+            <div className="ph r-45" data-rv="mask" style={{ '--d': '200ms' } as CSSProperties}>
+              <img src="/brand/shopfront.jpg" alt="The Adlouni shopfront at night" loading="lazy" />
+            </div>
+          </div>
+        </div>
+        <div className="her-body">
+          <Eyebrow>Our story</Eyebrow>
+          <h2 className="d2" data-rv="lines">
+            <Lines lines={['A house that welcomes', <em key="e">every generation.</em>]} />
+          </h2>
+          <p className="lead" data-rv="">
+            Hajj Samer Adlouni opened the shop in Saida, and it has dressed the city’s families ever since: children, youth and men, from the eldest to the youngest. Today his sons work beside him.
+          </p>
+          <dl className="her-stats" data-rv="">
+            <div>
+              <dt>Since</dt>
+              <Count to={1977} />
+            </div>
+            {branches > 0 && (
+              <div>
+                <dt>{branches === 1 ? 'Shop' : 'Branches'}</dt>
+                <Count to={branches} />
+              </div>
+            )}
+            <div>
+              <dt>Sizes up to</dt>
+              <dd className="num">6XL</dd>
+            </div>
+          </dl>
+          <div data-rv="">
+            <ButtonLink to="/about#film" variant="outline">
+              <Icon name="play" /> Watch the film
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Lookbook({ items }: { items: NonNullable<Home['lookbook']> }) {
+  const row = (copy: boolean): ReactNode =>
+    items.map((l) => (
+      <Link key={`${copy}${l.id}`} className="look" to={`/products/${l.product.slug}`} tabIndex={copy ? -1 : undefined}>
+        <Photo img={l.image} alt={copy ? '' : `${l.product.title}, worn`} sizes="(min-width: 860px) 21vw, 60vw" ratio="r-34" />
+        <span className="look-l">
+          <span>{l.product.title}</span>
+          <span className="num">{money(l.product.priceCents)}</span>
+        </span>
+      </Link>
+    ));
+  return (
+    <section className="sec looks">
+      <div className="wrap">
+        <SectionHead
+          eyebrow="Lookbook"
+          lines={[
+            <>
+              Worn <em>well</em>
+            </>,
+          ]}
+          right={<span className="muted">Tap a photo to shop the piece</span>}
+        />
+      </div>
+      <div className="mq looks-mq" data-rv="fade">
+        <div className="mq-track">{row(false)}</div>
+        <div className="mq-track" aria-hidden>
+          {row(true)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SERVICES = [
+  ['cash', 'Cash on delivery', 'Pay when your order arrives.'],
+  ['user', 'No account needed', 'Order with your name and phone.'],
+  ['swap', 'Easy exchanges', 'Wrong size? We swap it.'],
+  ['truck', 'Delivery across Lebanon', 'The fee depends on your region.'],
+] as const;
 
 export default function HomePage() {
   const home = useHome();
@@ -105,82 +315,90 @@ export default function HomePage() {
   const homeTitle = `${cfg.data?.store.name ?? 'Adlouni Stores'} · Dressing Saida since 1977`;
   useSeo(homeTitle, 'Lebanese menswear since 1977. Cash on delivery, no account needed.', homeTitle);
   const h = home.data;
-  const banners = h?.banners ?? [];
-  const firstCategory = h?.categories[0];
 
   if (home.error && !h) return <ErrorBox message={errorText(home.error)} onRetry={() => home.refetch()} />;
+  if (!h)
+    return (
+      <>
+        <section className="hero hero-plain" aria-busy="true" />
+        <div className="sheet">
+          <div className="wrap sec">
+            <Skeleton style={{ height: 160 }} />
+          </div>
+        </div>
+      </>
+    );
 
+  const banners = h.banners ?? [];
+  const lookbook = h.lookbook ?? [];
+  const branches = cfg.data?.branches?.length ?? 0;
   return (
     <>
-      {h ? (
-        h.slides.length ? (
-          <Carousel slides={h.slides} />
-        ) : (
-          <section className="bg-soft">
-            <Container className="flex flex-col items-start gap-5 py-20 sm:py-28">
-              <h1 className="font-display text-4xl font-medium tracking-tight sm:text-6xl">Dressed by family.</h1>
-              <p className="max-w-lg text-ink-2 sm:text-lg">Dressing Saida’s families since 1977, from the eldest to the youngest. Pay cash when it arrives.</p>
-              {firstCategory && <ButtonLink to={`/c/${firstCategory.slug}`}>Shop {firstCategory.name}</ButtonLink>}
-            </Container>
-          </section>
-        )
-      ) : (
-        <Skeleton className="aspect-[4/5] w-full sm:aspect-[16/10] lg:aspect-[21/9] lg:max-h-[78vh]" />
-      )}
-      {h && <SaleStrip promos={h.promotions} />}
+      <Hero slides={h.slides} video={h.heroVideo ?? false} />
+      <div className="sheet">
+        <SaleStrip promos={h.promotions} />
 
-      {h && h.categories.length > 0 && (
-        <Section title="Shop by category">
-          {/* scroll-px-4 keeps snapped cards inside the page margin; without it snap-start pins them to the screen edge */}
-          <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
-            {h.categories.map((c) => (
-              <li key={c.id} className="w-[40vw] max-w-[220px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-                <Link to={`/c/${c.slug}`} className="group block">
-                  <div className="relative overflow-hidden">
-                    {c.image ? (
-                      <Photo img={c.image} alt="" sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 42vw" ratio="aspect-[3/4]" className="[&_img]:transition-transform [&_img]:duration-700 group-hover:[&_img]:scale-[1.04]" />
-                    ) : (
-                      <div className="flex aspect-[3/4] items-end bg-soft p-4 transition-colors group-hover:bg-soft-2">
-                        <span className="font-display text-5xl font-medium text-ink/10">{c.name.slice(0, 1)}</span>
-                      </div>
-                    )}
-                  </div>
-                  <p className="mt-3 flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 truncate font-display text-base font-medium sm:text-lg">{c.name}</span>
-                    <span className="shrink-0 text-[13px] text-ink-3">{c.product_count}</span>
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+        <Categories cats={h.categories} />
 
-      {/* the first lifestyle banner between the categories and the featured pieces, the rest after them */}
-      <Banners items={banners.slice(0, 1)} />
-
-      {(!h || h.featured.length > 0) && (
-        <Section title="Featured">
-          <ProductGrid items={h?.featured} loading={!h} count={4} />
-        </Section>
-      )}
-
-      <Banners items={banners.slice(1)} />
-
-      <section className="mt-20">
-        <Container className="grid gap-8 border-y border-line py-12 text-center sm:grid-cols-3">
-          {[
-            ['Cash on delivery', 'Pay when your order arrives.'],
-            ['No account needed', 'Order with your name and phone.'],
-            ['Easy exchanges', 'Wrong size? We swap it.'],
-          ].map(([t, d]) => (
-            <div key={t}>
-              <p className="font-display text-lg font-medium">{t}</p>
-              <p className="mt-1 text-sm text-ink-2">{d}</p>
+        {h.featured.length > 0 && (
+          <section className="sec feat">
+            <div className="wrap">
+              <SectionHead
+                eyebrow="Chosen this week"
+                lines={[
+                  <>
+                    Featured <em>pieces</em>
+                  </>,
+                ]}
+                right={<span className="muted num">{h.featured.length} pieces</span>}
+              />
+              <ProductGrid items={h.featured} />
             </div>
-          ))}
-        </Container>
-      </section>
+          </section>
+        )}
+
+        {banners.length > 0 && (
+          <section className="sec-tight">
+            <div className="wrap duo">
+              {banners.map((b, i) => (
+                <div key={b.id} style={banners.length % 2 && i === banners.length - 1 ? { gridColumn: '1 / -1' } : undefined}>
+                  <Banner b={b} delay={(i % 2) * 120} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {h.pieceOfWeek && <PieceOfWeek week={h.pieceOfWeek} />}
+        {h.spotlight && <Spotlight s={h.spotlight} />}
+        <Heritage branches={branches} />
+        {lookbook.length >= 4 && <Lookbook items={lookbook} />}
+
+        <section className="sec-tight svc">
+          <div className="wrap svc-in">
+            {SERVICES.map(([ic, t, d], i) => (
+              <div key={t} className="svc-i" data-rv="" style={{ '--d': `${i * 90}ms` } as CSSProperties}>
+                <Icon name={ic} />
+                <p className="d4">{t}</p>
+                <p className="muted">{d}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="sec stmt">
+          <div className="wrap">
+            <Eyebrow>Dressed by family</Eyebrow>
+            <InkIn parts={['Dressing Saida’s families since 1977. From the eldest', { pill: '/brand/founder.jpg' }, 'to the youngest', { pill: '/brand/youngest.jpg' }, ', every piece is given its due.']} />
+            <div className="stmt-f" data-rv="">
+              <Link className="lnk" to="/about">
+                Our story <Icon name="arrow" />
+              </Link>
+              <span className="muted">Hajj Samer Adlouni · Saida</span>
+            </div>
+          </div>
+        </section>
+      </div>
     </>
   );
 }

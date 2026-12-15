@@ -1,13 +1,10 @@
 import type { StoreConfig } from '../data/types.ts';
 
-/** The About us info page, linked from the header, the menu and the footer. */
-export const ABOUT = 'about-us';
-
 /** Help pages linked from the menu and the footer, in this order. */
 const HELP_PAGES = [
   { slug: 'delivery', label: 'Delivery' },
   { slug: 'returns', label: 'Returns & exchanges' },
-  { slug: 'size-guide', label: 'Size help' },
+  { slug: 'size-guide', label: 'Size guide' },
   { slug: 'contact', label: 'Contact us' },
   { slug: 'faqs', label: 'FAQs' },
   { slug: 'privacy', label: 'Privacy' },

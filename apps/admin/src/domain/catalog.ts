@@ -7,6 +7,8 @@ export interface Category {
   parent_id: number | null;
   name: string;
   slug: string;
+  /** a short line for the store's Shop menu and category page */
+  blurb: string | null;
   image_key: string | null;
   /** small picture URL, or null */
   image: string | null;

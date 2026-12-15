@@ -2,16 +2,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, api, errorText } from '../../data/api.ts';
-import { cart, cartCount, useCart } from '../../data/cart.ts';
+import { cart, cartCount, useCart, type CartLine } from '../../data/cart.ts';
 import { promoCode, usePromoCode } from '../../data/code.ts';
 import { useConfig, useQuote } from '../../data/queries.ts';
-import type { PlacedOrder } from '../../data/types.ts';
+import type { PlacedOrder, Quote } from '../../data/types.ts';
 import { cx, money, normalizePhone } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
-import { Dropdown } from '../../ui/Dropdown.tsx';
-import { Button, ButtonLink, Container, Icon } from '../../ui/kit.tsx';
-import { CartLines } from '../cart/CartLines.tsx';
+import { Button, ButtonLink, Crumbs, Icon, Lines } from '../../ui/kit.tsx';
+import { lineFor, problemFor } from '../cart/CartLines.tsx';
 import { CodeBox, Totals } from '../cart/Summary.tsx';
+import '../../styles/routes/checkout.css';
 
 const DETAILS = 'adl:details';
 const IDEM = 'adl:checkout-key';
@@ -54,23 +54,52 @@ function idempotencyKey(): string {
   return k;
 }
 
-const field = 'h-12 w-full rounded-[2px] border bg-paper px-3.5 outline-none transition-colors focus:border-ink';
-
-function Field({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode }) {
+function Field({ id, label, error, hint, wide, children }: { id: string; label: string; error?: string; hint?: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium">
-        {label}
-      </label>
+    <div className={cx('field', error && 'has-err', wide && 'co-wide')}>
+      <label htmlFor={id}>{label}</label>
       {children}
-      {error ? (
-        <p id={`${id}-err`} className="text-[13px] text-danger" role="alert">
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="text-[12px] text-ink-3">{hint}</p>
-      ) : null}
+      {hint && <p className="hint">{hint}</p>}
+      <p id={`${id}-err`} className="err" role={error ? 'alert' : undefined}>
+        {error}
+      </p>
     </div>
+  );
+}
+
+/** The order summary's pieces: compact rows; a piece that changed since it was added can be fixed here. */
+function SummaryLines({ lines, q }: { lines: CartLine[]; q: Quote | undefined }) {
+  return (
+    <ul className="sls">
+      {lines.map((l) => {
+        const ql = lineFor(q, l);
+        const prob = problemFor(q, l);
+        return (
+          <li key={cart.keyOf(l)} className="sl">
+            <span className="ph ph-tile r-45">
+              {l.image && <img className="pack" src={l.image} alt="" loading="lazy" />}
+              <b className="num">{l.qty}</b>
+            </span>
+            <span className="sl-t">
+              <Link to={`/products/${l.slug}`}>{l.title}</Link>
+              <em>
+                {l.colour ? `${l.colour} · ` : ''}Size {l.size}
+                {l.qty > 1 ? ` · Qty ${l.qty}` : ''}
+              </em>
+              {prob && (
+                <span className="cl-p" role="alert" style={{ display: 'block', marginTop: 4 }}>
+                  {prob.problem === 'unavailable' ? 'No longer available.' : prob.available ? `Only ${prob.available} left.` : 'Sold out.'}
+                  <button type="button" onClick={() => (prob.problem === 'not_enough_stock' && prob.available ? cart.setQty(l, prob.available) : cart.remove(l))}>
+                    {prob.problem === 'not_enough_stock' && prob.available ? `Change to ${prob.available}` : 'Remove'}
+                  </button>
+                </span>
+              )}
+            </span>
+            <span className="num">{ql ? money(ql.lineTotalCents) : ''}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -85,6 +114,7 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Partial<Record<keyof Details | 'form', string>>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
   const opened = useRef(Date.now());
   const honeypot = useRef<HTMLInputElement>(null);
   const areaId = d.areaId ? Number(d.areaId) : undefined;
@@ -115,7 +145,11 @@ export default function CheckoutPage() {
     if (d.referencePoint.trim().length < 2) e.referencePoint = 'Enter a reference point near you.';
     setErrors(e);
     const first = Object.keys(e)[0];
-    if (first) document.getElementById(`co-${first}`)?.focus();
+    if (first) {
+      const el = document.getElementById(`co-${first}`);
+      el?.focus();
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
     return !first;
   };
 
@@ -186,87 +220,103 @@ export default function CheckoutPage() {
 
   if (!lines.length)
     return (
-      <Container className="flex flex-col items-center gap-4 py-24 text-center">
-        <p className="font-display text-3xl">Your cart is empty</p>
-        <p className="text-ink-2">Add something you love, then check out here.</p>
-        <ButtonLink to="/" className="mt-4">
-          Start shopping
+      <div className="wrap empty empty-page">
+        <p className="eyebrow">Checkout</p>
+        <h1 className="d2">
+          Your cart is <em>empty</em>
+        </h1>
+        <p className="muted">Add a piece first, then come back to check out.</p>
+        <ButtonLink to="/">
+          Start shopping <Icon name="arrow" className="arr" />
         </ButtonLink>
-      </Container>
+      </div>
     );
 
   const total = q.data?.totalCents;
+  const placeLabel = blocked ? 'Fix the items in your order' : `Place order${total !== undefined ? ` · ${money(total)}` : ''}`;
+  const input = (k: keyof Details) => ({ id: `co-${k}`, value: d[k], 'aria-invalid': !!errors[k], 'aria-describedby': `co-${k}-err`, className: 'input' });
   return (
-    <Container className="pt-8 pb-28 sm:pt-12 lg:pb-12">
-      <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">Checkout</h1>
-      <p className="mt-2 text-ink-2">
-        No account needed. You pay cash when your order arrives. <Link to="/pages/delivery" className="underline underline-offset-4">Delivery info</Link>
-      </p>
+    <div className="wrap co">
+      <Crumbs items={[{ label: 'Checkout' }]} />
+      <h1 className="d2 co-h" data-rv="lines">
+        <Lines
+          lines={[
+            <>
+              Check<em>out</em>
+            </>,
+          ]}
+        />
+      </h1>
+      <ol className="co-steps" aria-label="Steps">
+        {['Your details', 'Delivery', 'Cash on delivery'].map((s, i) => (
+          <li key={s} className={cx(i <= step && 'on')}>
+            {s}
+          </li>
+        ))}
+      </ol>
       {notice && (
-        <div className="mt-6 border-l-2 border-danger bg-danger-soft px-4 py-3 text-[15px]" role="alert">
+        <div className="notice" role="alert">
           {notice}
         </div>
       )}
-      <form id="checkout" onSubmit={place} noValidate className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-14">
-        <div className="flex flex-col gap-8">
-          <section aria-labelledby="h-you" className="flex flex-col gap-4">
-            <h2 id="h-you" className="text-[13px] font-semibold tracking-widest uppercase">
-              1. Your details
+      <form
+        id="checkout"
+        className="co-in"
+        onSubmit={place}
+        noValidate
+        onFocus={(e) => {
+          const sec = (e.target as HTMLElement).closest('[data-step]');
+          if (sec) setStep(Number(sec.getAttribute('data-step')));
+        }}
+      >
+        <div className="co-form">
+          <section className="co-sec" aria-labelledby="h-you" data-step="0">
+            <h2 className="co-st" id="h-you">
+              <span className="num">01</span>Who is it for?
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="co-grid">
               <Field id="co-name" label="Full name" error={errors.name}>
-                <input id="co-name" autoComplete="name" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={120} className={cx(field, errors.name ? 'border-danger' : 'border-line')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'co-name-err' : undefined} />
+                <input {...input('name')} autoComplete="name" placeholder="First and last name" onChange={(e) => set('name', e.target.value)} maxLength={120} />
               </Field>
               <Field id="co-phone" label="Mobile number" error={errors.phone} hint="We call or WhatsApp you to confirm.">
-                <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="70 123 456" value={d.phone} onChange={(e) => set('phone', e.target.value)} maxLength={30} className={cx(field, errors.phone ? 'border-danger' : 'border-line')} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'co-phone-err' : undefined} />
+                <input {...input('phone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="70 123 456" onChange={(e) => set('phone', e.target.value)} maxLength={30} />
               </Field>
-              <Field id="co-email" label="Email (optional)" error={errors.email} hint="For promo codes and offers. No spam; unsubscribe any time.">
-                <input id="co-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={d.email} onChange={(e) => set('email', e.target.value)} maxLength={190} className={cx(field, errors.email ? 'border-danger' : 'border-line')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'co-email-err' : undefined} />
+              <Field id="co-email" label="Email (optional)" error={errors.email} hint="For promo codes and offers. No spam; unsubscribe any time." wide>
+                <input {...input('email')} type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" onChange={(e) => set('email', e.target.value)} maxLength={190} />
               </Field>
             </div>
           </section>
-          <section aria-labelledby="h-where" className="flex flex-col gap-4">
-            <h2 id="h-where" className="text-[13px] font-semibold tracking-widest uppercase">
-              2. Delivery
+          <section className="co-sec" aria-labelledby="h-where" data-step="1">
+            <h2 className="co-st" id="h-where">
+              <span className="num">02</span>Where should it go?
             </h2>
-            <Field id="co-areaId" label="Region" error={errors.areaId} hint={cfg.data && !areas.length ? undefined : 'The delivery fee depends on your region.'}>
-              <Dropdown
-                id="co-areaId"
-                value={d.areaId}
-                onChange={(v) => set('areaId', v)}
-                placeholder={cfg.data && !areas.length ? 'No delivery regions yet' : 'Choose your region'}
-                options={areas.map((a) => {
-                  const fee = a.fee_cents ? money(a.fee_cents) : 'Free delivery';
-                  return {
-                    value: String(a.id),
-                    text: `${a.name} ${fee}`,
-                    label: (
-                      <span className="flex w-full items-baseline justify-between gap-4">
-                        <span>{a.name}</span>
-                        <span className="text-ink-2 tabular">{fee}</span>
-                      </span>
-                    ),
-                  };
-                })}
-                empty={
-                  wa ? (
+            <div className="co-grid">
+              <Field id="co-areaId" label="Region" error={errors.areaId} hint={cfg.data && !areas.length ? undefined : 'The delivery fee depends on your region.'} wide>
+                <select id="co-areaId" className="select" value={d.areaId} onChange={(e) => set('areaId', e.target.value)} aria-invalid={!!errors.areaId} aria-describedby="co-areaId-err" disabled={!!cfg.data && !areas.length}>
+                  <option value="">{cfg.data && !areas.length ? 'No delivery regions yet' : 'Choose your region'}</option>
+                  {areas.map((a) => (
+                    <option key={a.id} value={String(a.id)}>
+                      {a.name} · {a.fee_cents ? `${money(a.fee_cents)} delivery` : 'free delivery'}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {cfg.data && !areas.length && (
+                <p className="hint co-wide">
+                  We are setting up delivery regions.{' '}
+                  {wa ? (
                     <>
-                      We are setting up delivery regions. To order now,{' '}
-                      <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="text-ink underline underline-offset-4">
+                      To order now,{' '}
+                      <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="ul" style={{ backgroundSize: '100% 1px' }}>
                         message us on WhatsApp
                       </a>
                       .
                     </>
                   ) : (
-                    'We are setting up delivery regions. Please check back soon.'
-                  )
-                }
-                className={cx('h-12', errors.areaId ? 'border-danger' : 'border-line')}
-                invalid={!!errors.areaId}
-                aria-describedby={errors.areaId ? 'co-areaId-err' : undefined}
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+                    'Please check back soon.'
+                  )}
+                </p>
+              )}
               {(
                 [
                   ['street', 'Street', 'address-line1', 150, 'e.g. Riad El Solh Street'],
@@ -276,72 +326,71 @@ export default function CheckoutPage() {
                 ] as const
               ).map(([k, label, auto, max, ph]) => (
                 <Field key={k} id={`co-${k}`} label={label} error={errors[k]}>
-                  <input id={`co-${k}`} autoComplete={auto} placeholder={ph} value={d[k]} onChange={(e) => set(k, e.target.value)} maxLength={max} className={cx(field, errors[k] ? 'border-danger' : 'border-line')} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `co-${k}-err` : undefined} />
+                  <input {...input(k)} autoComplete={auto} placeholder={ph} onChange={(e) => set(k, e.target.value)} maxLength={max} />
                 </Field>
               ))}
+              <Field id="co-note" label="Note for the courier (optional)" wide>
+                <input {...input('note')} placeholder="e.g. call when you arrive" onChange={(e) => set('note', e.target.value)} maxLength={500} />
+              </Field>
             </div>
-            <Field id="co-note" label="Note for the courier (optional)">
-              <input id="co-note" value={d.note} onChange={(e) => set('note', e.target.value)} maxLength={500} className={cx(field, 'border-line')} placeholder="e.g. call when you arrive" />
-            </Field>
             {/* honeypot: hidden from people, bots fill it */}
-            <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+            <div aria-hidden className="hp">
               <label htmlFor="co-website">Website</label>
               <input id="co-website" ref={honeypot} tabIndex={-1} autoComplete="off" />
             </div>
           </section>
-          <section aria-labelledby="h-pay" className="flex flex-col gap-3">
-            <h2 id="h-pay" className="text-[13px] font-semibold tracking-widest uppercase">
-              3. Payment
+          <section className="co-sec" aria-labelledby="h-pay" data-step="2">
+            <h2 className="co-st" id="h-pay">
+              <span className="num">03</span>How you pay
             </h2>
-            <div className="flex items-center gap-3 border border-ink px-4 py-4">
-              <span className="flex size-5 items-center justify-center rounded-full border-2 border-ink">
-                <span className="size-2.5 rounded-full bg-ink" />
-              </span>
+            <div className="co-pay">
+              <Icon name="cash" />
               <div>
-                <p className="font-medium">Cash on delivery</p>
-                <p className="text-[13px] text-ink-2">Pay the courier when your order arrives.</p>
+                <p className="d4">Cash on delivery</p>
+                <p className="muted">Pay the courier when your order arrives. Nothing to pay now.</p>
               </div>
+              <span className="tag">Selected</span>
             </div>
           </section>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start" aria-labelledby="h-sum">
-          <div className="border border-line bg-soft/60 p-5 sm:p-6">
-            <h2 id="h-sum" className="flex items-baseline justify-between font-display text-xl font-medium">
-              Order summary <span className="text-sm font-normal text-ink-2">{cartCount(lines)} {cartCount(lines) === 1 ? 'item' : 'items'}</span>
+        <aside className="co-sum" aria-labelledby="h-sum">
+          <div className="co-card">
+            <h2 className="d4" id="h-sum">
+              Your order <span className="sup num">{cartCount(lines)}</span>
             </h2>
-            <div className="mt-2 max-h-[45vh] overflow-y-auto lg:max-h-[38vh]">
-              <CartLines lines={lines} q={q.data} compact />
-            </div>
-            <div className="mt-4 space-y-4 border-t border-line pt-4">
-              <CodeBox q={q.data} loading={q.isFetching} />
-              {toFree !== null && toFree > 0 && (
-                <p className="flex items-center gap-2 text-[13px] text-ink-2">
-                  <Icon name="truck" className="size-4" /> Add {money(toFree)} more for free delivery.
-                </p>
-              )}
-              <Totals q={q.data} loading={q.isFetching} showDelivery={!!areaId} deliveryHint="Choose your region" />
-              {q.error && <p className="text-[13px] text-danger" role="alert">{errorText(q.error)}</p>}
-              {/* laptops only: phones and tablets use the sticky bar */}
-              <div className="hidden lg:block">
-                <Button type="submit" size="lg" className="w-full" loading={busy} disabled={blocked || !q.data}>
-                  {blocked ? 'Fix the items above' : `Place order${total !== undefined ? ` · ${money(total)}` : ''}`}
-                </Button>
-              </div>
-              <p className="text-center text-[12px] text-ink-3">
-                By placing your order you agree to our <Link to="/pages/terms" className="underline">terms</Link>.
+            <SummaryLines lines={lines} q={q.data} />
+            <CodeBox q={q.data} loading={q.isFetching} />
+            {toFree !== null && toFree > 0 && (
+              <p className="co-free">
+                <Icon name="truck" /> Add {money(toFree)} more for free delivery.
               </p>
-            </div>
+            )}
+            <Totals q={q.data} loading={q.isFetching} showDelivery={!!areaId} deliveryHint="Choose your region" />
+            {q.error && (
+              <p className="err" style={{ display: 'block' }} role="alert">
+                {errorText(q.error)}
+              </p>
+            )}
+            <Button type="submit" size="lg" block loading={busy} disabled={blocked || !q.data}>
+              {placeLabel} {!blocked && !busy && <Icon name="arrow" className="arr" />}
+            </Button>
+            <p className="drw-note">
+              <Icon name="check" /> No account needed · exchanges are easy
+            </p>
+            <p className="co-terms">
+              By placing your order you agree to our <Link to="/pages/terms">terms</Link>.
+            </p>
           </div>
         </aside>
       </form>
 
-      {/* phone and tablet: total and the button always in reach */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
-        <Button type="submit" form="checkout" size="lg" className="w-full" loading={busy} disabled={blocked || !q.data}>
-          {blocked ? 'Fix the items in your cart' : `Place order${total !== undefined ? ` · ${money(total)}` : ''}`}
+      {/* phones: the total and the button always in reach */}
+      <div className="co-bar">
+        <Button type="submit" form="checkout" size="lg" block loading={busy} disabled={blocked || !q.data}>
+          {placeLabel}
         </Button>
       </div>
-    </Container>
+    </div>
   );
 }

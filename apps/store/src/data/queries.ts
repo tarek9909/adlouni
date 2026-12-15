@@ -16,13 +16,15 @@ export interface ListFilters {
   minPrice?: number;
   maxPrice?: number;
   sort?: string;
+  /** only pieces with at least one size in stock */
+  inStock?: boolean;
   limit?: number;
 }
 
 /** The API query for a product list. src/early.js (served as /early.js) builds the same one (store.test.ts checks they match). */
-export const listQuery = (f: ListFilters) => ({ category: f.category, sale: f.sale ? '1' : undefined, sizes: f.sizes, colours: f.colours, minPrice: f.minPrice, maxPrice: f.maxPrice, sort: f.sort, limit: f.limit ?? 24 });
+export const listQuery = (f: ListFilters) => ({ category: f.category, sale: f.sale ? '1' : undefined, sizes: f.sizes, colours: f.colours, minPrice: f.minPrice, maxPrice: f.maxPrice, sort: f.sort, inStock: f.inStock ? '1' : undefined, limit: f.limit ?? 24 });
 
-/** The filters a list page's address asks for: /sale and /c/:slug with ?sizes, colours, min, max, sale, sort. */
+/** The filters a list page's address asks for: /sale and /c/:slug with ?sizes, colours, min, max, sale, stock, sort. */
 export function listFiltersFromUrl(pathname: string, params: URLSearchParams): ListFilters {
   const m = /^\/c\/([^/]+)\/?$/.exec(pathname);
   const csv = (k: string) => (params.get(k) ?? '').split(',').filter(Boolean).join(',') || undefined;
@@ -35,6 +37,7 @@ export function listFiltersFromUrl(pathname: string, params: URLSearchParams): L
     minPrice: toCents(params.get('min')),
     maxPrice: toCents(params.get('max')),
     sort: params.get('sort') ?? 'newest',
+    inStock: params.get('stock') === '1',
   };
 }
 

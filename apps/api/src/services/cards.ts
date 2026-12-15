@@ -1,5 +1,4 @@
 import { priceLine, type PromotionInput } from '@adlouni/pricing';
-import { sql } from 'kysely';
 import { db } from '../db/index.ts';
 import { imageUrls } from '../lib/images.ts';
 
@@ -12,28 +11,48 @@ export interface CardRow {
   category_name?: string;
 }
 
+/** Colour dots shown on a card; the rest are counted ("+3"). */
+const CARD_COLOURS = 6;
+
 /**
- * Product cards for lists: cover photo, sale price from running promotions, sold-out flag.
- * One query for the whole page: the cover comes from ix_photos_cover and the in-stock
- * check from ix_stock_product_size, both index-only.
+ * Product cards for lists: cover photo, a second photo for hover (a lifestyle photo when there is
+ * one), colour dots, sale price from running promotions, sold-out flag, and the sizes of the
+ * cover's colour for quick add. Four small queries for the whole page, whatever its length.
  */
 export async function toCards(rows: CardRow[], running: PromotionInput[]) {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const extra = await db
-    .selectFrom('products as p')
-    .select([
-      'p.id',
-      (eb) => eb.selectFrom('photos as ph').select('ph.storage_key').whereRef('ph.product_id', '=', 'p.id').orderBy('ph.is_cover', 'desc').orderBy('ph.sort_order').limit(1).as('cover'),
-      sql<number>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`.as('in_stock'),
-    ])
-    .where('p.id', 'in', ids)
-    .execute();
-  const by = new Map(extra.map((e) => [e.id, e]));
+  const [photos, colours, sizes, stock] = await Promise.all([
+    db.selectFrom('photos').select(['product_id', 'colour_id', 'kind', 'storage_key', 'is_cover', 'sort_order']).where('product_id', 'in', ids).orderBy('is_cover', 'desc').orderBy('sort_order').orderBy('id').execute(),
+    db.selectFrom('colours').select(['id', 'product_id', 'name', 'hex']).where('product_id', 'in', ids).orderBy('sort_order').orderBy('id').execute(),
+    db.selectFrom('product_sizes as ps').innerJoin('sizes as s', 's.id', 'ps.size_id').select(['ps.product_id', 's.id', 's.label']).where('ps.product_id', 'in', ids).orderBy('s.sort_order').execute(),
+    db.selectFrom('stock').select(['product_id', 'colour_id', 'size_id', 'available']).where('product_id', 'in', ids).execute(),
+  ]);
+  const group = <T extends { product_id: number }>(list: T[]) => {
+    const m = new Map<number, T[]>();
+    for (const x of list) (m.get(x.product_id) ?? m.set(x.product_id, []).get(x.product_id)!).push(x);
+    return m;
+  };
+  const photosBy = group(photos);
+  const coloursBy = group(colours);
+  const sizesBy = group(sizes);
+  const stockBy = group(stock);
+
   return rows.map((r) => {
     const q = priceLine({ key: String(r.id), productId: r.id, categoryId: r.category_id, qty: 1, unitPriceCents: r.price_cents }, running);
     const promo = q.promotionId ? running.find((p) => p.id === q.promotionId) : undefined;
-    const e = by.get(r.id);
+    const ph = photosBy.get(r.id) ?? [];
+    const cols = coloursBy.get(r.id) ?? [];
+    const st = stockBy.get(r.id) ?? [];
+    const cover = ph[0];
+    const left = (colourId: number | null, sizeId: number) => st.find((s) => s.colour_id === colourId && s.size_id === sizeId)?.available ?? 0;
+    const inStock = (colourId: number | null) => st.some((s) => s.colour_id === colourId && s.available > 0);
+    // quick add uses the colour the card shows, or the first colour still in stock
+    const shown = cover?.colour_id ?? null;
+    const quickColour = inStock(shown) ? shown : (cols.find((c) => inStock(c.id))?.id ?? (inStock(null) ? null : undefined));
+    const lifestyle = ph.find((p) => p.kind === 'lifestyle' && p !== cover);
+    const hover = lifestyle ?? ph.find((p) => p !== cover && p.colour_id === shown) ?? ph.find((p) => p !== cover);
+    const soldOut = !st.some((s) => s.available > 0);
     return {
       id: r.id,
       title: r.title,
@@ -43,8 +62,20 @@ export async function toCards(rows: CardRow[], running: PromotionInput[]) {
       originalPriceCents: q.unitCents < r.price_cents ? r.price_cents : null,
       badge: promo ? (promo.kind === 'percent' ? `-${promo.value}%` : `-$${(r.price_cents - q.unitCents) / 100}`) : null,
       promotionEndsAt: promo?.endsAt ?? null,
-      soldOut: !e?.in_stock,
-      image: e?.cover ? imageUrls(e.cover) : null,
+      soldOut,
+      image: cover ? imageUrls(cover.storage_key) : null,
+      hoverImage: hover ? imageUrls(hover.storage_key) : null,
+      hoverIsLifestyle: hover?.kind === 'lifestyle',
+      colours: cols.slice(0, CARD_COLOURS).map((c) => ({ name: c.name, hex: c.hex })),
+      colourCount: cols.length,
+      quick:
+        soldOut || quickColour === undefined
+          ? null
+          : {
+              colourId: quickColour,
+              colour: cols.find((c) => c.id === quickColour)?.name ?? '',
+              sizes: (sizesBy.get(r.id) ?? []).map((s) => ({ id: s.id, label: s.label, inStock: left(quickColour, s.id) > 0 })),
+            },
     };
   });
 }

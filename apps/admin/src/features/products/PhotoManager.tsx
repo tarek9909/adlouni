@@ -2,7 +2,7 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, 
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useQueryClient } from '@tanstack/react-query';
-import { GripVertical, ImagePlus, Loader2, Star } from 'lucide-react';
+import { GripVertical, ImagePlus, Loader2, Shirt, Star } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAction } from '../../data/actions.ts';
@@ -31,6 +31,11 @@ function SortablePhoto({ p, product, canEdit, onDelete }: { p: Photo; product: P
           <Star className="size-3 fill-current" /> Cover
         </span>
       )}
+      {p.kind === 'lifestyle' && (
+        <span className={cx('absolute left-1.5 inline-flex items-center gap-1 rounded-xs bg-white/90 px-1.5 py-0.5 text-[11px] font-medium', p.is_cover ? 'top-8' : 'top-1.5')} title="Worn by a model: shown on hover, in “On the body” and in the home page lookbook">
+          <Shirt className="size-3" /> Worn
+        </span>
+      )}
       {colour && (
         <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[75%] items-center gap-1 truncate rounded-xs bg-white/90 px-1.5 py-0.5 text-[11px]">
           <span className="size-2.5 shrink-0 rounded-full border border-black/10" style={{ background: colour.hex }} />
@@ -52,6 +57,16 @@ function SortablePhoto({ p, product, canEdit, onDelete }: { p: Photo; product: P
                   hidden: c.id === p.colour_id,
                   onSelect: () => update.run({ id: product.id, photoId: p.id, colourId: c.id }, { onSuccess: (d) => storeProduct(qc, d), silent: true }),
                 })),
+                {
+                  label: 'Mark as worn by a model',
+                  hidden: p.kind === 'lifestyle',
+                  onSelect: () => update.run({ id: product.id, photoId: p.id, kind: 'lifestyle' }, { onSuccess: (d) => storeProduct(qc, d), silent: true }),
+                },
+                {
+                  label: 'Mark as product shot',
+                  hidden: p.kind !== 'lifestyle',
+                  onSelect: () => update.run({ id: product.id, photoId: p.id, kind: 'product' }, { onSuccess: (d) => storeProduct(qc, d), silent: true }),
+                },
                 { label: 'Show for every colour', hidden: p.colour_id === null, onSelect: () => update.run({ id: product.id, photoId: p.id, colourId: null }, { onSuccess: (d) => storeProduct(qc, d), silent: true }) },
                 { label: 'Delete photo', danger: true, onSelect: () => onDelete(p) },
               ]}
@@ -122,6 +137,11 @@ export function PhotoManager({ product, canEdit }: { product: ProductDetail; can
   return (
     <Card title={`Photos (${photos.length})`} actions={canEdit && photos.length > 1 ? <span className="hidden text-[12px] text-ink-3 sm:inline">Drag to reorder. The first photo is not always the cover.</span> : undefined}>
       <div id="photos" className="scroll-mt-20" />
+      {canEdit && (
+        <p className="mb-3 text-[13px] text-ink-2">
+          Photos of someone wearing the piece: open the photo’s menu and choose <span className="font-medium">Mark as worn by a model</span>. The store shows them when a shopper points at the product, in “On the body”, and in the home page lookbook.
+        </p>
+      )}
       {photos.length === 0 && !canEdit && <EmptyState title="No photos yet" />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>

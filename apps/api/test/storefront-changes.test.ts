@@ -99,8 +99,12 @@ describe('home page banners', () => {
     expect(home.banners.map((s: { title: string }) => s.title)).toEqual(['Sunday family lunch', 'Father and son']);
     // a banner missing from the list is refused
     expect((await owner.put('/home-slides/order', { ids: [b2.id], placement: 'banner' })).status).not.toBe(204);
-    // the page's first photo preload is the carousel slide, never a banner
-    const page = await store().get('/').set('Accept-Encoding', 'identity');
+    // with the banner film on (the default), the page preloads the film's poster
+    let page = await store().get('/').set('Accept-Encoding', 'identity');
+    expect(page.text).toContain('/video/hero-poster.jpg');
+    // with it off, the first photo preload is the carousel slide, never a banner
+    await owner.patch('/home-sections', { heroVideo: false }).expect(200);
+    page = await store().get('/').set('Accept-Encoding', 'identity');
     expect(page.text).toContain(slide.image_key);
     expect(page.text).not.toContain(b1.image_key);
   });

@@ -28,6 +28,30 @@ export const SettingsSchema = z.object({
     })
     .default({ name: 'Adlouni', contactEmail: '', whatsappNumber: '', phone: '', currency: 'USD', timeZone: 'Asia/Beirut', defaultCountryCode: '961' }),
   topBarText: z.string().max(160).default('Lebanese menswear since 1977'),
+  /**
+   * Home page sections chosen in the dashboard (docs/store-restyle-plan.md, D5). Anything left
+   * empty is picked automatically, so the home page never shows an empty section.
+   */
+  home: z
+    .object({
+      // the banner film plays behind the headlines; off shows the slide photos instead
+      heroVideo: z.boolean().default(true),
+      pieceOfWeek: z.object({ productId: z.number().int().positive(), colourId: z.number().int().positive().nullable().default(null) }).nullable().default(null),
+      spotlight: z.object({ categoryId: z.number().int().positive(), productIds: z.array(z.number().int().positive()).max(4).default([]) }).nullable().default(null),
+    })
+    .default({ heroVideo: true, pieceOfWeek: null, spotlight: null }),
+  /** The shop's branches (About us, footer, contact). Hidden on the store while empty. (D7) */
+  branches: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(80),
+        address: z.string().trim().min(1).max(200),
+        hours: z.string().trim().max(120).default(''),
+        mapUrl: z.union([z.literal(''), z.string().trim().url().max(400)]).default(''),
+      }),
+    )
+    .max(10)
+    .default([]),
   lowStockThreshold: z.number().int().min(0).max(1000).default(3),
   refusalLimit: z.number().int().min(1).max(20).default(2),
   freeDeliveryThresholdCents: z.number().int().min(0).nullable().default(null),

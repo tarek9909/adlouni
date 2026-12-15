@@ -151,7 +151,7 @@ export async function loadProduct(id: number) {
   const [sizes, colours, photos, stock] = await Promise.all([
     db.selectFrom('product_sizes as ps').innerJoin('sizes as s', 's.id', 'ps.size_id').select(['s.id', 's.label', 's.sort_order']).where('ps.product_id', '=', id).orderBy('s.sort_order').execute(),
     db.selectFrom('colours').select(['id', 'name', 'hex', 'sort_order']).where('product_id', '=', id).orderBy('sort_order').orderBy('id').execute(),
-    db.selectFrom('photos').select(['id', 'colour_id', 'storage_key', 'width', 'height', 'sort_order', 'is_cover']).where('product_id', '=', id).orderBy('sort_order').orderBy('id').execute(),
+    db.selectFrom('photos').select(['id', 'colour_id', 'kind', 'storage_key', 'width', 'height', 'sort_order', 'is_cover']).where('product_id', '=', id).orderBy('sort_order').orderBy('id').execute(),
     db.selectFrom('stock').select(['id', 'colour_id', 'size_id', 'on_hand', 'reserved', 'available']).where('product_id', '=', id).execute(),
   ]);
   return {
@@ -583,10 +583,13 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024, files: 10 },
 });
+const PhotoKind = z.enum(['product', 'lifestyle']);
 
 productsRouter.post('/:id/photos', upload.array('files', 10), async (req, res) => {
   const id = parse(Id, req.params.id);
   const colourId = req.body?.colourId ? parse(Id, req.body.colourId) : null;
+  // product shot (default) or lifestyle photo worn by a model (docs/store-restyle-plan.md, D2)
+  const kind = req.body?.kind ? parse(PhotoKind, req.body.kind) : 'product';
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   if (!files.length) throw unprocessable('no_files', 'Choose at least one photo.');
   const product = await db.selectFrom('products').select('id').where('id', '=', id).executeTakeFirst();
@@ -610,7 +613,7 @@ productsRouter.post('/:id/photos', upload.array('files', 10), async (req, res) =
       const hasCover = Number(max?.n ?? 0) > 0;
       await trx
         .insertInto('photos')
-        .values(stored.map((s, i) => ({ product_id: id, colour_id: colourId, storage_key: s.baseKey, width: s.width, height: s.height, sort_order: ++order, is_cover: !hasCover && i === 0 ? 1 : 0 })))
+        .values(stored.map((s, i) => ({ product_id: id, colour_id: colourId, storage_key: s.baseKey, kind, width: s.width, height: s.height, sort_order: ++order, is_cover: !hasCover && i === 0 ? 1 : 0 })))
         .execute();
       await trx.updateTable('products').set({ updated_at: new Date() }).where('id', '=', id).execute();
       await logActivity(trx, actorFrom(req), 'product', id, 'add_photos', undefined, { count: stored.length });
@@ -640,9 +643,9 @@ productsRouter.put('/:id/photos/order', async (req, res) => {
 productsRouter.patch('/:id/photos/:photoId', async (req, res) => {
   const id = parse(Id, req.params.id);
   const photoId = parse(Id, req.params.photoId);
-  const b = parse(z.object({ isCover: z.literal(true).optional(), colourId: z.number().int().positive().nullable().optional() }), req.body);
+  const b = parse(z.object({ isCover: z.literal(true).optional(), colourId: z.number().int().positive().nullable().optional(), kind: PhotoKind.optional() }), req.body);
   await withTx(async (trx) => {
-    const ph = await trx.selectFrom('photos').select(['id', 'colour_id', 'is_cover']).where('id', '=', photoId).where('product_id', '=', id).forUpdate().executeTakeFirst();
+    const ph = await trx.selectFrom('photos').select(['id', 'colour_id', 'is_cover', 'kind']).where('id', '=', photoId).where('product_id', '=', id).forUpdate().executeTakeFirst();
     if (!ph) throw notFound('Photo');
     if (b.isCover) {
       await trx.updateTable('photos').set({ is_cover: 0 }).where('product_id', '=', id).execute();
@@ -652,7 +655,8 @@ productsRouter.patch('/:id/photos/:photoId', async (req, res) => {
       if (b.colourId && !(await trx.selectFrom('colours').select('id').where('id', '=', b.colourId).where('product_id', '=', id).executeTakeFirst())) throw notFound('Colour');
       await trx.updateTable('photos').set({ colour_id: b.colourId }).where('id', '=', photoId).execute();
     }
-    if (b.isCover || b.colourId !== undefined) await logActivity(trx, actorFrom(req), 'product', id, 'update_photo', { photoId, colourId: ph.colour_id, isCover: Boolean(ph.is_cover) }, { photoId, ...b });
+    if (b.kind !== undefined) await trx.updateTable('photos').set({ kind: b.kind }).where('id', '=', photoId).execute();
+    if (b.isCover || b.colourId !== undefined || b.kind !== undefined) await logActivity(trx, actorFrom(req), 'product', id, 'update_photo', { photoId, colourId: ph.colour_id, isCover: Boolean(ph.is_cover), kind: ph.kind }, { photoId, ...b });
   });
   cache.invalidate(TAGS.catalog);
   res.json(await loadProduct(id));

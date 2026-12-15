@@ -49,6 +49,7 @@ function EXPECT(method: string, path: string, p: Persona): boolean {
     case 'reports':
       return has(p, 'reports', 'view');
     case 'home-slides':
+    case 'home-sections':
     case 'pages':
       return has(p, 'content', lvl);
     default:

@@ -148,6 +148,8 @@ async function metaFor(req: Request): Promise<Meta> {
     return { title: `${pg.title} · ${store}`, description: pg.body_markdown.replace(/[#*_>`\-\n]+/g, ' ').trim().slice(0, 160), path: `/pages/${pg.slug}` };
   }
   if (path === '/sale') return { title: `Sale & deals · ${store}`, description: `Everything on sale at ${store}.`, path };
+  if (path === '/about')
+    return { title: `About us · ${store}`, description: `A family menswear house in Saida since 1977, dressing every generation: children, youth and men.`, path, image: '/brand/family.jpg' };
   return { title: path === '/' ? `${store} · Dressing Saida since 1977` : store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path: path === '/' ? '/' : path };
 }
 
@@ -169,9 +171,10 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[
       url('/'),
       url('/sale'),
+      url('/about'),
       ...categories.map((c) => url(`/c/${c.slug}`, c.updated_at)),
       ...products.map((p) => url(`/products/${p.slug}`, p.updated_at)),
-      ...pages.map((p) => url(`/pages/${p.slug}`, p.updated_at)),
+      ...pages.filter((p) => p.slug !== 'about-us').map((p) => url(`/pages/${p.slug}`, p.updated_at)),
     ].join('')}</urlset>`;
   });
   res.type('application/xml').send(xml);
@@ -188,6 +191,11 @@ async function preloads(path: string): Promise<string> {
   const tags = [fetchTag('/api/v1/store/config')];
   if (path === '/') {
     tags.push(fetchTag('/api/v1/store/home'));
+    // with the banner film on, its poster is the first thing on screen
+    if ((await getSettings()).home.heroVideo) {
+      tags.push(`<link rel="preload" as="image" href="/video/hero-poster.jpg" fetchpriority="high">`);
+      return tags.join('\n');
+    }
     const hero = await cache.wrap('seo:hero', 60_000, [TAGS.content], async () => {
       const now = new Date();
       const s = await db
@@ -222,6 +230,8 @@ async function preloads(path: string): Promise<string> {
  */
 // the all-products page was removed (products are browsed by category): old links and search results go home
 seoRouter.get('/shop', (_req, res) => res.redirect(301, '/'));
+// About us became its own page with the restyle (it was an info page)
+seoRouter.get('/pages/about-us', (_req, res) => res.redirect(301, '/about'));
 
 seoRouter.get(/^\/(?!api\/|media\/).*/, async (req, res) => {
   const [m, view] = await Promise.all([metaFor(req), firstView(req.originalUrl)]);

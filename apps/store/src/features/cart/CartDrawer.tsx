@@ -2,8 +2,8 @@ import { useNavigate } from 'react-router';
 import { cartCount, useCart } from '../../data/cart.ts';
 import { usePromoCode } from '../../data/code.ts';
 import { useQuote } from '../../data/queries.ts';
-import { Drawer } from '../../ui/Drawer.tsx';
 import { Button, Icon } from '../../ui/kit.tsx';
+import { Layer } from '../../ui/Layer.tsx';
 import { CartLines } from './CartLines.tsx';
 import { CodeBox, Totals } from './Summary.tsx';
 
@@ -18,51 +18,48 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
   const q = useQuote(lines, { code, enabled: open });
   const count = cartCount(lines);
   const blocked = !!q.data?.problems.length;
+  const go = (to: string) => {
+    onClose();
+    navigate(to);
+  };
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      title={`Your cart${count ? ` (${count})` : ''}`}
-      footer={
-        lines.length > 0 ? (
-          <div className="space-y-4">
+    <Layer open={open} onClose={onClose} side="right" label="Your cart">
+      <div className="drw">
+        <div className="drw-top">
+          <p className="d4">
+            Your cart {count > 0 && <span className="sup num">{count}</span>}
+          </p>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close cart" data-autofocus>
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="drw-body">
+          {lines.length ? (
+            <CartLines lines={lines} q={q.data} onNavigate={onClose} />
+          ) : (
+            <div className="drw-empty">
+              <Icon name="bag" />
+              <p className="d4">Your cart is empty</p>
+              <p className="muted">Find something you love, then come back here.</p>
+              <Button variant="outline" onClick={() => go('/')}>
+                Start shopping
+              </Button>
+            </div>
+          )}
+        </div>
+        {lines.length > 0 && (
+          <div className="drw-foot">
             <CodeBox q={q.data} loading={q.isFetching} />
             <Totals q={q.data} loading={q.isFetching} showDelivery={false} />
-            <Button
-              size="lg"
-              className="w-full"
-              disabled={blocked || !q.data}
-              onClick={() => {
-                onClose();
-                navigate('/checkout');
-              }}
-            >
-              {blocked ? 'Fix the items above' : 'Checkout'}
+            <Button size="lg" block disabled={blocked || !q.data} onClick={() => go('/checkout')}>
+              {blocked ? 'Fix the items above' : 'Checkout'} {!blocked && <Icon name="arrow" className="arr" />}
             </Button>
+            <p className="drw-note">
+              <Icon name="cash" /> Cash on delivery · no account needed
+            </p>
           </div>
-        ) : undefined
-      }
-    >
-      {lines.length ? (
-        <div className="px-5">
-          <CartLines lines={lines} q={q.data} />
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-4 px-6 py-20 text-center">
-          <Icon name="bag" className="size-10 text-ink-3" />
-          <p className="font-display text-xl">Your cart is empty</p>
-          <p className="text-sm text-ink-2">Find something you love, then come back here.</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              onClose();
-              navigate('/');
-            }}
-          >
-            Start shopping
-          </Button>
-        </div>
-      )}
-    </Drawer>
+        )}
+      </div>
+    </Layer>
   );
 }

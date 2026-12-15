@@ -1,0 +1,35 @@
+{
+  "_about": "The client's model photos and home page content as on the live store (2026-12-06). Loaded by `npm run db:seed:showcase` after db:seed:catalog. Images are in lifestyle/.",
+  "lifestyle": [
+    { "product": "prada-woolen-sweatshirt", "colour": "Blue", "files": ["11.jpg"] },
+    { "product": "prada-woolen-sweatshirt", "colour": "Burgundy", "files": ["12.jpg"] },
+    { "product": "prada-woolen-sweatshirt", "colour": "Black", "files": ["14.jpg"] },
+    { "product": "wool-overcoat", "colour": "Black", "files": ["13.jpg"] },
+    { "product": "qp-hooded-track-set", "colour": "Navy", "files": ["02.jpg", "07.jpg"] },
+    { "product": "dirossi-quarter-zip", "colour": "Beige", "files": ["03.jpg"] },
+    { "product": "moncler-woolen-sweatshirt", "colour": "White", "files": ["06.jpg"] },
+    { "product": "hermes-graphic-sweatshirt", "colour": "White", "files": ["08.jpg"] },
+    { "product": "timberland-quarter-zip", "colour": "Green", "files": ["01.jpg"] },
+    { "product": "boss-drawstring-chinos", "colour": "Beige", "files": ["04.jpg"] },
+    { "product": "zara-drawstring-chinos", "colour": "Army Olive", "files": ["10.jpg"] }
+  ],
+  "categories": [
+    { "slug": "jackets", "image": "13.jpg", "blurb": "Down, leather and wool, from Moncler, Loro Piana and more." },
+    { "slug": "sweatshirts", "image": "05.jpg", "blurb": "Loro Piana, Boss, Prada, Loewe, Hermès and more." },
+    { "slug": "hoodies", "image": null, "blurb": "Soft, heavy and easy to wear, from Boss and Prada." },
+    { "slug": "quarter-zips", "image": "09.jpg", "blurb": "The smart layer for cooler days." },
+    { "slug": "pants", "image": "10.jpg", "blurb": "Chinos, corduroy and tailored trousers." },
+    { "slug": "classics", "image": "01.jpg", "blurb": "Quarter-zips and polos in generous sizes, up to 6XL." },
+    { "slug": "sets", "image": "02.jpg", "blurb": "Matching track and lounge sets." }
+  ],
+  "slides": [
+    { "title": "Jackets for winter", "text": "Down, leather and wool, from Moncler, Loro Piana and more.", "button": "Shop jackets", "link": "/c/jackets", "image": "13.jpg" },
+    { "title": "Signature sweatshirts", "text": "Loro Piana, Boss, Prada, Loewe, Hermès and more.", "button": "Shop sweatshirts", "link": "/c/sweatshirts", "image": "05.jpg" },
+    { "title": "Everyday hoodies", "text": "Soft, heavy and easy to wear, from Boss and Prada.", "button": "Shop hoodies", "link": "/c/hoodies", "image": "12.jpg" },
+    { "title": "Quarter-zips", "text": "The smart layer for cooler days.", "button": "Shop quarter-zips", "link": "/c/quarter-zips", "image": "09.jpg" }
+  ],
+  "banners": [
+    { "title": "The smart layer for cooler days", "text": "Quarter-zips", "button": "Shop quarter-zips", "link": "/c/quarter-zips", "image": "09.jpg" },
+    { "title": "Every size, every generation", "text": "Classics · M to 6XL", "button": "Shop classics", "link": "/c/classics", "image": "10.jpg" }
+  ]
+}

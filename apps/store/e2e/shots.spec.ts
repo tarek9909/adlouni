@@ -14,18 +14,19 @@ test('screens @shots', async ({ browser }) => {
   for (const [name, w, h] of widths) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
+    await page.addInitScript(() => sessionStorage.setItem('adl-intro', '1'));
     await page.goto('/');
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `shots/${name}-home.png` });
     await page.goto('/c/jackets');
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `shots/${name}-list.png` });
-    await page.locator('main ul.grid > li a').first().click();
+    await page.locator('.pgrid .pc a').first().click();
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `shots/${name}-product.png` });
     const sizes = page.getByRole('radiogroup', { name: 'Size' }).getByRole('radio');
     for (let i = 0; i < (await sizes.count()); i++) if ((await sizes.nth(i).getAttribute('aria-disabled')) !== 'true') { await sizes.nth(i).click(); break; }
-    await page.getByRole('button', { name: /Add to cart/ }).last().click();
+    await page.locator('.bb-add').click();
     await page.waitForTimeout(900);
     await page.screenshot({ path: `shots/${name}-cart.png` });
     await page.getByRole('button', { name: 'Checkout' }).click();

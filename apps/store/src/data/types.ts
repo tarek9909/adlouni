@@ -15,6 +15,21 @@ export interface Card {
   promotionEndsAt: string | null;
   soldOut: boolean;
   image: Images | null;
+  /** shown on hover: a lifestyle photo when there is one, else the next product photo (newer servers) */
+  hoverImage?: Images | null;
+  hoverIsLifestyle?: boolean;
+  /** colour dots (first six) and how many colours there are */
+  colours?: { name: string; hex: string }[];
+  colourCount?: number;
+  /** quick add: the sizes of the colour the card shows; null when sold out */
+  quick?: { colourId: number | null; colour: string; sizes: { id: number; label: string; inStock: boolean }[] } | null;
+}
+
+export interface Branch {
+  name: string;
+  address: string;
+  hours: string;
+  mapUrl: string;
 }
 
 export interface StoreConfig {
@@ -23,7 +38,9 @@ export interface StoreConfig {
   pages?: { slug: string; title: string }[];
   topBarText: string;
   freeDeliveryThresholdCents: number | null;
-  categories: { id: number; parent_id: number | null; name: string; slug: string; image: Images | null }[];
+  categories: { id: number; parent_id: number | null; name: string; slug: string; blurb?: string | null; image: Images | null }[];
+  /** the shop's branches (missing from an older server) */
+  branches?: Branch[];
   /** an item promotion is running, so the header shows Sale */
   saleOn: boolean;
   deliveryAreas: { id: number; name: string; fee_cents: number }[];
@@ -37,7 +54,12 @@ export interface Home {
   banners?: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; image: Images }[];
   featured: Card[];
   promotions: { id: number; kind: 'percent' | 'fixed' | 'order_amount'; value: number; minOrderCents: number | null; target: string; endsAt: string | null }[];
-  categories: { id: number; name: string; slug: string; product_count: number; image: Images | null }[];
+  categories: { id: number; parent_id?: number | null; name: string; slug: string; blurb?: string | null; product_count: number; image: Images | null; cover?: Images | null }[];
+  /** the sections below are missing from an older server */
+  heroVideo?: boolean;
+  pieceOfWeek?: { product: Product; colourId: number | null } | null;
+  spotlight?: { category: Home['categories'][number]; items: Card[] } | null;
+  lookbook?: { id: number; image: Images; product: { title: string; slug: string; priceCents: number } }[];
 }
 
 export interface Product {
@@ -54,7 +76,7 @@ export interface Product {
   sizes: { id: number; label: string }[];
   colours: { id: number; name: string; hex: string }[];
   availability: { colourId: number | null; sizeId: number; inStock: boolean; left: number | null }[];
-  photos: { id: number; colourId: number | null; width: number; height: number; urls: Images }[];
+  photos: { id: number; colourId: number | null; kind?: 'product' | 'lifestyle'; width: number; height: number; urls: Images }[];
   sizeGuide: { name: string; table: { columns: string[]; rows: { size: string; values: string[] }[] }; notes: string | null } | null;
   related: Card[];
 }

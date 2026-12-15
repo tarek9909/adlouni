@@ -25,7 +25,7 @@ storeRouter.get('/store/config', async (_req, res) => {
   const data = await cache.wrap('store:config', 60_000, [TAGS.settings, TAGS.catalog, TAGS.delivery, TAGS.content], async () => {
     const s = await getSettings();
     const [categories, areas, sizes, colours, pages] = await Promise.all([
-      db.selectFrom('categories').select(['id', 'parent_id', 'name', 'slug', 'image_key']).where('is_visible', '=', 1).orderBy('sort_order').execute(),
+      db.selectFrom('categories').select(['id', 'parent_id', 'name', 'slug', 'blurb', 'image_key']).where('is_visible', '=', 1).orderBy('sort_order').execute(),
       db.selectFrom('delivery_areas').select(['id', 'name', 'fee_cents']).where('is_active', '=', 1).orderBy('sort_order').orderBy('name').execute(),
       // filter facets: sizes and colours that published products actually offer
       db
@@ -56,6 +56,7 @@ storeRouter.get('/store/config', async (_req, res) => {
       deliveryAreas: areas,
       sizes,
       colours: colours.map((c) => ({ name: c.name, hex: c.hex })),
+      branches: s.branches,
     };
   });
   // whether the header shows Sale: worked out per request from the cached promotions, so it
@@ -68,10 +69,11 @@ storeRouter.get('/store/config', async (_req, res) => {
 
 storeRouter.get('/store/home', async (_req, res) => {
   const { promotions, nextChangeAt } = await loadPromotions();
-  const data = await cache.wrap('store:home', ttlUntil(nextChangeAt), [TAGS.catalog, TAGS.promotions, TAGS.content], async () => {
+  const data = await cache.wrap('store:home', ttlUntil(nextChangeAt), [TAGS.catalog, TAGS.promotions, TAGS.content, TAGS.settings], async () => {
     const now = new Date();
     const running = promotions.filter((p) => isPromotionRunning(p, now));
-    const [slides, featuredRows, categories] = await Promise.all([
+    const settings = await getSettings();
+    const [slides, featuredRows, categories, lookRows] = await Promise.all([
       db
         .selectFrom('home_slides as h')
         .leftJoin('promotions as p', 'p.id', 'h.promotion_id')
@@ -92,14 +94,83 @@ storeRouter.get('/store/home', async (_req, res) => {
         .execute(),
       db
         .selectFrom('categories as c')
-        .select(['c.id', 'c.name', 'c.slug', 'c.image_key'])
+        .select(['c.id', 'c.parent_id', 'c.name', 'c.slug', 'c.blurb', 'c.image_key'])
         .select((eb) =>
           eb.selectFrom('products as p').select((e) => e.fn.countAll<number>().as('n')).whereRef('p.category_id', '=', 'c.id').where('p.status', '=', 'published').as('product_count'),
+        )
+        // a product photo for categories without their own photo: the newest in-stock piece's cover
+        .select((eb) =>
+          eb
+            .selectFrom('products as p')
+            .innerJoin('photos as ph', 'ph.product_id', 'p.id')
+            .select('ph.storage_key')
+            .whereRef('p.category_id', '=', 'c.id')
+            .where('p.status', '=', 'published')
+            .where('ph.kind', '=', 'product')
+            .where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`)
+            .orderBy('p.published_at', 'desc')
+            .orderBy('ph.is_cover', 'desc')
+            .orderBy('ph.sort_order')
+            .limit(1)
+            .as('cover_key'),
         )
         .where('c.is_visible', '=', 1)
         .orderBy('c.sort_order')
         .execute(),
+      // lookbook: lifestyle photos of published pieces, newest first
+      db
+        .selectFrom('photos as ph')
+        .innerJoin('products as p', 'p.id', 'ph.product_id')
+        .select(['ph.id', 'ph.storage_key', 'ph.colour_id', 'p.id as product_id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id'])
+        .where('ph.kind', '=', 'lifestyle')
+        .where('p.status', '=', 'published')
+        .orderBy('p.is_featured', 'desc')
+        .orderBy('ph.id', 'desc')
+        .limit(12)
+        .execute(),
     ]);
+    const cats = categories.map(({ image_key, cover_key, ...c }) => ({
+      ...c,
+      product_count: Number(c.product_count),
+      image: image_key ? imageUrls(image_key) : null,
+      cover: cover_key ? imageUrls(cover_key) : null,
+    }));
+    const top = cats.filter((c) => !c.parent_id && c.product_count > 0);
+
+    // piece of the week: chosen in the dashboard, else the newest featured piece with a lifestyle photo
+    const lifestyleOf = new Map<number, (typeof lookRows)[number]>();
+    for (const l of lookRows) if (!lifestyleOf.has(l.product_id)) lifestyleOf.set(l.product_id, l);
+    let week: { id: number; colourId: number | null } | null = settings.home.pieceOfWeek ? { id: settings.home.pieceOfWeek.productId, colourId: settings.home.pieceOfWeek.colourId } : null;
+    if (!week) {
+      const pick = featuredRows.find((f) => lifestyleOf.has(f.id)) ?? featuredRows[0];
+      if (pick) week = { id: pick.id, colourId: lifestyleOf.get(pick.id)?.colour_id ?? null };
+    }
+    const weekSlug = week ? (await db.selectFrom('products').select('slug').where('id', '=', week.id).where('status', '=', 'published').executeTakeFirst())?.slug : undefined;
+    const weekProduct = weekSlug ? await storeProduct(weekSlug, promotions) : null;
+
+    // spotlight: a category with its photo and four of its pieces
+    const chosen = settings.home.spotlight;
+    const spotCat = (chosen && top.find((c) => c.id === chosen.categoryId)) || top.find((c) => c.image) || top[0];
+    let spotRows: Array<{ id: number; title: string; slug: string; price_cents: number; category_id: number; category_name: string }> = [];
+    if (spotCat) {
+      const base = db
+        .selectFrom('products as p')
+        .innerJoin('categories as c', 'c.id', 'p.category_id')
+        .select(['p.id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id', 'c.name as category_name'])
+        .where('p.status', '=', 'published');
+      const picked = chosen?.categoryId === spotCat.id && chosen.productIds.length ? await base.where('p.id', 'in', chosen.productIds).execute() : [];
+      spotRows = chosen?.productIds.length ? chosen.productIds.map((id) => picked.find((r) => r.id === id)).filter((r) => !!r) : [];
+      if (spotRows.length < 4) {
+        const more = await base
+          .where('p.category_id', '=', spotCat.id)
+          .where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`)
+          .orderBy('p.is_featured', 'desc')
+          .orderBy('p.published_at', 'desc')
+          .limit(8)
+          .execute();
+        for (const r of more) if (spotRows.length < 4 && !spotRows.some((x) => x.id === r.id)) spotRows.push(r);
+      }
+    }
     return {
       // the carousel at the top; banners are the full-width lifestyle photos between sections
       slides: slides.filter((s) => s.placement === 'carousel').map(({ placement: _p, ...s }) => ({ ...s, image: imageUrls(s.image_key) })),
@@ -108,7 +179,14 @@ storeRouter.get('/store/home', async (_req, res) => {
       promotions: running
         .filter((p) => p.kind !== 'order_amount' || p.minOrderCents !== null)
         .map((p) => ({ id: p.id, kind: p.kind, value: p.value, minOrderCents: p.minOrderCents, target: p.target, endsAt: p.endsAt })),
-      categories: categories.map((c) => ({ ...c, product_count: Number(c.product_count), image: c.image_key ? imageUrls(c.image_key) : null })),
+      categories: cats,
+      heroVideo: settings.home.heroVideo,
+      pieceOfWeek: weekProduct ? { product: weekProduct, colourId: weekProduct.colours.some((c) => c.id === week!.colourId) ? week!.colourId : null } : null,
+      spotlight: spotCat && spotRows.length ? { category: spotCat, items: await toCards(spotRows, running) } : null,
+      lookbook: lookRows.slice(0, 10).map((l) => {
+        const priced = priceLine({ key: String(l.product_id), productId: l.product_id, categoryId: l.category_id, qty: 1, unitPriceCents: l.price_cents }, running);
+        return { id: l.id, image: imageUrls(l.storage_key), product: { title: l.title, slug: l.slug, priceCents: priced.unitCents } };
+      }),
     };
   });
   res.json(data);
@@ -124,6 +202,7 @@ const ListQuery = z.object({
   minPrice: z.coerce.number().int().min(0).optional(),
   maxPrice: z.coerce.number().int().min(0).optional(),
   sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
+  inStock: z.enum(['1', 'true']).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(48).default(24),
 });
@@ -167,6 +246,7 @@ storeRouter.get('/products', async (req, res) => {
       // index-only semi-join on ix_stock_product_size (backend plan section 8)
       q = q.where((eb) => eb.exists(eb.selectFrom('stock as s').select('s.id').whereRef('s.product_id', '=', 'p.id').where('s.size_id', 'in', sizeIds).where('s.available', '>', 0)));
     }
+    if (f.inStock) q = q.where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`);
     const colourNames = (f.colours ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20);
     if (colourNames.length) {
       q = q.where((eb) => eb.exists(eb.selectFrom('colours as co').select('co.id').whereRef('co.product_id', '=', 'p.id').where('co.name', 'in', colourNames)));
@@ -220,71 +300,77 @@ storeRouter.get('/products', async (req, res) => {
 
 /* ---------------------------- product page ------------------------------ */
 
+/** A published product as the product page shows it (also the home page's Piece of the week). */
+async function storeProduct(slug: string, promotions: Awaited<ReturnType<typeof loadPromotions>>['promotions']) {
+  const p = await db
+    .selectFrom('products as p')
+    .innerJoin('categories as c', 'c.id', 'p.category_id')
+    .select(['p.id', 'p.title', 'p.slug', 'p.description', 'p.fabric_care', 'p.price_cents', 'p.category_id', 'p.size_guide_on', 'p.size_chart_id', 'c.name as category_name', 'c.slug as category_slug'])
+    .where('p.slug', '=', slug)
+    .where('p.status', '=', 'published')
+    .executeTakeFirst();
+  if (!p) return null;
+  const settings = await getSettings();
+  const [sizes, colours, photos, stock, chart, relatedRows] = await Promise.all([
+    db.selectFrom('product_sizes as ps').innerJoin('sizes as s', 's.id', 'ps.size_id').select(['s.id', 's.label']).where('ps.product_id', '=', p.id).orderBy('s.sort_order').execute(),
+    db.selectFrom('colours').select(['id', 'name', 'hex']).where('product_id', '=', p.id).orderBy('sort_order').execute(),
+    db.selectFrom('photos').select(['id', 'colour_id', 'kind', 'storage_key', 'width', 'height', 'is_cover']).where('product_id', '=', p.id).orderBy('is_cover', 'desc').orderBy('sort_order').execute(),
+    db.selectFrom('stock').select(['colour_id', 'size_id', 'available']).where('product_id', '=', p.id).execute(),
+    p.size_guide_on && p.size_chart_id ? db.selectFrom('size_charts').select(['name', 'table_json', 'notes']).where('id', '=', p.size_chart_id).executeTakeFirst() : undefined,
+    db
+      .selectFrom('products as r')
+      .innerJoin('categories as rc', 'rc.id', 'r.category_id')
+      .select(['r.id', 'r.title', 'r.slug', 'r.price_cents', 'r.category_id', 'rc.name as category_name'])
+      .where('r.category_id', '=', p.category_id)
+      .where('r.status', '=', 'published')
+      .where('r.id', '!=', p.id)
+      // pieces still in stock first: a row of sold-out suggestions helps no one
+      .orderBy(sql`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = r.id AND s.available > 0)`, 'desc')
+      .orderBy('r.published_at', 'desc')
+      .limit(4)
+      .execute(),
+  ]);
+  const now = new Date();
+  const running = promotions.filter((x) => isPromotionRunning(x, now));
+  // the product's own price comes from data already loaded: no extra queries
+  const priced = priceLine({ key: String(p.id), productId: p.id, categoryId: p.category_id, qty: 1, unitPriceCents: p.price_cents }, running);
+  const promo = priced.promotionId ? running.find((x) => x.id === priced.promotionId) : undefined;
+  const card = {
+    priceCents: priced.unitCents,
+    originalPriceCents: priced.unitCents < p.price_cents ? p.price_cents : null,
+    badge: promo ? (promo.kind === 'percent' ? `-${promo.value}%` : `-$${(p.price_cents - priced.unitCents) / 100}`) : null,
+    promotionEndsAt: promo?.endsAt ?? null,
+  };
+  return {
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    description: p.description,
+    fabricCare: p.fabric_care,
+    category: { name: p.category_name, slug: p.category_slug },
+    priceCents: card.priceCents,
+    originalPriceCents: card.originalPriceCents,
+    badge: card.badge,
+    promotionEndsAt: card.promotionEndsAt,
+    sizes,
+    colours,
+    // per colour and size: in stock, and "only N left" when at or under the low-stock threshold
+    availability: stock.map((s) => ({
+      colourId: s.colour_id,
+      sizeId: s.size_id,
+      inStock: s.available > 0,
+      left: s.available > 0 && s.available <= settings.lowStockThreshold ? s.available : null,
+    })),
+    photos: photos.map((ph) => ({ id: ph.id, colourId: ph.colour_id, kind: ph.kind, width: ph.width, height: ph.height, urls: imageUrls(ph.storage_key) })),
+    sizeGuide: chart ? { name: chart.name, table: chart.table_json, notes: chart.notes } : null,
+    related: await toCards(relatedRows, running),
+  };
+}
+
 storeRouter.get('/products/:slug', async (req, res) => {
   const slug = parse(z.string().min(1).max(220), req.params.slug);
   const { promotions, nextChangeAt } = await loadPromotions();
-  const data = await cache.wrap(`store:product:${slug}`, ttlUntil(nextChangeAt, 30_000), [TAGS.catalog, TAGS.promotions], async () => {
-    const p = await db
-      .selectFrom('products as p')
-      .innerJoin('categories as c', 'c.id', 'p.category_id')
-      .select(['p.id', 'p.title', 'p.slug', 'p.description', 'p.fabric_care', 'p.price_cents', 'p.category_id', 'p.size_guide_on', 'p.size_chart_id', 'c.name as category_name', 'c.slug as category_slug'])
-      .where('p.slug', '=', slug)
-      .where('p.status', '=', 'published')
-      .executeTakeFirst();
-    if (!p) return null;
-    const settings = await getSettings();
-    const [sizes, colours, photos, stock, chart, relatedRows] = await Promise.all([
-      db.selectFrom('product_sizes as ps').innerJoin('sizes as s', 's.id', 'ps.size_id').select(['s.id', 's.label']).where('ps.product_id', '=', p.id).orderBy('s.sort_order').execute(),
-      db.selectFrom('colours').select(['id', 'name', 'hex']).where('product_id', '=', p.id).orderBy('sort_order').execute(),
-      db.selectFrom('photos').select(['id', 'colour_id', 'storage_key', 'width', 'height', 'is_cover']).where('product_id', '=', p.id).orderBy('is_cover', 'desc').orderBy('sort_order').execute(),
-      db.selectFrom('stock').select(['colour_id', 'size_id', 'available']).where('product_id', '=', p.id).execute(),
-      p.size_guide_on && p.size_chart_id ? db.selectFrom('size_charts').select(['name', 'table_json', 'notes']).where('id', '=', p.size_chart_id).executeTakeFirst() : undefined,
-      db
-        .selectFrom('products')
-        .select(['id', 'title', 'slug', 'price_cents', 'category_id'])
-        .where('category_id', '=', p.category_id)
-        .where('status', '=', 'published')
-        .where('id', '!=', p.id)
-        .orderBy('published_at', 'desc')
-        .limit(4)
-        .execute(),
-    ]);
-    const now = new Date();
-    const running = promotions.filter((x) => isPromotionRunning(x, now));
-    // the product's own price comes from data already loaded: no extra queries
-    const priced = priceLine({ key: String(p.id), productId: p.id, categoryId: p.category_id, qty: 1, unitPriceCents: p.price_cents }, running);
-    const promo = priced.promotionId ? running.find((x) => x.id === priced.promotionId) : undefined;
-    const card = {
-      priceCents: priced.unitCents,
-      originalPriceCents: priced.unitCents < p.price_cents ? p.price_cents : null,
-      badge: promo ? (promo.kind === 'percent' ? `-${promo.value}%` : `-$${(p.price_cents - priced.unitCents) / 100}`) : null,
-      promotionEndsAt: promo?.endsAt ?? null,
-    };
-    return {
-      id: p.id,
-      title: p.title,
-      slug: p.slug,
-      description: p.description,
-      fabricCare: p.fabric_care,
-      category: { name: p.category_name, slug: p.category_slug },
-      priceCents: card.priceCents,
-      originalPriceCents: card.originalPriceCents,
-      badge: card.badge,
-      promotionEndsAt: card.promotionEndsAt,
-      sizes,
-      colours,
-      // per colour and size: in stock, and "only N left" when at or under the low-stock threshold
-      availability: stock.map((s) => ({
-        colourId: s.colour_id,
-        sizeId: s.size_id,
-        inStock: s.available > 0,
-        left: s.available > 0 && s.available <= settings.lowStockThreshold ? s.available : null,
-      })),
-      photos: photos.map((ph) => ({ id: ph.id, colourId: ph.colour_id, width: ph.width, height: ph.height, urls: imageUrls(ph.storage_key) })),
-      sizeGuide: chart ? { name: chart.name, table: chart.table_json, notes: chart.notes } : null,
-      related: await toCards(relatedRows, running),
-    };
-  });
+  const data = await cache.wrap(`store:product:${slug}`, ttlUntil(nextChangeAt, 30_000), [TAGS.catalog, TAGS.promotions], () => storeProduct(slug, promotions));
   if (!data) throw notFound('Product');
   res.json(data);
 });

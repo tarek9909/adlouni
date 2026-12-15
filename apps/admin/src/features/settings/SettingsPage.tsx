@@ -5,7 +5,8 @@ import { api } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
 import { useUnsavedGuard } from '../../lib/hooks.ts';
 import { money, setTimeZone } from '../../lib/format.ts';
-import { Button } from '../../ui/button.tsx';
+import { Plus, Trash2 } from 'lucide-react';
+import { Button, IconButton } from '../../ui/button.tsx';
 import { Field, MoneyInput, NumberInput, Switch, TextArea, TextField, TextInput } from '../../ui/fields.tsx';
 import { Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '../../ui/layout.tsx';
 import { useStaff } from '../../auth/session.ts';
@@ -24,6 +25,8 @@ interface Settings {
     defaultCountryCode: string;
   };
   topBarText: string;
+  /** the shop's branches, shown on the store's About us and Contact pages */
+  branches: Branch[];
   lowStockThreshold: number;
   refusalLimit: number;
   freeDeliveryThresholdCents: number | null;
@@ -34,6 +37,13 @@ interface Settings {
     loyaltyCode: string;
     campaignCode: string;
   };
+}
+
+interface Branch {
+  name: string;
+  address: string;
+  hours: string;
+  mapUrl: string;
 }
 
 const saveSettings = defineAction({
@@ -135,6 +145,10 @@ function Form({ initial }: { initial: Settings }) {
     if (!v.store.name.trim()) return setError('Enter the store name.');
     if (!/^[1-9][0-9]{0,3}$/.test(v.store.defaultCountryCode)) return setError('The country code is digits only, for example 961.');
     for (const t of TEMPLATES) if (!v.templates[t.key].trim()) return setError(`The “${t.label}” message is empty.`);
+    for (const [i, b] of (v.branches ?? []).entries()) {
+      if (!b.name.trim() || !b.address.trim()) return setError(`Branch ${i + 1} needs a name and an address.`);
+      if (b.mapUrl.trim() && !/^https?:\/\//.test(b.mapUrl.trim())) return setError(`Branch ${i + 1}: the map link starts with https://`);
+    }
     // only send what changed; nested objects go whole (the API replaces them)
     const patch: Partial<Settings> = {};
     for (const k of Object.keys(v) as (keyof Settings)[]) if (JSON.stringify(v[k]) !== JSON.stringify(base[k])) (patch as Record<string, unknown>)[k] = v[k];
@@ -210,7 +224,7 @@ function Form({ initial }: { initial: Settings }) {
           <div className="flex flex-col gap-4">
             <TextField
               label="Top bar text"
-              hint="The thin bar at the top of every store page"
+              hint="The first message in the running band at the top of every store page"
               value={v.topBarText}
               maxLength={160}
               onChange={(e) => setV((x) => ({ ...x, topBarText: e.target.value }))}
@@ -241,6 +255,39 @@ function Form({ initial }: { initial: Settings }) {
             )}
             <TextField label="Email me new orders at" optional type="email" value={v.ownerNotifyEmail} maxLength={190} onChange={(e) => setV((x) => ({ ...x, ownerNotifyEmail: e.target.value }))} />
           </div>
+        </Card>
+        <Card
+          title="Branches"
+          className="lg:col-span-2"
+          actions={
+            (v.branches ?? []).length < 10 && (
+              <Button size="sm" variant="outline" icon={<Plus className="size-4" />} onClick={() => setV((x) => ({ ...x, branches: [...(x.branches ?? []), { name: '', address: '', hours: '', mapUrl: '' }] }))}>
+                Add branch
+              </Button>
+            )
+          }
+        >
+          <p className="mb-4 text-[13px] text-ink-2">Shown on the store’s About us page (“Visit us”), the Contact page and the footer. Leave empty to hide them.</p>
+          {(v.branches ?? []).length === 0 ? (
+            <p className="text-[13px] text-ink-3">No branches yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {v.branches.map((b, i) => {
+                const setB = (p: Partial<Branch>) => setV((x) => ({ ...x, branches: x.branches.map((y, k) => (k === i ? { ...y, ...p } : y)) }));
+                return (
+                  <li key={i} className="grid gap-3 rounded-sm border border-line p-3 sm:grid-cols-[1fr_1.4fr_1fr_1.2fr_auto] sm:items-end">
+                    <TextField label="Name" value={b.name} maxLength={80} placeholder="Saida, main shop" onChange={(e) => setB({ name: e.target.value })} />
+                    <TextField label="Address" value={b.address} maxLength={200} placeholder="Riad El Solh Street, Saida" onChange={(e) => setB({ address: e.target.value })} />
+                    <TextField label="Opening hours" optional value={b.hours} maxLength={120} placeholder="Mon–Sat, 9:00–21:00" onChange={(e) => setB({ hours: e.target.value })} />
+                    <TextField label="Map link" optional value={b.mapUrl} maxLength={400} placeholder="https://maps.google.com/…" onChange={(e) => setB({ mapUrl: e.target.value })} />
+                    <IconButton label={`Remove ${b.name || `branch ${i + 1}`}`} onClick={() => setV((x) => ({ ...x, branches: x.branches.filter((_, k) => k !== i) }))}>
+                      <Trash2 className="size-4" />
+                    </IconButton>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
         <div className="lg:col-span-2">
           <EmailCard ownerEmail={me.email} />

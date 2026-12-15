@@ -1,51 +1,69 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useConfig } from '../data/queries.ts';
-import { Drawer } from '../ui/Drawer.tsx';
-import { Icon } from '../ui/kit.tsx';
-import { ABOUT, hasPage, helpPages } from './links.ts';
+import { Icon, Lockup } from '../ui/kit.tsx';
+import { Layer } from '../ui/Layer.tsx';
+import { helpPages } from './links.ts';
 
 window.__menuLoaded = true;
 
-/** Phone and tablet navigation: categories (with sub-categories), sale and deals, about us, help pages. */
+/** Phone and tablet menu: large serif links that slide in one after another. */
 export default function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const cfg = useConfig();
   const cats = cfg.data?.categories ?? [];
   const top = cats.filter((c) => !c.parent_id);
+  let i = 0;
+  const at = () => ({ '--i': i++ }) as CSSProperties;
   return (
-    <Drawer open={open} onClose={onClose} side="left" title="Menu" width="w-[min(360px,88vw)]">
-      <nav aria-label="Menu" className="flex flex-col py-2">
-        <Link to="/" onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide hover:bg-soft">
-          Home <Icon name="chevron-right" className="size-4 text-ink-3" />
-        </Link>
-        {top.map((c) => (
-          <div key={c.id}>
-            <Link to={`/c/${c.slug}`} onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide hover:bg-soft">
-              {c.name} <Icon name="chevron-right" className="size-4 text-ink-3" />
-            </Link>
-            {cats
-              .filter((s) => s.parent_id === c.id)
-              .map((s) => (
-                <Link key={s.id} to={`/c/${s.slug}`} onClick={onClose} className="flex h-11 items-center px-9 text-[15px] text-ink-2 hover:bg-soft">
-                  {s.name}
+    <Layer open={open} onClose={onClose} side="left" label="Menu">
+      <div className="drw">
+        <div className="drw-top">
+          <Lockup name={cfg.data?.store.name ?? 'Adlouni'} small />
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close menu" data-autofocus>
+            <Icon name="close" />
+          </button>
+        </div>
+        <nav className="mnu" aria-label="Menu">
+          <Link className="mnu-big" style={at()} to="/" onClick={onClose}>
+            Home
+          </Link>
+          <p className="eyebrow" style={at()}>
+            Shop
+          </p>
+          {top.map((c) => {
+            const subs = cats.filter((s) => s.parent_id === c.id);
+            return (
+              <div key={c.id} style={at()}>
+                <Link className="mnu-big" to={`/c/${c.slug}`} onClick={onClose}>
+                  {c.name}
                 </Link>
-              ))}
-          </div>
-        ))}
-        <Link to="/sale" onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide text-accent hover:bg-soft">
-          Sale &amp; deals <Icon name="chevron-right" className="size-4" />
-        </Link>
-        {hasPage(cfg.data, ABOUT) && (
-          <Link to={`/pages/${ABOUT}`} onClick={onClose} className="flex h-14 items-center justify-between px-5 font-display text-lg tracking-wide hover:bg-soft">
-            About us <Icon name="chevron-right" className="size-4 text-ink-3" />
+                {subs.length > 0 && (
+                  <span className="mnu-sub">
+                    {subs.map((s) => (
+                      <Link key={s.id} className="ul" to={`/c/${s.slug}`} onClick={onClose}>
+                        {s.name}
+                      </Link>
+                    ))}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+          <Link className="mnu-big" style={at()} to="/sale" onClick={onClose}>
+            Sale &amp; deals
           </Link>
-        )}
-        <div className="mx-5 my-3 border-t border-line" />
-        {helpPages(cfg.data, ['delivery', 'returns', 'contact']).map(({ slug, label }) => (
-          <Link key={slug} to={`/pages/${slug}`} onClick={onClose} className="flex h-11 items-center px-5 text-[15px] text-ink-2 hover:bg-soft">
-            {label}
+          <Link className="mnu-big" style={at()} to="/about" onClick={onClose}>
+            About us
           </Link>
-        ))}
-      </nav>
-    </Drawer>
+        </nav>
+        <div className="mnu-foot">
+          {helpPages(cfg.data, ['delivery', 'returns', 'size-guide', 'faqs', 'contact']).map((p) => (
+            <Link key={p.slug} className="ul" to={`/pages/${p.slug}`} onClick={onClose}>
+              {p.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </Layer>
   );
 }

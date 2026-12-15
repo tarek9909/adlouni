@@ -159,7 +159,16 @@ function Editor({ id, canEdit, onDone }: { id: number | 'new'; canEdit: boolean;
           <TextField label="Web address" value={v.slug} maxLength={80} onChange={(e) => setV((x) => ({ ...x, slug: e.target.value.toLowerCase() }))} hint={`/pages/${v.slug || '…'}`} />
         </div>
         {mode === 'write' ? (
-          <Field label="Text" hint="# Heading, **bold**, *italic*, - list, [link](https://…)">
+          <Field
+            label="Text"
+            hint={
+              v.slug === 'faqs'
+                ? 'Write each question as a heading: ### Do I need an account? and the answer on the lines under it. The store shows each question as a line that opens.'
+                : v.slug === 'about-us'
+                  ? 'The store’s About us page is now the family story with the film; this text is no longer shown there.'
+                  : '# Heading, **bold**, *italic*, - list, [link](https://…)'
+            }
+          >
             <TextArea rows={18} className="font-mono text-[13px]" maxLength={200000} value={v.bodyMarkdown} onChange={(e) => setV((x) => ({ ...x, bodyMarkdown: e.target.value }))} />
           </Field>
         ) : (

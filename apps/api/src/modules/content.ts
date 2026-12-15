@@ -192,6 +192,69 @@ contentRouter.delete('/pages/:id', requirePermission('content', 'edit'), async (
   res.status(204).end();
 });
 
+/* -------------------- home page sections (store restyle) ------------------ */
+
+/**
+ * The home page's chosen sections (docs/store-restyle-plan.md, D5): the banner film, the Piece of
+ * the week and the category spotlight. Kept in settings.home, but edited by anyone who may edit
+ * content (the rest of the settings are the owner's). Empty choices are picked automatically.
+ */
+async function homeSections() {
+  const { home } = await getSettings();
+  const pid = home.pieceOfWeek?.productId;
+  const ids = [...(pid ? [pid] : []), ...(home.spotlight?.productIds ?? [])];
+  const products = ids.length
+    ? await db
+        .selectFrom('products as p')
+        .select(['p.id', 'p.title', 'p.status'])
+        .select((eb) => eb.selectFrom('photos as ph').select('ph.storage_key').whereRef('ph.product_id', '=', 'p.id').orderBy('ph.is_cover', 'desc').orderBy('ph.sort_order').limit(1).as('cover_key'))
+        .where('p.id', 'in', ids)
+        .execute()
+    : [];
+  const colours = pid ? await db.selectFrom('colours').select(['id', 'name', 'hex']).where('product_id', '=', pid).orderBy('sort_order').execute() : [];
+  const view = (id: number) => {
+    const p = products.find((x) => x.id === id);
+    return p ? { id: p.id, title: p.title, status: p.status, cover: p.cover_key ? imageUrls(p.cover_key).small : null } : { id, title: 'Deleted product', status: 'deleted', cover: null };
+  };
+  return {
+    heroVideo: home.heroVideo,
+    pieceOfWeek: home.pieceOfWeek ? { product: view(home.pieceOfWeek.productId), colourId: home.pieceOfWeek.colourId, colours } : null,
+    spotlight: home.spotlight ? { categoryId: home.spotlight.categoryId, products: home.spotlight.productIds.map(view) } : null,
+  };
+}
+
+contentRouter.get('/home-sections', requireArea('content'), async (_req, res) => {
+  res.json(await homeSections());
+});
+
+contentRouter.patch('/home-sections', requirePermission('content', 'edit'), async (req, res) => {
+  // patchOf leaves out the fields not sent (a plain .partial() would fill them with their defaults)
+  const b = parse(patchOf(SettingsSchema.shape.home.unwrap()), req.body);
+  const { home } = await getSettings();
+  const next = { ...home, ...b };
+  if (next.pieceOfWeek) {
+    const { productId, colourId } = next.pieceOfWeek;
+    if (!(await db.selectFrom('products').select('id').where('id', '=', productId).executeTakeFirst())) throw notFound('Product');
+    if (colourId && !(await db.selectFrom('colours').select('id').where('id', '=', colourId).where('product_id', '=', productId).executeTakeFirst()))
+      throw unprocessable('bad_colour', 'That colour is not one of the product’s colours.');
+  }
+  if (next.spotlight) {
+    if (!(await db.selectFrom('categories').select('id').where('id', '=', next.spotlight.categoryId).executeTakeFirst())) throw notFound('Category');
+    const ids = [...new Set(next.spotlight.productIds)];
+    if (ids.length) {
+      const found = await db.selectFrom('products').select('id').where('id', 'in', ids).execute();
+      if (found.length !== ids.length) throw notFound('Product');
+    }
+    next.spotlight = { ...next.spotlight, productIds: ids };
+  }
+  await withTx(async (trx) => {
+    await saveSettings(trx, { home: next }, req.staff!.id);
+    await logActivity(trx, actorFrom(req), 'settings', null, 'home_sections', { home }, { home: next });
+  });
+  cache.invalidate(TAGS.settings);
+  res.json(await homeSections());
+});
+
 /* ------------------------- settings (owner only) ------------------------- */
 
 contentRouter.get('/settings', requirePermission('owner'), async (_req, res) => {

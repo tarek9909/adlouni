@@ -9,7 +9,7 @@ import { qk } from '../../data/keys.ts';
 import { useCategories, type Category } from '../../domain/catalog.ts';
 import { SortableList } from '../../domain/Sortable.tsx';
 import { Button, IconButton } from '../../ui/button.tsx';
-import { Field, Select, Switch, TextField } from '../../ui/fields.tsx';
+import { Field, Select, Switch, TextArea, TextField } from '../../ui/fields.tsx';
 import { Badge, Card, EmptyState, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
 import { Dialog } from '../../ui/overlay.tsx';
 
@@ -18,6 +18,7 @@ interface CatBody {
   slug?: string;
   parentId: number | null;
   isVisible: boolean;
+  blurb: string | null;
 }
 const keys = () => [qk.categories, ['products', 'list'], ['store-config']];
 
@@ -162,6 +163,7 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
   const [name, setName] = useState(cat?.name ?? '');
   const [parentId, setParentId] = useState<number | null>(cat?.parent_id ?? null);
   const [visible, setVisible] = useState(cat?.is_visible ?? true);
+  const [blurb, setBlurb] = useState(cat?.blurb ?? '');
   const [error, setError] = useState<string | null>(null);
   const hasChildren = !!cat && all.some((c) => c.parent_id === cat.id);
   const parents = all.filter((c) => c.id !== cat?.id && !c.parent_id);
@@ -169,7 +171,7 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
   async function submit() {
     setError(null);
     if (!name.trim()) return setError('Enter a name.');
-    const body: CatBody = { name: name.trim(), parentId, isVisible: visible };
+    const body: CatBody = { name: name.trim(), parentId, isVisible: visible, blurb: blurb.trim() || null };
     const r = await save.run({ id: cat?.id, body, etag: cat ? `W/"${Date.parse(cat.updated_at)}"` : undefined }, { onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')) });
     if (!r) return;
     // the picture goes up once the category exists (a new one has no id before this)
@@ -197,7 +199,10 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
       <div className="flex flex-col gap-4">
         {error && <InlineAlert tone="danger">{error}</InlineAlert>}
         <TextField label="Name" hint={cat && name.trim() !== cat.name ? 'The web address changes with the name, so links already shared stop working.' : undefined} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus />
-        <Field label="Picture" optional hint="Shown on the store's home page. A square photo works best.">
+        <Field label="Short line" optional hint="One sentence about the category, for example “Down, leather and wool, from Moncler and more.” Shown in the store's Shop menu and at the top of the category page.">
+          <TextArea value={blurb} maxLength={200} rows={2} onChange={(e) => setBlurb(e.target.value)} />
+        </Field>
+        <Field label="Picture" optional hint="A lifestyle photo (someone wearing the pieces). Shown on the home page, in the Shop menu and at the top of the category page. A portrait photo works best.">
           <div className="flex items-center gap-3">
             <label className="relative flex size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-sm border-2 border-dashed border-line-strong bg-muted text-[12px] text-ink-2 hover:border-ink">
               {preview ? (

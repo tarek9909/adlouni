@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f5efe3" />
     <title>Adlouni Stores · Dressing Saida since 1977</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
@@ -13,9 +13,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- starts this page's data, main photo, code and fonts before the app's code arrives; async, so it never holds up the page -->
     <script src="/early.js" async></script>
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet" /></noscript>
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&display=swap" rel="stylesheet" /></noscript>
   </head>
   <body>
+    <!-- the opening lockup: early.js plays it once per visit (styles/shell.css .intro) -->
+    <div id="intro" class="intro" aria-hidden="true"><div class="intro-lock"><span class="intro-name">Adlouni</span><span class="intro-line"></span><span class="intro-sub">Saida · 1977</span></div></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

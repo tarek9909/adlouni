@@ -15,9 +15,10 @@ const server = await serveStore(PORT);
 const jacket = (await (await fetch(`${API_URL}/api/v1/products?category=jackets&sort=price_asc&limit=1`)).json()).items[0];
 const PAGES = [
   { path: '/', main: 'section[aria-label="Highlights"] img', data: '/api/v1/store/home' },
-  { path: '/c/jackets', main: 'main ul.grid img', heading: 'Jackets', data: '/api/v1/products?' },
+  { path: '/c/jackets', main: 'main .pgrid img', heading: 'Jackets', data: '/api/v1/products?' },
   { path: `/products/${jacket.slug}`, main: 'main img', heading: jacket.title, data: `/api/v1/products/${jacket.slug}` },
-  { path: '/search?q=hoodie', main: 'main ul.grid img', data: '/api/v1/search?' },
+  { path: '/search?q=hoodie', main: 'main .pgrid img', data: '/api/v1/search?' },
+  { path: '/about', main: 'main img', heading: 'Dressed by family.', data: '/api/v1/store/config' },
 ];
 
 const problems = [];

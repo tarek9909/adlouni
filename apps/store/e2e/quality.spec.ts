@@ -3,6 +3,12 @@ import { expectAccessible, still } from '../../../tests/lib/a11y.ts';
 import { API_URL } from './helpers.ts';
 import { addButton, inStockSlug, pickSize } from './shop.ts';
 
+// the opening lockup plays once per visit on the home page and covers it for 2 s: tests start as a
+// returning visitor, so clicks and screenshots see the page itself
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('adl-intro', '1'));
+});
+
 /**
  * Accessibility on every store page, and reference screenshots of the key screens.
  * Screenshots: the first run records them (npx playwright test quality --update-snapshots);
@@ -11,7 +17,7 @@ import { addButton, inStockSlug, pickSize } from './shop.ts';
 test('every store page passes the accessibility scan @phone @tablet', async ({ page }) => {
   test.setTimeout(180_000);
   const slug = await inStockSlug(page);
-  for (const url of ['/', '/c/jackets', '/sale', `/products/${slug}`, '/search?q=shirt', '/pages/delivery', '/no-such-page']) {
+  for (const url of ['/', '/c/jackets', '/sale', `/products/${slug}`, '/search?q=shirt', '/pages/delivery', '/pages/faqs', '/about', '/no-such-page']) {
     await page.goto(url);
     await expect(page.locator('main')).toBeVisible();
     await page.waitForLoadState('networkidle');

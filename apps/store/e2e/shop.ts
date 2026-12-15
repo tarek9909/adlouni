@@ -31,7 +31,11 @@ export async function pickSize(page: Page): Promise<string> {
   throw new Error('no size in stock');
 }
 
-export const addButton = (page: Page) => page.getByRole('button', { name: /Add to cart|Choose a size/ }).last();
+/** The buy box's own button (the phone bar repeats it). */
+export const addButton = (page: Page) => page.locator('.bb-add');
+
+/** The order number on the order page: the label above the thank-you heading ("Order ADL-1042"). */
+export const orderNumber = async (page: Page) => (await page.getByText(/^Order ADL-\d+$/).innerText()).replace(/^Order\s+/i, '').trim();
 
 /** Opens a product, adds one to the cart, goes to checkout. */
 export async function toCheckout(page: Page, slug?: string) {
@@ -46,8 +50,7 @@ export async function toCheckout(page: Page, slug?: string) {
 
 /** Region (the first delivery area) and the four address parts. */
 export async function fillAddress(page: Page) {
-  await page.getByLabel('Region').click();
-  await page.getByRole('option').first().click();
+  await page.getByLabel('Region').selectOption({ index: 1 });
   await page.getByLabel('Street').fill('Hamra street');
   await page.getByLabel('Building').fill('Building 4');
   await page.getByLabel('Floor').fill('2');

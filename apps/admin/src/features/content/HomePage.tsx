@@ -12,6 +12,7 @@ import { Button, ButtonLink, IconButton } from '../../ui/button.tsx';
 import { Field, Segmented, Select, Switch, TextArea, TextField , TextInput } from '../../ui/fields.tsx';
 import { Badge, Card, EmptyState, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
+import { HomeSections } from './HomeSections.tsx';
 
 type Placement = 'carousel' | 'banner';
 interface Slide {
@@ -160,7 +161,7 @@ export default function HomePage() {
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="flex flex-col gap-4 lg:col-span-3">
           <Card title="Carousel slides" padded={false}>
-            <p className="border-b border-line px-4 py-2.5 text-[13px] text-ink-3">The large photos at the top of the store, shown one after another. Drag to change the order.</p>
+            <p className="border-b border-line px-4 py-2.5 text-[13px] text-ink-3">The headlines at the top of the store, shown one after another over the family film (or over their own photos when the film is off). Drag to change the order.</p>
             {list('carousel')}
           </Card>
           <Card
@@ -174,13 +175,13 @@ export default function HomePage() {
               )
             }
           >
-            <p className="border-b border-line px-4 py-2.5 text-[13px] text-ink-3">Photos of people wearing your pieces, across the home page. The first shows after Shop by category, the rest after Featured, two side by side.</p>
+            <p className="border-b border-line px-4 py-2.5 text-[13px] text-ink-3">Photos of people wearing your pieces, two side by side after Featured pieces. The Text shows as a small label above the title.</p>
             {list('banner')}
           </Card>
         </div>
+        <div className="flex flex-col gap-4 lg:col-span-2">
         <Card
           title="Preview"
-          className="lg:col-span-2"
           actions={
             <Segmented
               ariaLabel="Preview size"
@@ -212,6 +213,8 @@ export default function HomePage() {
             <p className="text-[13px] text-ink-3">No slide is live right now.</p>
           )}
         </Card>
+        <HomeSections canEdit={canEdit} />
+        </div>
       </div>
       {editing && <SlideDialog slide={typeof editing === 'string' ? null : editing} placement={typeof editing === 'string' ? editing : editing.placement} onClose={() => setEditing(null)} />}
     </>
@@ -304,7 +307,7 @@ function SlideDialog({ slide, placement, onClose }: { slide: Slide | null; place
             </label>
           </Field>
           <TextField label="Title" value={v.title} maxLength={160} onChange={(e) => set({ title: e.target.value })} placeholder="The winter edit" />
-          <Field label="Text" optional>
+          <Field label="Text" optional hint={banner ? 'A few words shown as a small label above the title, for example “Classics · M to 6XL”.' : undefined}>
             <TextArea rows={2} maxLength={400} value={v.text} onChange={(e) => set({ text: e.target.value })} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">

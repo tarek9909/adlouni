@@ -39,6 +39,8 @@ const CategoryBody = z.object({
   parentId: z.number().int().positive().nullable().optional(),
   imageKey: z.string().max(255).nullable().optional(),
   isVisible: z.boolean().optional(),
+  /** a short line for the Shop menu and the category page; empty clears it */
+  blurb: z.string().trim().max(200).nullable().optional(),
 });
 
 /**
@@ -62,7 +64,7 @@ categoriesRouter.get('/', async (_req, res) => {
   const rows = await db
     .selectFrom('categories as c')
     .leftJoin('products as p', 'p.category_id', 'c.id')
-    .select(['c.id', 'c.parent_id', 'c.name', 'c.slug', 'c.image_key', 'c.sort_order', 'c.is_visible', 'c.updated_at'])
+    .select(['c.id', 'c.parent_id', 'c.name', 'c.slug', 'c.blurb', 'c.image_key', 'c.sort_order', 'c.is_visible', 'c.updated_at'])
     .select((eb) => eb.fn.count<number>('p.id').as('product_count'))
     .groupBy('c.id')
     .orderBy('c.sort_order')
@@ -83,6 +85,7 @@ categoriesRouter.post('/', async (req, res) => {
           slug: b.slug ? slugify(b.slug) : await freeCategorySlug(trx, slugify(b.name)),
           parent_id: b.parentId ?? null,
           image_key: b.imageKey ?? null,
+          blurb: b.blurb || null,
           is_visible: b.isVisible === false ? 0 : 1,
           sort_order: Number(maxOrder?.m ?? 0) + 1,
         })
@@ -115,6 +118,7 @@ categoriesRouter.patch('/:id', async (req, res) => {
       if (b.parentId !== undefined) set.parent_id = b.parentId;
       if (b.imageKey !== undefined) set.image_key = b.imageKey;
       if (b.isVisible !== undefined) set.is_visible = b.isVisible ? 1 : 0;
+      if (b.blurb !== undefined) set.blurb = b.blurb || null;
       await trx.updateTable('categories').set(set).where('id', '=', id).execute();
       await logActivity(trx, actorFrom(req), 'category', id, 'update', before, b);
     });

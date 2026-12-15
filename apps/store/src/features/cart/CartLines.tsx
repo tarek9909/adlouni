@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { cart, type CartLine } from '../../data/cart.ts';
 import type { Quote } from '../../data/types.ts';
-import { cx } from '../../lib/format.ts';
 import { Icon, Price } from '../../ui/kit.tsx';
 
 export function problemFor(q: Quote | undefined, l: Pick<CartLine, 'productId' | 'colourId' | 'sizeId'>) {
@@ -9,46 +8,49 @@ export function problemFor(q: Quote | undefined, l: Pick<CartLine, 'productId' |
 }
 export const lineFor = (q: Quote | undefined, l: Pick<CartLine, 'productId' | 'colourId' | 'sizeId'>) => q?.lines.find((x) => x.productId === l.productId && x.colourId === l.colourId && x.sizeId === l.sizeId);
 
-export function CartLines({ lines, q, compact }: { lines: CartLine[]; q: Quote | undefined; compact?: boolean }) {
+/** The cart's pieces with quantity steppers; prices come from the server quote. */
+export function CartLines({ lines, q, onNavigate }: { lines: CartLine[]; q: Quote | undefined; onNavigate?: () => void }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="cls">
       {lines.map((l) => {
         const ql = lineFor(q, l);
         const prob = problemFor(q, l);
         return (
-          <li key={cart.keyOf(l)} className={cx('flex gap-4', compact ? 'py-4' : 'py-5')}>
+          <li key={cart.keyOf(l)} className="cl">
             {/* the photo repeats the title link beside it: hidden from screen readers and the Tab order */}
-            <Link to={`/products/${l.slug}`} className="w-20 shrink-0 sm:w-24" aria-hidden tabIndex={-1}>
-              <div className="aspect-[4/5] overflow-hidden bg-soft">{l.image && <img src={l.image} alt="" className="size-full object-cover" loading="lazy" />}</div>
+            <Link className="ph ph-tile r-45" to={`/products/${l.slug}`} onClick={onNavigate} aria-hidden tabIndex={-1}>
+              {l.image && <img className="pack" src={l.image} alt="" loading="lazy" />}
             </Link>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <div className="flex justify-between gap-3">
-                <Link to={`/products/${l.slug}`} className="line-clamp-2 text-[15px] leading-snug hover:underline">
+            <div className="cl-b">
+              <div className="cl-h">
+                <Link className="cl-t" to={`/products/${l.slug}`} onClick={onNavigate}>
                   {l.title}
                 </Link>
-                {ql ? <Price cents={ql.lineTotalCents} was={ql.originalUnitPriceCents > ql.unitPriceCents ? ql.originalUnitPriceCents * ql.qty : null} className="shrink-0 text-[15px]" /> : null}
+                {ql ? <Price cents={ql.lineTotalCents} was={ql.originalUnitPriceCents > ql.unitPriceCents ? ql.originalUnitPriceCents * ql.qty : null} /> : null}
               </div>
-              <p className="mt-1 text-[13px] text-ink-2">{l.colour ? `${l.colour} · ` : ''}{l.size}</p>
+              <p className="muted cl-v">
+                {l.colour ? `${l.colour} · ` : ''}Size {l.size}
+              </p>
               {prob && (
-                <p className="mt-1 text-[13px] text-danger" role="alert">
-                  {prob.problem === 'unavailable' ? 'No longer available.' : prob.available ? `Only ${prob.available} left.` : 'Sold out.'}{' '}
-                  <button type="button" className="underline" onClick={() => (prob.problem === 'not_enough_stock' && prob.available ? cart.setQty(l, prob.available) : cart.remove(l))}>
+                <p className="cl-p" role="alert">
+                  {prob.problem === 'unavailable' ? 'No longer available.' : prob.available ? `Only ${prob.available} left.` : 'Sold out.'}
+                  <button type="button" onClick={() => (prob.problem === 'not_enough_stock' && prob.available ? cart.setQty(l, prob.available) : cart.remove(l))}>
                     {prob.problem === 'not_enough_stock' && prob.available ? `Change to ${prob.available}` : 'Remove'}
                   </button>
                 </p>
               )}
-              <div className="mt-auto flex items-center justify-between pt-3">
-                <div className="flex h-10 items-center border border-line" role="group" aria-label={`Quantity of ${l.title}`}>
-                  <button type="button" className="flex size-10 items-center justify-center disabled:opacity-30" onClick={() => cart.setQty(l, l.qty - 1)} disabled={l.qty <= 1} aria-label="One less">
-                    <Icon name="minus" className="size-4" />
+              <div className="cl-f">
+                <span className="qty qty-s" role="group" aria-label={`Quantity of ${l.title}`}>
+                  <button type="button" onClick={() => cart.setQty(l, l.qty - 1)} disabled={l.qty <= 1} aria-label="One less">
+                    <Icon name="minus" />
                   </button>
-                  <span className="w-7 text-center text-sm tabular">{l.qty}</span>
-                  <button type="button" className="flex size-10 items-center justify-center disabled:opacity-30" onClick={() => cart.setQty(l, l.qty + 1)} disabled={l.qty >= cart.MAX_QTY || (prob?.problem === 'not_enough_stock')} aria-label="One more">
-                    <Icon name="plus" className="size-4" />
+                  <output>{l.qty}</output>
+                  <button type="button" onClick={() => cart.setQty(l, l.qty + 1)} disabled={l.qty >= cart.MAX_QTY || prob?.problem === 'not_enough_stock'} aria-label="One more">
+                    <Icon name="plus" />
                   </button>
-                </div>
-                <button type="button" onClick={() => cart.remove(l)} className="flex h-10 items-center gap-1.5 px-1 text-[13px] text-ink-2 underline-offset-4 hover:text-ink hover:underline" aria-label={`Remove ${l.title}`}>
-                  <Icon name="trash" className="size-4" /> Remove
+                </span>
+                <button type="button" className="cl-x ul" onClick={() => cart.remove(l)} aria-label={`Remove ${l.title}`}>
+                  Remove
                 </button>
               </div>
             </div>
@@ -58,4 +60,3 @@ export function CartLines({ lines, q, compact }: { lines: CartLine[]; q: Quote |
     </ul>
   );
 }
-

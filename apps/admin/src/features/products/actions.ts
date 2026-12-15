@@ -160,7 +160,8 @@ export const updatePhoto = defineAction({
   area: 'products',
   level: 'edit',
   describe: (i: { photoId: number }) => `Edit photo #${i.photoId}`,
-  run: (i: { id: number; photoId: number; isCover?: true; colourId?: number | null }) => api.patch<ProductDetail>(`/products/${i.id}/photos/${i.photoId}`, { isCover: i.isCover, colourId: i.colourId }),
+  run: (i: { id: number; photoId: number; isCover?: true; colourId?: number | null; kind?: 'product' | 'lifestyle' }) =>
+    api.patch<ProductDetail>(`/products/${i.id}/photos/${i.photoId}`, { isCover: i.isCover, colourId: i.colourId, kind: i.kind }),
   invalidates: () => [productLists],
   success: false,
 });

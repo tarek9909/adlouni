@@ -70,10 +70,32 @@
     for (var i = 0; i < Math.min(2, items.length); i++) preload(items[i].image, GRID);
   }
 
+  // the opening lockup (index.html #intro): once per visit, on the home page of a wider screen, and
+  // only when this script runs before the first paint, so it never covers a page already seen
+  try {
+    var intro = d.getElementById('intro');
+    if (intro) {
+      var seen = sessionStorage.getItem('adl-intro') === '1';
+      sessionStorage.setItem('adl-intro', '1');
+      var painted = performance.getEntriesByType && performance.getEntriesByType('paint').length > 0;
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // laptops and tablets only: on a phone the first seconds belong to the page itself
+      var wide = window.matchMedia && matchMedia('(min-width: 861px)').matches;
+      if (!seen && !painted && !still && wide && location.pathname === '/') {
+        intro.className = 'intro play';
+        intro.addEventListener('animationend', function (e) {
+          if (e.animationName === 'intro-up' && intro.parentNode) intro.parentNode.removeChild(intro);
+        });
+      } else if (intro.parentNode) intro.parentNode.removeChild(intro);
+    }
+  } catch (e) {
+    /* no storage: no lockup */
+  }
+
   // fonts: a normal <link> in the page would block the first paint until Google answers
   var f = d.createElement('link');
   f.rel = 'stylesheet';
-  f.href = 'https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap';
+  f.href = 'https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&display=swap';
   d.head.appendChild(f);
 
   try {
@@ -122,6 +144,7 @@
             ['minPrice', cents(params.get('min'))],
             ['maxPrice', cents(params.get('max'))],
             ['sort', params.get('sort') || 'newest'],
+            ['inStock', params.get('stock') === '1' ? '1' : undefined],
             ['limit', 24],
           ]),
       ).then(firstCards);

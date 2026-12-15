@@ -44,7 +44,7 @@
 
   /* heading lines that rise out of a mask: lines('Dressed by', '<em>family.</em>') */
   const lines = (...ls) => ls.map((l, i) => `<span class="ln" style="--i:${i}"><span>${l}</span></span>`).join('');
-  const seal = (size = 132) => `<span class="seal" style="--seal:${size}px" aria-hidden="true"><svg class="ring" viewBox="0 0 100 100"><defs><path id="sealp" d="M50 50m-42 0a42 42 0 1 1 84 0a42 42 0 1 1-84 0"/></defs><text font-family="Jost, sans-serif" font-size="7.6" font-weight="500" letter-spacing="2.75" fill="currentColor"><textPath href="#sealp">ADLOUNI · SAIDA · SINCE 1977 · DRESSED BY FAMILY ·</textPath></text></svg><span class="a">A</span></span>`;
+  const seal = (size = 132) => `<span class="seal" style="--seal:${size}px" aria-hidden="true"><svg class="ring" viewBox="0 0 100 100"><defs><path id="sealp" d="M50 50m-42 0a42 42 0 1 1 84 0a42 42 0 1 1-84 0"/></defs><text font-family="Jost, sans-serif" font-size="7.6" font-weight="500" fill="currentColor"><textPath href="#sealp" textLength="262" lengthAdjust="spacing">DRESSED BY ADLOUNI · SAIDA · SINCE 1977 ·&#160;</textPath></text></svg><span class="a">A</span></span>`;
 
   /* ---------- catalogue ---------- */
   const state = { sale: false, query: '', order: null, grid: 0 };

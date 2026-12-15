@@ -1,65 +1,101 @@
 import { Link } from 'react-router';
 import { useConfig } from '../data/queries.ts';
-import { Container, Icon } from '../ui/kit.tsx';
-import { ABOUT, hasPage, helpPages } from './links.ts';
+import { Icon, Seal } from '../ui/kit.tsx';
+import { helpPages } from './links.ts';
 
+/** Dark footer uncovered like a curtain as the page ends (styles/shell.css .ftr). */
 export function Footer() {
   const cfg = useConfig();
+  const name = cfg.data?.store.name ?? 'Adlouni Stores';
   const waShown = cfg.data?.store.whatsappNumber?.trim();
   const wa = waShown?.replace(/\D/g, '');
   const phone = cfg.data?.store.phone?.trim();
   const tel = phone?.replace(/[^\d+]/g, '');
+  const email = cfg.data?.store.contactEmail;
+  const branches = cfg.data?.branches ?? [];
   return (
-    <footer className="mt-24 border-t border-line bg-soft">
-      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <p className="font-display text-xl font-bold tracking-[0.16em] uppercase">{cfg.data?.store.name ?? 'Adlouni Stores'}</p>
-          <p className="mt-3 max-w-xs text-sm text-ink-2">Dressing Saida’s families since 1977. From the eldest to the youngest.</p>
-          <p className="mt-2 max-w-xs text-sm text-ink-2">Cash on delivery on every order. No account needed.</p>
+    <footer className="ftr on-dark">
+      <div className="wrap ftr-top">
+        <div className="ftr-brand">
+          <Seal size={112} />
+          <p className="d3">
+            Dressing Saida’s families <em>since 1977.</em>
+          </p>
+          <p className="lead">From the eldest to the youngest. Cash on delivery on every order, no account needed.</p>
         </div>
-        <div>
-          <p className="text-[12px] font-semibold tracking-widest uppercase">Shop</p>
-          <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
-            {(cfg.data?.categories ?? []).filter((c) => !c.parent_id).slice(0, 5).map((c) => (
-              <li key={c.id}><Link className="hover:text-ink" to={`/c/${c.slug}`}>{c.name}</Link></li>
+        <nav className="ftr-col" aria-label="Shop">
+          <p className="label">Shop</p>
+          {(cfg.data?.categories ?? [])
+            .filter((c) => !c.parent_id)
+            .map((c) => (
+              <Link key={c.id} className="ul" to={`/c/${c.slug}`}>
+                {c.name}
+              </Link>
             ))}
-            <li><Link className="text-accent hover:underline" to="/sale">Sale &amp; deals</Link></li>
-          </ul>
+          <Link className="ul" to="/sale">
+            Sale &amp; deals
+          </Link>
+        </nav>
+        <nav className="ftr-col" aria-label="Help">
+          <p className="label">Help</p>
+          <Link className="ul" to="/about">
+            About us
+          </Link>
+          {helpPages(cfg.data).map((p) => (
+            <Link key={p.slug} className="ul" to={`/pages/${p.slug}`}>
+              {p.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ftr-col">
+          <p className="label">Talk to us</p>
+          {phone && tel && (
+            <a className="ftr-i ul" href={`tel:${tel}`}>
+              <Icon name="phone" />
+              <span dir="ltr">{phone}</span>
+            </a>
+          )}
+          {wa && (
+            <a className="ftr-i ul" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">
+              <Icon name="whatsapp" />
+              <span>
+                WhatsApp <span dir="ltr">{waShown}</span>
+              </span>
+            </a>
+          )}
+          {email && (
+            <a className="ftr-i ul" href={`mailto:${email}`}>
+              <Icon name="mail" />
+              {email}
+            </a>
+          )}
+          <span className="ftr-i">
+            <Icon name="truck" />
+            Delivery across Lebanon
+          </span>
+          <span className="ftr-i">
+            <Icon name="cash" />
+            Cash on delivery
+          </span>
+          {branches.length > 0 && (
+            <Link className="ftr-i ul" to="/about#branches">
+              <Icon name="pin" />
+              {branches.length === 1 ? 'Our shop in Saida' : `${branches.length} branches in Saida`}
+            </Link>
+          )}
         </div>
-        <div>
-          <p className="text-[12px] font-semibold tracking-widest uppercase">Help</p>
-          <ul className="mt-4 space-y-2.5 text-sm text-ink-2">
-            {hasPage(cfg.data, ABOUT) && <li><Link className="hover:text-ink" to={`/pages/${ABOUT}`}>About us</Link></li>}
-            {helpPages(cfg.data).map((p) => (
-              <li key={p.slug}><Link className="hover:text-ink" to={`/pages/${p.slug}`}>{p.label}</Link></li>
-            ))}
-          </ul>
+      </div>
+      <div className="ftr-word" aria-hidden>
+        <span>Adlouni</span>
+      </div>
+      <div className="ftr-bar">
+        <div className="wrap ftr-base">
+          <span>
+            © {new Date().getFullYear()} {name}
+          </span>
+          <span>Saida · Lebanon</span>
         </div>
-        <div>
-          <p className="text-[12px] font-semibold tracking-widest uppercase">Talk to us</p>
-          <ul className="mt-4 space-y-3 text-sm text-ink-2">
-            {phone && tel && (
-              <li>
-                <a className="inline-flex items-center gap-2 hover:text-ink" href={`tel:${tel}`}>
-                  <Icon name="phone" className="size-[18px]" /> <span dir="ltr">{phone}</span>
-                </a>
-              </li>
-            )}
-            {wa && (
-              <li>
-                <a className="inline-flex items-center gap-2 hover:text-ink" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${waShown}`}>
-                  <Icon name="whatsapp" className="size-[18px]" /> WhatsApp <span dir="ltr">{waShown}</span>
-                </a>
-              </li>
-            )}
-            {cfg.data?.store.contactEmail && (
-              <li><a className="hover:text-ink" href={`mailto:${cfg.data.store.contactEmail}`}>{cfg.data.store.contactEmail}</a></li>
-            )}
-            <li className="inline-flex items-center gap-2"><Icon name="truck" className="size-[18px]" /> Delivery across Lebanon</li>
-          </ul>
-        </div>
-      </Container>
-      <div className="border-t border-line py-5 text-center text-[12px] text-ink-3">© {new Date().getFullYear()} {cfg.data?.store.name ?? 'Adlouni Stores'}</div>
+      </div>
     </footer>
   );
 }

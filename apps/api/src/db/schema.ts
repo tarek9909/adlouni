@@ -118,6 +118,7 @@ export interface Campaigns {
 }
 
 export interface Categories {
+  blurb: string | null;
   created_at: Generated<Date>;
   id: Generated<number>;
   image_key: string | null;
@@ -231,6 +232,42 @@ export interface LoyaltyRules {
   valid_days: Generated<number>;
 }
 
+export interface OauthClients {
+  client_id: string;
+  created_at: Generated<Date>;
+  info_json: Json;
+}
+
+export interface OauthCodes {
+  code_challenge: string;
+  code_hash: Buffer;
+  connection_id: number;
+  expires_at: Date;
+  redirect_uri: string;
+  used_at: Date | null;
+}
+
+export interface OauthConnections {
+  client_id: string;
+  client_name: string | null;
+  created_at: Generated<Date>;
+  id: Generated<number>;
+  last_used_at: Date | null;
+  resource: string | null;
+  revoked_at: Date | null;
+  scope: Generated<string>;
+  staff_id: number;
+}
+
+export interface OauthTokens {
+  connection_id: number;
+  created_at: Generated<Date>;
+  expires_at: Date;
+  kind: "access" | "refresh";
+  token_hash: Buffer;
+  used_at: Date | null;
+}
+
 export interface OrderItems {
   colour_id: number | null;
   colour_snapshot: string;
@@ -319,6 +356,7 @@ export interface Photos {
   height: number;
   id: Generated<number>;
   is_cover: Generated<number>;
+  kind: Generated<"lifestyle" | "product">;
   product_id: number;
   sort_order: Generated<number>;
   storage_key: string;
@@ -527,48 +565,8 @@ export interface Stock {
   updated_at: Generated<Date>;
 }
 
-export interface OauthClients {
-  client_id: string;
-  created_at: Generated<Date>;
-  info_json: Json;
-}
-
-export interface OauthCodes {
-  code_challenge: string;
-  code_hash: Buffer;
-  connection_id: number;
-  expires_at: Date;
-  redirect_uri: string;
-  used_at: Date | null;
-}
-
-export interface OauthConnections {
-  client_id: string;
-  client_name: string | null;
-  created_at: Generated<Date>;
-  id: Generated<number>;
-  last_used_at: Date | null;
-  resource: string | null;
-  revoked_at: Date | null;
-  scope: Generated<string>;
-  staff_id: number;
-}
-
-export interface OauthTokens {
-  connection_id: number;
-  created_at: Generated<Date>;
-  expires_at: Date;
-  kind: "access" | "refresh";
-  token_hash: Buffer;
-  used_at: Date | null;
-}
-
 export interface DB {
   activity_log: ActivityLog;
-  oauth_clients: OauthClients;
-  oauth_codes: OauthCodes;
-  oauth_connections: OauthConnections;
-  oauth_tokens: OauthTokens;
   ai_usage_monthly: AiUsageMonthly;
   assistant_actions: AssistantActions;
   assistant_messages: AssistantMessages;
@@ -585,6 +583,10 @@ export interface DB {
   home_slides: HomeSlides;
   job_locks: JobLocks;
   loyalty_rules: LoyaltyRules;
+  oauth_clients: OauthClients;
+  oauth_codes: OauthCodes;
+  oauth_connections: OauthConnections;
+  oauth_tokens: OauthTokens;
   order_items: OrderItems;
   order_status_history: OrderStatusHistory;
   orders: Orders;

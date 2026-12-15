@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import tailwind from '@tailwindcss/vite';
 import type { Plugin, Rollup } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -61,7 +60,7 @@ function earlyScript(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwind(), earlyScript()],
+  plugins: [react(), earlyScript()],
   server: {
     port: Number(process.env.PORT ?? 5175),
     strictPort: true,
