@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router';
 import { defineAction, useAction } from '../../data/actions.ts';
 import { api } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
@@ -12,39 +13,8 @@ import { Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '../../u
 import { useStaff } from '../../auth/session.ts';
 import { AssistantCard } from './AssistantCard.tsx';
 import { EmailCard } from './EmailCard.tsx';
+import { checkSettings, describeIssues, type Branch, type Settings } from './validate.ts';
 
-interface Settings {
-  store: {
-    name: string;
-    contactEmail: string;
-    whatsappNumber: string;
-    /** shown with a tap-to-call link under "Talk to us" in the store footer */
-    phone: string;
-    currency: 'USD';
-    timeZone: string;
-    defaultCountryCode: string;
-  };
-  topBarText: string;
-  /** the shop's branches, shown on the store's About us and Contact pages */
-  branches: Branch[];
-  lowStockThreshold: number;
-  refusalLimit: number;
-  freeDeliveryThresholdCents: number | null;
-  ownerNotifyEmail: string;
-  templates: {
-    confirmOrder: string;
-    shipped: string;
-    loyaltyCode: string;
-    campaignCode: string;
-  };
-}
-
-interface Branch {
-  name: string;
-  address: string;
-  hours: string;
-  mapUrl: string;
-}
 
 const saveSettings = defineAction({
   id: 'settings.save',
@@ -134,31 +104,39 @@ function Form({ initial }: { initial: Settings }) {
   const [v, setV] = useState<Settings>(initial);
   const [base, setBase] = useState<Settings>(initial);
   const [error, setError] = useState<string | null>(null);
+  // the switch says whether free delivery exists; the amount can be empty while typing
+  const [freeOn, setFreeOn] = useState(initial.freeDeliveryThresholdCents !== null);
+  const [freeError, setFreeError] = useState<string | null>(null);
   const dirty = useMemo(() => JSON.stringify(v) !== JSON.stringify(base), [v, base]);
   const guard = useUnsavedGuard(dirty);
   const me = useStaff();
   useEffect(() => setTimeZone(base.store.timeZone), [base.store.timeZone]);
+  // /settings#email and /settings#assistant: scroll to the card once the page has loaded
+  const loc = useLocation();
+  useEffect(() => {
+    if (loc.hash) document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [loc.hash]);
   const setStore = (p: Partial<Settings['store']>) => setV((x) => ({ ...x, store: { ...x.store, ...p } }));
 
   async function submit() {
     setError(null);
-    if (!v.store.name.trim()) return setError('Enter the store name.');
-    if (!/^[1-9][0-9]{0,3}$/.test(v.store.defaultCountryCode)) return setError('The country code is digits only, for example 961.');
-    for (const t of TEMPLATES) if (!v.templates[t.key].trim()) return setError(`The “${t.label}” message is empty.`);
-    for (const [i, b] of (v.branches ?? []).entries()) {
-      if (!b.name.trim() || !b.address.trim()) return setError(`Branch ${i + 1} needs a name and an address.`);
-      if (b.mapUrl.trim() && !/^https?:\/\//.test(b.mapUrl.trim())) return setError(`Branch ${i + 1}: the map link starts with https://`);
+    setFreeError(null);
+    const problem = checkSettings(v, freeOn);
+    if (problem) {
+      if (problem.startsWith('Free delivery from')) setFreeError('Enter an amount or turn free delivery off');
+      return setError(problem);
     }
     // only send what changed; nested objects go whole (the API replaces them)
     const patch: Partial<Settings> = {};
     for (const k of Object.keys(v) as (keyof Settings)[]) if (JSON.stringify(v[k]) !== JSON.stringify(base[k])) (patch as Record<string, unknown>)[k] = v[k];
     const r = await save.run(patch, {
-      onFieldErrors: (i) => setError(i.map((x) => `${x.path}: ${x.message}`).join(' ')),
+      onFieldErrors: (i) => setError(describeIssues(i)),
     });
     if (r) {
       qc.setQueryData(qk.settings, r);
       setV(r);
       setBase(r);
+      setFreeOn(r.freeDeliveryThresholdCents !== null);
     }
   }
 
@@ -194,7 +172,7 @@ function Form({ initial }: { initial: Settings }) {
               placeholder="+961 7 123 456"
               hint="Shown in the store footer under Talk to us"
             />
-            <TextField label="Contact email" type="email" value={v.store.contactEmail} maxLength={190} onChange={(e) => setStore({ contactEmail: e.target.value })} />
+            <TextField label="Contact email" optional type="email" value={v.store.contactEmail} maxLength={190} onChange={(e) => setStore({ contactEmail: e.target.value })} />
             <TextField
               label="Country code for phones"
               value={v.store.defaultCountryCode}
@@ -238,22 +216,29 @@ function Form({ initial }: { initial: Settings }) {
               </Field>
             </div>
             <Switch
-              checked={v.freeDeliveryThresholdCents !== null}
-              onChange={(on) =>
-                setV((x) => ({
-                  ...x,
-                  freeDeliveryThresholdCents: on ? (x.freeDeliveryThresholdCents ?? 10000) : null,
-                }))
-              }
-              label="Free delivery over an amount"
-              description={v.freeDeliveryThresholdCents !== null ? `Orders over ${money(v.freeDeliveryThresholdCents)} ship free` : 'Off: every area charges its fee'}
+              checked={freeOn}
+              onChange={(on) => {
+                setFreeOn(on);
+                setFreeError(null);
+                // off means no threshold at all (null); on starts from the last amount, or $100
+                setV((x) => ({ ...x, freeDeliveryThresholdCents: on ? (x.freeDeliveryThresholdCents ?? 10000) : null }));
+              }}
+              label="Free delivery from an amount"
+              description={freeOn ? (v.freeDeliveryThresholdCents ? `Orders of ${money(v.freeDeliveryThresholdCents)} or more ship free` : 'Enter the amount below') : 'Off: every area charges its fee'}
             />
-            {v.freeDeliveryThresholdCents !== null && (
-              <Field label="Free delivery from">
-                <MoneyInput value={v.freeDeliveryThresholdCents} onChange={(c) => setV((x) => ({ ...x, freeDeliveryThresholdCents: c ?? 0 }))} />
+            {freeOn && (
+              <Field label="Free delivery from" error={freeError}>
+                <MoneyInput
+                  value={v.freeDeliveryThresholdCents}
+                  invalid={!!freeError}
+                  onChange={(c) => {
+                    setFreeError(null);
+                    setV((x) => ({ ...x, freeDeliveryThresholdCents: c }));
+                  }}
+                />
               </Field>
             )}
-            <TextField label="Email me new orders at" optional type="email" value={v.ownerNotifyEmail} maxLength={190} onChange={(e) => setV((x) => ({ ...x, ownerNotifyEmail: e.target.value }))} />
+            <TextField label="Email me new orders and low stock at" optional type="email" value={v.ownerNotifyEmail} maxLength={190} onChange={(e) => setV((x) => ({ ...x, ownerNotifyEmail: e.target.value }))} />
           </div>
         </Card>
         <Card
@@ -295,7 +280,7 @@ function Form({ initial }: { initial: Settings }) {
         <div className="lg:col-span-2">
           <AssistantCard />
         </div>
-        <Card title="WhatsApp messages" className="lg:col-span-2">
+        <Card title={<span id="messages">Message wording (WhatsApp and email)</span>} className="lg:col-span-2">
           <div className="grid gap-6 lg:grid-cols-2">
             {TEMPLATES.map((t) => (
               <div key={t.key} className="flex flex-col gap-2">
@@ -321,7 +306,15 @@ function Form({ initial }: { initial: Settings }) {
       {dirty && (
         <div className="no-print fixed inset-x-0 bottom-0 z-30 animate-pop-in border-t border-line bg-card/95 backdrop-blur md:left-16 xl:left-60">
           <div className="mx-auto flex max-w-[1400px] items-center justify-end gap-2 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
-            <Button variant="outline" onClick={() => setV(base)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setV(base);
+                setFreeOn(base.freeDeliveryThresholdCents !== null);
+                setError(null);
+                setFreeError(null);
+              }}
+            >
               Discard
             </Button>
             <Button loading={save.pending} onClick={submit}>

@@ -10,6 +10,7 @@ import { notFound, parse, preconditionFailed } from '../lib/errors.ts';
 import { customerEmail, emailTarget, sendCustomerEmail } from '../lib/customer-email.ts';
 import { whatsappLink } from '../lib/notify.ts';
 import { fillTemplate, getSettings } from '../lib/settings.ts';
+import { withEffectiveStatus } from '../lib/code-status.ts';
 import { decodeCursor, encodeCursor, formatMoney } from '../lib/util.ts';
 import { requireArea, requirePermission } from '../middleware/core.ts';
 import { linePhotos } from '../services/linePhotos.ts';
@@ -58,7 +59,7 @@ ordersRouter.get('/', async (req, res) => {
   const f = parse(ListQuery, req.query);
   let q = db
     .selectFrom('orders as o')
-    .select(['o.id', 'o.number', 'o.name', 'o.phone', 'o.status', 'o.total_cents', 'o.placed_at'])
+    .select(['o.id', 'o.number', 'o.name', 'o.phone', 'o.status', 'o.total_cents', 'o.placed_at', 'o.updated_at'])
     .select((eb) => eb.selectFrom('order_items as i').select((e) => e.fn.sum<number>('i.qty').as('n')).whereRef('i.order_id', '=', 'o.id').as('item_count'))
     .orderBy('o.placed_at', 'desc')
     .orderBy('o.id', 'desc')
@@ -126,22 +127,25 @@ async function loadOrder(id: number) {
   const photoOf = await linePhotos(items);
   // what each return took back (the list used to show only the reason, not the items)
   const returnLines = returns.length
-    ? await db.selectFrom('return_items').select(['return_id', 'order_item_id', 'qty', 'restocked']).where('return_id', 'in', returns.map((r) => r.id)).orderBy('id').execute()
+    ? await db.selectFrom('return_items').select(['return_id', 'order_item_id', 'qty', 'restocked', 'refund_cents']).where('return_id', 'in', returns.map((r) => r.id)).orderBy('id').execute()
     : [];
   const lineOf = new Map(items.map((i) => [i.id, i]));
+  // units of each line that have come back (returned or exchanged): the dialog allows only what is left
+  const returnedQty = new Map<number, number>();
+  for (const l of returnLines) returnedQty.set(l.order_item_id, (returnedQty.get(l.order_item_id) ?? 0) + l.qty);
   return {
     ...o,
-    items: items.map((i) => ({ ...i, photo: photoOf(i) })),
+    items: items.map((i) => ({ ...i, photo: photoOf(i), returnedQty: returnedQty.get(i.id) ?? 0 })),
     history,
     customer: customer ? { ...customer, is_blocked: Boolean(customer.is_blocked) } : null,
-    rewardCodes: rewards,
+    rewardCodes: rewards.map((c) => withEffectiveStatus(c)),
     returns: returns.map((r) => ({
       ...r,
       items: returnLines
         .filter((l) => l.return_id === r.id)
         .map((l) => {
           const line = lineOf.get(l.order_item_id);
-          return { order_item_id: l.order_item_id, title: line?.title_snapshot ?? null, colour: line?.colour_snapshot ?? null, size: line?.size_snapshot ?? null, qty: l.qty, restocked: Boolean(l.restocked) };
+          return { order_item_id: l.order_item_id, title: line?.title_snapshot ?? null, colour: line?.colour_snapshot ?? null, size: line?.size_snapshot ?? null, qty: l.qty, restocked: Boolean(l.restocked), backToStock: Boolean(l.restocked), refund_cents: l.refund_cents };
         }),
     })),
     allowedMoves: TRANSITIONS[o.status as OrderStatus],
@@ -194,18 +198,24 @@ ordersRouter.patch('/:id', requirePermission('orders', 'edit'), async (req, res)
       ...OptionalAddressParts,
       areaId: z.number().int().positive().optional(),
       note: z.string().trim().max(500).nullable().optional(),
+      /** the lines to price at today's prices; `orderItemId` names a line already on the order */
       items: z
-        .array(z.object({ productId: z.number().int().positive(), colourId: z.number().int().positive().nullable(), sizeId: z.number().int().positive(), qty: z.number().int().min(1).max(100) }))
+        .array(z.object({ orderItemId: z.number().int().positive().optional(), productId: z.number().int().positive(), colourId: z.number().int().positive().nullable(), sizeId: z.number().int().positive(), qty: z.number().int().min(1).max(100) }))
         .min(1)
         .max(50)
         .optional(),
+      /** order lines to take off (a line that can't be re-priced stays as it is unless it is listed here) */
+      remove: z.array(z.number().int().positive()).max(50).optional(),
+      /** true: answer with the new totals and the code that would be removed, and save nothing */
+      dryRun: z.boolean().optional(),
     }).superRefine(checkAddress(false)),
     req.body,
   );
-  await editOrder(id, b, actorFrom(req), expectedVersion(req.get('If-Match')));
+  const r = await editOrder(id, b, actorFrom(req), expectedVersion(req.get('If-Match')));
+  if (r.dryRun) return void res.json(r);
   const o = await loadOrder(id);
   setEtag(res, o.updated_at);
-  res.json(o);
+  res.json({ ...o, codeRemoved: r.codeRemoved, keptLineIds: r.keptLineIds });
 });
 
 ordersRouter.post('/:id/returns', requirePermission('orders', 'edit'), async (req, res) => {
@@ -324,7 +334,7 @@ customersRouter.get('/:id', async (req, res) => {
     db.selectFrom('promo_codes').select(['id', 'code', 'kind', 'value', 'status', 'used_count', 'expires_at', 'sent_at', 'source']).where('customer_id', '=', id).orderBy('id', 'desc').execute(),
   ]);
   setEtag(res, c.updated_at);
-  res.json({ ...c, is_blocked: Boolean(c.is_blocked), addresses, orders, codes });
+  res.json({ ...c, is_blocked: Boolean(c.is_blocked), addresses, orders, codes: codes.map((x) => withEffectiveStatus(x)) });
 });
 
 customersRouter.post('/:id/block', async (req, res) => {

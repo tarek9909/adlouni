@@ -25,9 +25,10 @@ const lazy = (load: () => Promise<{ default: React.ComponentType }>) => async ()
 const guarded = (need: Need, children: RouteObject[]): RouteObject => ({ element: <Guard need={need} />, children });
 
 export const routes: RouteObject[] = [
-  { path: '/login', lazy: lazy(() => import('../features/auth/LoginPage.tsx')) },
-  { path: '/reset', lazy: lazy(() => import('../features/auth/ForgotPage.tsx')) },
-  { path: '/reset/:token', lazy: lazy(() => import('../features/auth/ResetPage.tsx')) },
+  // the sign-in pages get the same "new version, reload" screen as the rest of the dashboard
+  { path: '/login', lazy: lazy(() => import('../features/auth/LoginPage.tsx')), errorElement: <RouteError /> },
+  { path: '/reset', lazy: lazy(() => import('../features/auth/ForgotPage.tsx')), errorElement: <RouteError /> },
+  { path: '/reset/:token', lazy: lazy(() => import('../features/auth/ResetPage.tsx')), errorElement: <RouteError /> },
   {
     element: <RequireAuth />,
     errorElement: <RouteError />,

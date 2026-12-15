@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { can, useStaff } from '../../auth/session.ts';
 import { api } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
-import { money, num } from '../../lib/format.ts';
+import { dateOnly, money, num } from '../../lib/format.ts';
 import { AREA_LINKS } from '../../app/areas.ts';
 import { Badge, Card, EmptyState, ErrorState, PageHeader, Skeleton, Stat } from '../../ui/layout.tsx';
 import { RangePicker, useRange } from '../reports/range.tsx';
@@ -91,7 +91,7 @@ function Dashboard() {
                 <Stat label="Sales" value={money(d.salesCents)} sub="Excludes cancelled and refused" />
                 <Stat label="Orders" value={num(d.orders)} />
                 <Stat label="Average order" value={money(d.averageOrderCents)} />
-                <Stat label="Waiting to confirm" value={num(d.waitingConfirmation)} sub={can(me, 'orders') ? 'Open New orders →' : undefined} to={can(me, 'orders') ? '/orders?status=new' : undefined} />
+                <Stat label="Waiting to confirm" value={num(d.waitingConfirmation)} sub={can(me, 'orders') ? 'Right now, any date. Open New orders →' : 'Right now, any date'} to={can(me, 'orders') ? '/orders?status=new' : undefined} />
               </>
             ) : (
               Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[104px]" />)
@@ -177,6 +177,8 @@ function Dashboard() {
             <Card title="Promotions running now" padded={false} actions={can(me, 'promotions') ? <Link className="text-[13px] text-ink-2 hover:underline" to="/promotions">All</Link> : undefined}>
               {!can(me, 'promotions') ? (
                 <EmptyState title="No access to promotions" />
+              ) : promos.error && !promos.data ? (
+                <ErrorState error={promos.error} onRetry={() => promos.refetch()} />
               ) : promos.data ? (
                 promos.data.items.length ? (
                   <ul className="divide-y divide-line">
@@ -185,7 +187,7 @@ function Dashboard() {
                         <Link to={`/promotions/${p.id}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">
                           {p.name}
                         </Link>
-                        <span className="text-[12px] text-ink-3">{p.ends_at ? `ends ${new Date(p.ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'no end date'}</span>
+                        <span className="text-[12px] text-ink-3">{p.ends_at ? `ends ${dateOnly(p.ends_at)}` : 'no end date'}</span>
                       </li>
                     ))}
                   </ul>

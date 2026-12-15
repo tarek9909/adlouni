@@ -173,6 +173,9 @@ export default function ProductsPage() {
           <Button size="sm" variant="outline" onClick={() => runBulk('hide')} disabled={bulk.pending}>
             Hide
           </Button>
+          <Button size="sm" variant="outline" onClick={() => runBulk('draft')} disabled={bulk.pending}>
+            Move to draft
+          </Button>
           <Button size="sm" variant="outline" onClick={() => runBulk('feature')} disabled={bulk.pending}>
             Feature
           </Button>

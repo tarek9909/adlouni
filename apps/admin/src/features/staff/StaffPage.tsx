@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { AREAS, useStaff, type Area, type Level } from '../../auth/session.ts';
-import { defineAction, useAction } from '../../data/actions.ts';
+import { AREAS, useStaff, type Area } from '../../auth/session.ts';
+import { useAction } from '../../data/actions.ts';
 import { api, type WithEtag } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
 import { useUrlState } from '../../lib/hooks.ts';
@@ -11,21 +11,9 @@ import { Button } from '../../ui/button.tsx';
 import { Segmented, TextField } from '../../ui/fields.tsx';
 import { Badge, Card, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
+import { invite, notifyInvite, resendInvite, samePerms, updateStaff, type Perms, type StaffDetail, type StaffRow } from './actions.ts';
 import { DataTable, type Column } from '../../ui/table.tsx';
 
-interface StaffRow {
-  id: number;
-  name: string;
-  email: string;
-  role: 'owner' | 'staff';
-  is_active: boolean;
-  last_login_at: string | null;
-}
-interface StaffDetail extends StaffRow {
-  updated_at: string;
-  permissions: Partial<Record<Area, Level>>;
-}
-type Perms = Partial<Record<Area, Level | null>>;
 
 const AREA_LABEL: Record<Area, string> = {
   orders: 'Orders',
@@ -40,24 +28,6 @@ const AREA_LABEL: Record<Area, string> = {
   assistant: 'Assistant',
 };
 
-const invite = defineAction({
-  id: 'staff.invite',
-  area: 'owner',
-  level: 'edit',
-  describe: (i: { name: string; email: string }) => `Invite ${i.name} (${i.email})`,
-  run: (i: { name: string; email: string; role: 'owner' | 'staff'; permissions: Perms }) => api.post<StaffDetail>('/staff', i),
-  invalidates: () => [qk.staff.all],
-  success: (o) => `Invite sent to ${o.email}`,
-});
-const updateStaff = defineAction({
-  id: 'staff.update',
-  area: 'owner',
-  level: 'edit',
-  describe: (i: { id: number }) => `Update staff #${i.id}`,
-  run: (i: { id: number; etag: string | null; patch: { name?: string; role?: 'owner' | 'staff'; isActive?: boolean; permissions?: Perms } }) => api.patch<StaffDetail>(`/staff/${i.id}`, i.patch, { ifMatch: i.etag }),
-  invalidates: (i) => [qk.staff.all, qk.staff.detail(i.id)],
-  success: () => 'Saved',
-});
 
 /** Owner only: staff list, invites, and the area-by-area permission matrix. */
 export default function StaffPage() {
@@ -78,8 +48,8 @@ export default function StaffPage() {
     },
     { key: 'email', header: 'Email', cell: (s) => s.email, mobile: 'meta' },
     { key: 'role', header: 'Role', cell: (s) => <Badge tone={s.role === 'owner' ? 'dark' : 'neutral'}>{s.role === 'owner' ? 'Owner' : 'Staff'}</Badge>, mobile: 'extra' },
-    { key: 'active', header: 'Status', cell: (s) => (s.is_active ? <Badge tone="ok">Active</Badge> : <Badge>Deactivated</Badge>), mobile: 'extra' },
-    { key: 'login', header: 'Last sign-in', cell: (s) => (s.last_login_at ? relative(s.last_login_at) : 'Never (invite pending)'), mobile: 'hide' },
+    { key: 'active', header: 'Status', cell: (s) => (!s.is_active ? <Badge>Deactivated</Badge> : s.pending ? <Badge tone="warn">Invite pending</Badge> : <Badge tone="ok">Active</Badge>), mobile: 'extra' },
+    { key: 'login', header: 'Last sign-in', cell: (s) => (s.last_login_at ? relative(s.last_login_at) : s.pending ? 'Invite pending' : 'Never'), mobile: 'hide' },
   ];
   return (
     <>
@@ -103,7 +73,8 @@ export default function StaffPage() {
 
 function Matrix({ perms, onChange, disabled }: { perms: Perms; onChange: (p: Perms) => void; disabled?: boolean }) {
   const me = useStaff();
-  // the assistant row stays hidden until the assistant ships (plan section 13)
+  // The assistant is owner-only for now, so staff are never given an Assistant permission here
+  // (flags.assistant stays false until it is opened to staff).
   const areas = AREAS.filter((a) => a !== 'assistant' || me.flags.assistant);
   return (
     <div className="divide-y divide-line rounded-sm border border-line">
@@ -150,7 +121,11 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
               setError(null);
               if (!name.trim()) return setError('Enter their name.');
               if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email.');
-              if (await run.run({ name: name.trim(), email: email.trim(), role, permissions: role === 'owner' ? {} : perms }, { onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')) })) onClose();
+              const r = await run.run({ name: name.trim(), email: email.trim(), role, permissions: role === 'owner' ? {} : perms }, { silent: true, onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')) });
+              if (r) {
+                notifyInvite(r, { name: r.name, email: r.email });
+                onClose();
+              }
             }}
           >
             Send invite
@@ -190,6 +165,7 @@ function EditDialog({ id, onClose }: { id: number; onClose: () => void }) {
 function EditForm({ data, self, onClose }: { data: WithEtag<StaffDetail>; self: boolean; onClose: () => void }) {
   const s = data.data;
   const run = useAction(updateStaff);
+  const again = useAction(resendInvite);
   const [name, setName] = useState(s.name);
   const [role, setRole] = useState(s.role);
   const [perms, setPerms] = useState<Perms>(s.permissions);
@@ -200,11 +176,31 @@ function EditForm({ data, self, onClose }: { data: WithEtag<StaffDetail>; self: 
     for (const a of Object.keys(s.permissions) as Area[]) if (!perms[a]) out[a] = null;
     return out;
   };
-  const dirty = name !== s.name || role !== s.role || JSON.stringify(perms) !== JSON.stringify(s.permissions);
+  const dirty = name !== s.name || role !== s.role || !samePerms(perms, s.permissions);
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[13px] text-ink-2">{s.email}</p>
       {!s.is_active && <InlineAlert tone="warn">Deactivated: they cannot sign in.</InlineAlert>}
+      {s.is_active && s.pending && (
+        <InlineAlert
+          tone="warn"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              loading={again.pending}
+              onClick={async () => {
+                const r = await again.run({ id: s.id, name: s.name, email: s.email }, { silent: true });
+                if (r) notifyInvite(r, s, true);
+              }}
+            >
+              Resend invite
+            </Button>
+          }
+        >
+          They have not set a password yet. The invite link works for 7 days.
+        </InlineAlert>
+      )}
       <TextField label="Name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium">Role</span>
@@ -222,7 +218,7 @@ function EditForm({ data, self, onClose }: { data: WithEtag<StaffDetail>; self: 
       {role === 'staff' && <Matrix perms={perms} onChange={setPerms} />}
       <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row">
         {!self && (
-          <Button variant={s.is_active ? 'ghost' : 'outline'} className={s.is_active ? 'text-danger' : ''} onClick={() => (s.is_active ? setDeactivate(true) : run.run({ id: s.id, etag: data.etag, patch: { isActive: true } }))}>
+          <Button variant={s.is_active ? 'ghost' : 'outline'} className={s.is_active ? 'text-danger' : ''} loading={!s.is_active && run.pending} onClick={() => (s.is_active ? setDeactivate(true) : run.run({ id: s.id, self, etag: data.etag, patch: { isActive: true } }))}>
             {s.is_active ? 'Deactivate' : 'Reactivate'}
           </Button>
         )}
@@ -230,7 +226,7 @@ function EditForm({ data, self, onClose }: { data: WithEtag<StaffDetail>; self: 
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          <Button loading={run.pending} disabled={!dirty || !name.trim()} onClick={async () => (await run.run({ id: s.id, etag: data.etag, patch: { name: name.trim(), role, permissions: role === 'staff' ? permPatch() : undefined } })) && onClose()}>
+          <Button loading={run.pending} disabled={!dirty || !name.trim()} onClick={async () => (await run.run({ id: s.id, self, etag: data.etag, patch: { name: name.trim(), role, permissions: role === 'staff' ? permPatch() : undefined } })) && onClose()}>
             Save
           </Button>
         </div>
@@ -242,7 +238,7 @@ function EditForm({ data, self, onClose }: { data: WithEtag<StaffDetail>; self: 
         description="They are signed out everywhere and cannot sign in. Their past work stays in the activity log."
         confirmLabel="Deactivate"
         danger
-        onConfirm={() => run.run({ id: s.id, etag: data.etag, patch: { isActive: false } }).then(Boolean)}
+        onConfirm={() => run.run({ id: s.id, self, etag: data.etag, patch: { isActive: false } }).then(Boolean)}
       />
     </div>
   );

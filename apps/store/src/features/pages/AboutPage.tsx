@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLocation } from 'react-router';
+import { hasPage } from '../../app/links.ts';
 import { useConfig } from '../../data/queries.ts';
 import { cx } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
@@ -240,9 +241,11 @@ export default function AboutPage() {
             <ButtonLink to={firstCat ? `/c/${firstCat.slug}` : '/'} size="lg">
               Shop the store <Icon name="arrow" className="arr" />
             </ButtonLink>
-            <ButtonLink to="/pages/contact" variant="outline" size="lg">
-              Contact us
-            </ButtonLink>
+            {hasPage(cfg.data, 'contact') && (
+              <ButtonLink to="/pages/contact" variant="outline" size="lg">
+                Contact us
+              </ButtonLink>
+            )}
           </div>
         </div>
       </section>

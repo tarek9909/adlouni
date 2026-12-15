@@ -15,6 +15,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.sessions               TO 'role_
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.password_resets        TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.staff_permissions      TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.product_sizes          TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.product_slugs          TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.colours                TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.photos                 TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.stock                  TO 'role_app_rw';
@@ -37,12 +38,14 @@ GRANT SELECT, INSERT, UPDATE ON adlouni.oauth_connections        TO 'role_app_rw
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.oauth_codes      TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.oauth_tokens     TO 'role_app_rw';
 
--- Never deleted: hidden, deactivated, paused or cancelled instead
+-- Never deleted: hidden, deactivated, paused or cancelled instead.
+-- Exception (audit P9.1): categories, size sets, sizes and size charts may be deleted, but the API
+-- refuses while a product, order or stock row uses them.
 GRANT SELECT, INSERT, UPDATE ON adlouni.staff              TO 'role_app_rw';
-GRANT SELECT, INSERT, UPDATE ON adlouni.categories         TO 'role_app_rw';
-GRANT SELECT, INSERT, UPDATE ON adlouni.size_sets          TO 'role_app_rw';
-GRANT SELECT, INSERT, UPDATE ON adlouni.sizes              TO 'role_app_rw';
-GRANT SELECT, INSERT, UPDATE ON adlouni.size_charts        TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.categories         TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.size_sets          TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.sizes              TO 'role_app_rw';
+GRANT SELECT, INSERT, UPDATE, DELETE ON adlouni.size_charts        TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE ON adlouni.products           TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE ON adlouni.delivery_areas     TO 'role_app_rw';
 GRANT SELECT, INSERT, UPDATE ON adlouni.customers          TO 'role_app_rw';
@@ -74,6 +77,7 @@ GRANT SELECT ON adlouni.sizes                 TO 'role_app_ro';
 GRANT SELECT ON adlouni.size_charts           TO 'role_app_ro';
 GRANT SELECT ON adlouni.products              TO 'role_app_ro';
 GRANT SELECT ON adlouni.product_sizes         TO 'role_app_ro';
+GRANT SELECT ON adlouni.product_slugs         TO 'role_app_ro';
 GRANT SELECT ON adlouni.colours               TO 'role_app_ro';
 GRANT SELECT ON adlouni.photos                TO 'role_app_ro';
 GRANT SELECT ON adlouni.stock                 TO 'role_app_ro';

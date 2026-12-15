@@ -331,7 +331,7 @@ function ProductSummary({ product, cover, lowStock }: { product: ProductDetail; 
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
             <Badge tone={STATUS_TONE[product.status]}>{STATUS_LABEL[product.status]}</Badge>
             <span>
-              {product.colours.length ? `${product.colours.length} ${product.colours.length === 1 ? 'colour' : 'colours'}` : 'No colours'} ×{product.sizes.length} {product.sizes.length === 1 ? 'size' : 'sizes'}
+              {product.colours.length ? `${product.colours.length} ${product.colours.length === 1 ? 'colour' : 'colours'}` : 'No colours'} × {product.sizes.length} {product.sizes.length === 1 ? 'size' : 'sizes'}
             </span>
           </div>
         </div>

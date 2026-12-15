@@ -291,13 +291,15 @@ Category row (full, from POST/PATCH):
 - **If-Match checked (412).** Sets ETag.
 - Body: `patchOf(CategoryBody)` — same fields as POST, all optional, no defaults: `name`, `slug`, `parentId`, `imageKey`, `isVisible`.
 - 200: Category row (`is_visible` 0/1).
-- Errors: 404; 409 `conflict` ("A category cannot be its own parent.") if `parentId === id` (deeper cycles are not checked); 409 `slug_taken`; 412.
+- Errors: 404; 409 `conflict` ("A category cannot be its own parent."); 422 `parent_not_found`; 422 `parent_not_top_level` (the parent is itself inside another category: two levels only); 422 `category_has_children` (a category with sub-categories cannot go under another one); 409 `slug_taken`; 412. POST checks the same parent rules.
 
 #### PUT /categories/order
 - Body: `ids` int[] (1–500), the new order; position i gets `sort_order = i+1`. Unknown ids ignored.
 - 204, empty body.
 
-No DELETE for categories.
+#### DELETE /categories/:id
+- Deletes a category nothing uses; the picture files go with it. 204, empty body. Logged as `category` / `delete`.
+- Errors: 404; 409 `category_in_use` (products are in it, or a promotion or code is aimed at it; `details` has the counts); 409 `category_has_children`.
 
 ### 3.2 Size sets — `/api/v1/admin/size-sets`
 
@@ -336,7 +338,11 @@ Size set object:
 - Body: `ids` int[] (1–500) size ids in new order (ids not in this set ignored).
 - 200: SizeSet (unlike categories, returns the object, not 204).
 
-No DELETE for size sets or sizes.
+#### DELETE /size-sets/:id
+- Deletes a set nothing uses, with its sizes. 204. Errors: 404; 409 `size_set_in_use` (products use it); 409 `size_in_use` (a size is still referenced by stock, a product or an order line).
+
+#### DELETE /size-sets/:id/sizes/:sizeId
+- 200: the SizeSet. Errors: 404; 409 `size_in_use` (a product offers it, stock is kept for it or an order line names it; `details` = `{ products, stock, orders }`); 409 `last_size` (a set keeps at least one size).
 
 ### 3.3 Size charts — `/api/v1/admin/size-charts`
 
@@ -354,6 +360,9 @@ Note request key is `table`, response key is `table_json`.
 ```json
 { "items": [ { "id": 2, "name": "Hoodies", "table_json": { "columns": ["Chest cm", "Length cm"], "rows": [ { "size": "M", "values": ["104", "70"] } ] }, "notes": null, "created_at": "2026-11-01T10:00:00.000Z", "updated_at": "2026-11-01T10:00:00.000Z" } ] }
 ```
+
+#### DELETE /size-charts/:id
+- 204. Errors: 404; 409 `size_chart_in_use` (products show it).
 
 #### POST /size-charts
 - Body: `name` string trimmed 1–120 (required); `table` object (required): `columns` string[] 1–10 (each max 40), `rows` array 1–40 of `{ size: string max 20, values: string[] (each max 20) }`; `notes` string max 2000 | null (optional). (Values array length is not checked against columns.)
@@ -450,6 +459,7 @@ Permission: `requireArea('products')` for every route.
 
 ### PATCH /products/:id
 - **If-Match checked (412).** Sets ETag.
+- A new title changes the slug; the old slug is kept in `product_slugs` and the store redirects it (301; the JSON endpoint answers the product itself, whose `slug` is the current one). Changing `sizeSetId` is refused with 409 `stock_exists` (stock above 0 or held) or 409 `size_set_ordered` (an order names the product); allowed otherwise, and it offers every size of the new set. Product detail has `size_set_lock`: `'stock' | 'orders' | null`.
 - Body: `patchOf(ProductBody without sizeIds, colours)` — `title, slug, description, fabricCare, categoryId, sizeSetId, priceCents, costCents, status, isFeatured, sizeGuideOn, sizeChartId`, **all optional, no defaults**. Sizes/colours/stock/photos have their own endpoints.
 - Changing `sizeSetId` deletes all offered sizes and stock rows (then re-add sizes via PUT `/sizes`); refused if any stock has on_hand or reserved > 0.
 - Setting `status: 'published'` sets `published_at` the first time.
@@ -464,7 +474,7 @@ Permission: `requireArea('products')` for every route.
 
 ### POST /products/:id/colours
 - Body: `name` string trimmed 1–60, `hex` `/^#[0-9A-Fa-f]{6}$/` (both required). Appended at the end; stock rows created.
-- 201: Product detail. Errors: 404; 409 `duplicate_colour`.
+- 201: Product detail plus `movedStock: { colour, pieces }`: the first colour of an uncoloured product takes over its "No colour" stock (`pieces` > 0 says how many moved). A product with colours never has no-colour stock rows. Errors: 404; 409 `duplicate_colour`.
 
 ### PATCH /products/:id/colours/:colourId
 - Body (all optional): `name` string trimmed 1–60; `hex` `#RRGGBB`; `sortOrder` int 0–1000.
@@ -472,7 +482,7 @@ Permission: `requireArea('products')` for every route.
 
 ### DELETE /products/:id/colours/:colourId
 - Deletes the colour. (The handler does not delete stock rows itself; whether they cascade or the delete fails with 409 `in_use` depends on the DB foreign key, which was not found in the API source.)
-- 200: Product detail (not 204).
+- 200: Product detail (not 204). Removing the last colour is allowed: the no-colour stock rows (0 on hand) come back so stock can still be saved.
 - Errors: 404; 409 `stock_reserved` ("Open orders are holding this colour. Ship or cancel them first.").
 
 ### PUT /products/:id/stock
@@ -485,7 +495,7 @@ Permission: `requireArea('products')` for every route.
 ```
 
 ### POST /products/:id/duplicate
-- No body. Copies product fields, sizes and colours (stock at 0, **no photos**). Title `"<title> (copy)"`, status `draft`, not featured.
+- Body (optional): `sizeSetId` int>0: the copy uses that size set and offers all its sizes. Copies product fields, sizes and colours (stock at 0, **no photos**). Title `"<title> (copy)"`, status `draft`, not featured.
 - 201: Product detail of the **new** product. 404 if source missing.
 
 ### POST /products/bulk
@@ -507,8 +517,9 @@ Permission: `requireArea('products')` for every route.
 - 200: Product detail.
 
 ### PATCH /products/:id/photos/:photoId
-- Body (all optional): `isCover` literal `true` only (makes this the single cover); `colourId` int>0 | null (link/unlink colour).
-- 200: Product detail. Errors: 404 (photo or colour).
+- Body (all optional): `isCover` literal `true` only (makes this the single cover); `colourId` int>0 | null (link/unlink colour); `kind` `'product'|'lifestyle'`.
+- The cover must be a product shot: `isCover` on a worn (`lifestyle`) photo is 422 `cover_not_product_shot`. Marking the cover itself as worn passes the cover to the next product shot. A worn photo is never made the cover by an upload; deleting the cover hands it to the next product shot.
+- 200: Product detail. Errors: 404 (photo or colour); 422.
 
 ### DELETE /products/:id/photos/:photoId
 - Deletes the photo and its files; if it was the cover, the next by sort_order becomes cover.
@@ -1158,6 +1169,9 @@ Notes: `gross_cents` = goods before item promotions; `promo_savings_cents` = ite
 | 11 | POST | /categories | catalog edit | | |
 | 12 | PATCH | /categories/:id | catalog edit | yes | 412 |
 | 13 | PUT | /categories/order | catalog edit | | |
+| 13a | DELETE | /categories/:id | catalog edit | | |
+| 19a | DELETE | /size-sets/:id, /size-sets/:id/sizes/:sizeId | catalog edit | | |
+| 22a | DELETE | /size-charts/:id | catalog edit | | |
 | 14 | GET | /size-sets | catalog view | | |
 | 15 | POST | /size-sets | catalog edit | | |
 | 16 | POST | /size-sets/:id/sizes | catalog edit | | |

@@ -36,6 +36,7 @@ export default function MenuDrawer({ open, onClose }: { open: boolean; onClose: 
               <div key={c.id} style={at()}>
                 <Link className="mnu-big" to={`/c/${c.slug}`} onClick={onClose}>
                   {c.name}
+                  {c.product_count ? <sup className="sup num">{c.product_count}</sup> : null}
                 </Link>
                 {subs.length > 0 && (
                   <span className="mnu-sub">

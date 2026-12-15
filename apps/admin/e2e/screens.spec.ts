@@ -79,10 +79,10 @@ test('products: filters, bulk feature and unfeature, edit price with conflict pr
   const price = page.getByLabel('Price');
   const old = await price.inputValue();
   await price.fill('77.50');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save product' }).click();
   await toast(page, 'Product saved');
   await price.fill(old);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save product' }).click();
   await toast(page, 'Product saved');
 });
 

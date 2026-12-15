@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { api } from './api.ts';
+import { api, ApiError } from './api.ts';
 import type { CartLine } from './cart.ts';
 import type { Card, Home, Product, Quote, StoreConfig, Tracking } from './types.ts';
 
@@ -26,26 +26,39 @@ export const listQuery = (f: ListFilters) => ({ category: f.category, sale: f.sa
 
 /** The filters a list page's address asks for: /sale and /c/:slug with ?sizes, colours, min, max, sale, stock, sort. */
 export function listFiltersFromUrl(pathname: string, params: URLSearchParams): ListFilters {
-  const m = /^\/c\/([^/]+)\/?$/.exec(pathname);
+  // /sale/ is /sale (the server redirects, but a link typed or pasted by hand lands here first)
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const m = /^\/c\/([^/]+)$/.exec(path);
   const csv = (k: string) => (params.get(k) ?? '').split(',').filter(Boolean).join(',') || undefined;
   const toCents = (s: string | null) => (s && Number(s) >= 0 ? Math.round(Number(s) * 100) : undefined);
   return {
     category: m ? decodeURIComponent(m[1]!) : undefined,
-    sale: pathname === '/sale' || params.get('sale') === '1',
+    sale: path === '/sale' || params.get('sale') === '1',
     sizes: csv('sizes'),
     colours: csv('colours'),
     minPrice: toCents(params.get('min')),
     maxPrice: toCents(params.get('max')),
-    sort: params.get('sort') ?? 'newest',
+    // an empty ?sort= counts as newest too (early.js does the same, so its request is not wasted)
+    sort: params.get('sort') || 'newest',
     inStock: params.get('stock') === '1',
   };
+}
+
+/** One page of a product list. The first page also says how many pieces match and which sizes and colours they offer. */
+export interface ListPageData {
+  items: Card[];
+  nextCursor: string | null;
+  /** pieces matching the filters, all pages together (first page only; missing from an older server) */
+  total?: number;
+  /** sizes (ids) and colours (names) the matching pieces offer, ignoring the size and colour choices themselves */
+  facets?: { sizes: number[]; colours: string[] };
 }
 
 export function useProductList(f: ListFilters, enabled = true) {
   const query = listQuery(f);
   const q = useInfiniteQuery({
     queryKey: ['products', query],
-    queryFn: ({ pageParam, signal }) => api.get<{ items: Card[]; nextCursor: string | null }>('/products', { ...query, cursor: pageParam ?? undefined }, signal),
+    queryFn: ({ pageParam, signal }) => api.get<ListPageData>('/products', { ...query, cursor: pageParam ?? undefined }, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (p) => p.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
@@ -77,8 +90,17 @@ export const useSearch = (q: string, limit = 24) =>
 export const usePage = (slug: string) =>
   useQuery({ queryKey: ['page', slug], queryFn: ({ signal }) => api.get<{ slug: string; title: string; body_markdown: string }>(`/pages/${encodeURIComponent(slug)}`, undefined, signal), staleTime: 5 * 60_000, retry: false });
 
+/** Retry rule for the order page: never for a missing order, otherwise twice. */
+export const trackingRetry = (failures: number, err: unknown) => !(err instanceof ApiError && err.status === 404) && failures < 2;
+
 export const useTracking = (token: string) =>
-  useQuery({ queryKey: ['track', token], queryFn: ({ signal }) => api.get<Tracking>(`/orders/track/${token}`, undefined, signal), refetchInterval: 60_000, retry: false });
+  useQuery({
+    queryKey: ['track', token],
+    queryFn: ({ signal }) => api.get<Tracking>(`/orders/track/${token}`, undefined, signal),
+    refetchInterval: 60_000,
+    // a missing order stays missing; a failed refresh is tried twice more before the page says so
+    retry: trackingRetry,
+  });
 
 /** Server quote for the cart: the only source of prices, savings and totals. */
 export function useQuote(lines: CartLine[], opts: { areaId?: number; code?: string; phone?: string; enabled?: boolean } = {}) {

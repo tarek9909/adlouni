@@ -167,6 +167,9 @@
 .lsort .select { width: auto; min-width: 196px; height: 42px; border-radius: 21px; padding-left: 18px; font-size: 14px; }
 .lbody { padding-block: clamp(28px, 4vw, 52px) clamp(64px, 8vw, 120px); }
 .lmore { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 64px; }
+.lmore-bar { width: 220px; height: 2px; background: var(--line); }
+.lmore-bar i { display: block; height: 100%; background: var(--ink); transition: width var(--t-2) var(--ease); }
+.lmore-err { font-size: 14px; color: var(--danger, #a3362b); text-align: center; }
 
 /* filters drawer */
 

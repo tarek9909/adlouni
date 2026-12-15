@@ -39,12 +39,18 @@ function scan(root: ParentNode = document) {
   tick();
 }
 
+/** The banner's scroll progress (--hp, 0 to 1) drives its zoom and fade: set while motion is allowed, and removed for visitors who ask for reduced motion. */
+export function setHeroProgress(hero: HTMLElement, y: number, still: boolean) {
+  if (still) hero.style.removeProperty('--hp');
+  else hero.style.setProperty('--hp', clamp(y / (hero.offsetHeight || 1)).toFixed(3));
+}
+
 export function tick() {
   raf = 0;
   const y = window.scrollY;
   const vh = window.innerHeight;
   const hero = document.querySelector<HTMLElement>('.hero');
-  if (hero) hero.style.setProperty('--hp', clamp(y / (hero.offsetHeight || 1)).toFixed(3));
+  if (hero) setHeroProgress(hero, y, reduced());
   if (reduced()) return;
   for (const { el, ws } of inks) {
     const r = el.getBoundingClientRect();

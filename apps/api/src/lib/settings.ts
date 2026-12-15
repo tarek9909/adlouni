@@ -12,12 +12,25 @@ export function isTimeZone(tz: string): boolean {
   }
 }
 
+/** An email address, or empty (the setting is optional). */
+const optionalEmail = z
+  .string()
+  .trim()
+  .max(190)
+  .refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email address.');
+/** A link that opens in a browser: http(s) only, so a saved link can never run script (javascript:, data:). */
+const webLink = z
+  .string()
+  .trim()
+  .max(400)
+  .refine((v) => v === '' || (/^https?:\/\//i.test(v) && URL.canParse(v)), 'Enter a full link starting with https://');
+
 /** Every setting, its validation and its default. Stored one row per key in `settings`. */
 export const SettingsSchema = z.object({
   store: z
     .object({
       name: z.string().min(1).max(80),
-      contactEmail: z.string().max(190),
+      contactEmail: optionalEmail,
       whatsappNumber: z.string().max(20),
       // added after launch: a default keeps stored settings without it valid
       phone: z.string().max(30).default(''),
@@ -47,7 +60,7 @@ export const SettingsSchema = z.object({
         name: z.string().trim().min(1).max(80),
         address: z.string().trim().min(1).max(200),
         hours: z.string().trim().max(120).default(''),
-        mapUrl: z.union([z.literal(''), z.string().trim().url().max(400)]).default(''),
+        mapUrl: webLink.default(''),
       }),
     )
     .max(10)
@@ -55,7 +68,7 @@ export const SettingsSchema = z.object({
   lowStockThreshold: z.number().int().min(0).max(1000).default(3),
   refusalLimit: z.number().int().min(1).max(20).default(2),
   freeDeliveryThresholdCents: z.number().int().min(0).nullable().default(null),
-  ownerNotifyEmail: z.string().max(190).default(''),
+  ownerNotifyEmail: optionalEmail.default(''),
   templates: z
     .object({
       confirmOrder: z.string().max(1000),
@@ -74,11 +87,24 @@ export const SettingsSchema = z.object({
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingKey = keyof Settings;
 
+/**
+ * Values saved before the email and map-link checks existed (a typo'd address, a "www…" link)
+ * are blanked on read, so one old bad value does not make the whole group fall back to defaults.
+ */
+function blankInvalidLegacy(raw: Record<string, unknown>): void {
+  const bad = (schema: z.ZodType, v: unknown) => typeof v === 'string' && !schema.safeParse(v).success;
+  const store = raw.store as Record<string, unknown> | undefined;
+  if (store && bad(optionalEmail, store.contactEmail)) store.contactEmail = '';
+  if (bad(optionalEmail, raw.ownerNotifyEmail)) raw.ownerNotifyEmail = '';
+  if (Array.isArray(raw.branches)) for (const b of raw.branches as Array<Record<string, unknown>>) if (b && bad(webLink, b.mapUrl)) b.mapUrl = '';
+}
+
 export async function getSettings(q: Db | Tx = db, fresh = q !== db): Promise<Settings> {
   const load = async () => {
     const rows = await q.selectFrom('settings').select(['key', 'value_json']).execute();
     const raw: Record<string, unknown> = {};
     for (const r of rows) raw[r.key] = r.value_json;
+    blankInvalidLegacy(raw);
     // invalid stored values fall back to defaults rather than breaking the store
     const parsed = SettingsSchema.safeParse(raw);
     if (parsed.success) return parsed.data;

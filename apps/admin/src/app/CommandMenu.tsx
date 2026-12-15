@@ -1,6 +1,6 @@
 import { Dialog as RDialog } from 'radix-ui';
 import { ArrowRight, Plus, Search } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { can, useStaff } from '../auth/session.ts';
 import { cx } from '../lib/format.ts';
@@ -47,6 +47,12 @@ export function CommandMenu({ open, onOpenChange, links }: { open: boolean; onOp
     // pages and tasks whose name matches come first, then 'search for…' options
     return [...out, ...searches];
   }, [q, links, me]);
+
+  // arrow keys move the highlight; keep it on screen inside the scrolling list
+  const activeId = items[active] ? `cmd-${items[active]!.id}` : null;
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeId]);
 
   const choose = (it: Item | undefined) => {
     if (!it) return;

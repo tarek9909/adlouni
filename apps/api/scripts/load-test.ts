@@ -60,6 +60,6 @@ await run('cart quote', 1000, 50, () => post('/api/v1/cart/quote', { items: [lin
 const before = await (await fetch(`${BASE}/api/v1/products/sample-t-shirts-1`)).json();
 void before;
 const s = await run('place order (race, 30 at once)', 300, 30, (i) =>
-  post('/api/v1/orders', { name: 'Load Test', phone: `+9617${String(1000000 + i)}`, areaId: area.id, address: 'Load street 1', items: [line] }, { 'Idempotency-Key': randomUUID() }),
+  post('/api/v1/orders', { name: 'Load Test', phone: `+96171${String(100000 + (i % 900000))}`, areaId: area.id, address: 'Load street 1', items: [line] }, { 'Idempotency-Key': randomUUID() }),
 );
 console.log(`orders created: ${s.get(201) ?? 0}`);

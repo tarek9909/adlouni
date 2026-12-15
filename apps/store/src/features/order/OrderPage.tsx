@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { ApiError, errorText } from '../../data/api.ts';
+import { errorText } from '../../data/api.ts';
 import { useConfig, useTracking } from '../../data/queries.ts';
 import { cx, dateTime, money } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
 import { ButtonLink, ErrorBox, Icon, Lines, Skeleton } from '../../ui/kit.tsx';
 import '../../styles/routes/checkout.css';
+import { trackingView, whatsappLink } from './logic.ts';
 
 const STEPS = [
   { s: 'new', label: 'Order placed' },
@@ -18,8 +19,16 @@ const CLOSED: Record<string, string> = { cancelled: 'This order was cancelled.',
 /** Confirmation and tracking: no address or phone here, only the first name and area. */
 export default function OrderPage() {
   const { token = '' } = useParams();
-  const [params] = useSearchParams();
-  const placed = params.get('placed') === '1';
+  const [params, setParams] = useSearchParams();
+  // "Thank you" belongs to the first visit after placing the order: read it once, then take it out of the address
+  const [placed] = useState(() => params.get('placed') === '1');
+  useEffect(() => {
+    if (!params.has('placed')) return;
+    const next = new URLSearchParams(params);
+    next.delete('placed');
+    setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const cfg = useConfig();
   const q = useTracking(token);
   const [go, setGo] = useState(false);
@@ -30,7 +39,8 @@ export default function OrderPage() {
     const t = setTimeout(() => setGo(true), 250);
     return () => clearTimeout(t);
   }, [q.data]);
-  if (q.isLoading)
+  const view = trackingView(q);
+  if (view === 'loading')
     return (
       <div className="wrap od">
         <Skeleton style={{ height: 66, width: 66, borderRadius: '50%' }} />
@@ -38,7 +48,8 @@ export default function OrderPage() {
         <Skeleton style={{ height: 200, marginTop: 40 }} />
       </div>
     );
-  if (q.error instanceof ApiError && q.error.status === 404)
+  if (view === 'notfound') {
+    const wa = whatsappLink(cfg.data?.store.whatsappNumber, 'Hello, I cannot open my order link.');
     return (
       <div className="wrap empty empty-page">
         <p className="eyebrow">Order</p>
@@ -46,13 +57,19 @@ export default function OrderPage() {
           We can’t find <em>this order</em>
         </h1>
         <p className="muted">Check the link in your message, or contact us on WhatsApp.</p>
+        {wa && (
+          <a className="btn btn-out" href={wa} target="_blank" rel="noreferrer">
+            <Icon name="whatsapp" /> Message us on WhatsApp
+          </a>
+        )}
       </div>
     );
-  if (q.error || !q.data) return <ErrorBox message={errorText(q.error)} onRetry={() => q.refetch()} />;
+  }
+  if (view === 'error' || !q.data) return <ErrorBox message={errorText(q.error)} onRetry={() => q.refetch()} />;
   const o = q.data;
   const reached = new Map(o.history.map((h) => [h.status, h.at]));
   const current = STEPS.findIndex((x) => x.s === o.status);
-  const wa = cfg.data?.store.whatsappNumber?.replace(/\D/g, '');
+  const wa = whatsappLink(cfg.data?.store.whatsappNumber, `Hello, about my order ${o.number}`);
   const off = o.order_offer_cents + o.code_discount_cents;
 
   return (
@@ -87,6 +104,11 @@ export default function OrderPage() {
         </p>
       </div>
 
+      {view === 'stale' && (
+        <p className="hint" role="status">
+          Couldn’t refresh, retrying…
+        </p>
+      )}
       {CLOSED[o.status] ? (
         <p className="notice" style={{ marginBlock: 46, borderLeftColor: 'var(--gold)', background: 'var(--paper)' }}>
           {CLOSED[o.status]}
@@ -114,7 +136,8 @@ export default function OrderPage() {
           </h2>
           <ul className="sls">
             {o.items.map((it, i) => (
-              <li key={i} className="sl" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
+              <li key={i} className="sl">
+                <span className="ph ph-tile r-45">{it.image && <img className="pack" src={it.image} alt="" loading="lazy" />}</span>
                 <span className="sl-t">
                   {it.title}
                   <em>
@@ -158,7 +181,7 @@ export default function OrderPage() {
             <p className="muted">Exchanges are easy. Message us and we swap it.</p>
           </div>
           {wa && (
-            <a className="btn btn-out btn-block" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello, about my order ${o.number}`)}`} target="_blank" rel="noreferrer">
+            <a className="btn btn-out btn-block" href={wa} target="_blank" rel="noreferrer">
               <Icon name="whatsapp" /> Ask on WhatsApp
             </a>
           )}

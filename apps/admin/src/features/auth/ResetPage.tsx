@@ -25,7 +25,7 @@ export default function ResetPage() {
     setError(null);
     try {
       await api.post('/auth/reset', { token, password });
-      toast.success('Password saved. Sign in with your new password.');
+      toast.success('Password saved. Sign in with it.');
       navigate('/login', { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -35,7 +35,7 @@ export default function ResetPage() {
   }
 
   return (
-    <AuthShell title="Set a new password" subtitle="Use at least 10 characters.">
+    <AuthShell title="Choose your password" subtitle="Use at least 10 characters. Staff invited to the dashboard set their first password here too.">
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {error && (
           <InlineAlert tone="danger">

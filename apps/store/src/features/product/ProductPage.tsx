@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { ApiError, errorText } from '../../data/api.ts';
+import { PageLink } from '../../app/PageLink.tsx';
 import { useProduct } from '../../data/queries.ts';
 import type { Product } from '../../data/types.ts';
 import { timeLeft } from '../../lib/format.ts';
@@ -13,6 +14,7 @@ import '../../styles/routes/product.css';
 
 export default function ProductPage() {
   const { slug = '' } = useParams();
+  const { search } = useLocation();
   const q = useProduct(slug);
   if (q.isLoading) return <ProductSkeleton />;
   if (q.error instanceof ApiError && q.error.status === 404)
@@ -28,8 +30,20 @@ export default function ProductPage() {
         </ButtonLink>
       </div>
     );
-  if (q.error || !q.data) return <ErrorBox message={errorText(q.error)} onRetry={() => q.refetch()} />;
-  return <View key={q.data.id} p={q.data} />;
+  // the error page is for when there is nothing to show; a failed refresh keeps the piece (audit P2.1)
+  if (!q.data) return <ErrorBox message={errorText(q.error)} onRetry={() => q.refetch()} />;
+  // an old address of a renamed product answers with the product: show it under its current address (audit P9.2)
+  if (q.data.slug && q.data.slug !== slug) return <Navigate to={`/products/${q.data.slug}${search}`} replace />;
+  return (
+    <>
+      {q.isError && (
+        <p className="hint wrap" role="status" style={{ paddingBlock: 8 }}>
+          Couldn’t refresh, retrying…
+        </p>
+      )}
+      <View key={q.data.id} p={q.data} />
+    </>
+  );
 }
 
 function ProductSkeleton() {
@@ -230,11 +244,11 @@ function View({ p }: { p: Product }) {
   return (
     <div className="pp">
       <div className="wrap">
-        <Crumbs items={[{ to: `/c/${p.category.slug}`, label: p.category.name }, { label: p.title }]} />
+        <Crumbs items={[...(p.category ? [{ to: `/c/${p.category.slug}`, label: p.category.name }] : []), { label: p.title }]} />
         <div className="pp-in">
           <Gallery p={p} colourId={colourId} onColour={setColourId} />
           <div className="pp-panel" ref={buyRef}>
-            <Eyebrow rv={false}>{p.category.name}</Eyebrow>
+            {p.category && <Eyebrow rv={false}>{p.category.name}</Eyebrow>}
             <h1 className="d2 pp-title">{p.title}</h1>
             {p.description && <p className="lead pp-desc">{p.description.split('\n')[0]}</p>}
             {ends && (
@@ -287,9 +301,9 @@ function View({ p }: { p: Product }) {
                 <div className="acc-body">
                   <p>
                     We deliver across Lebanon. The fee depends on your region and is shown at checkout. Pay in cash when your order arrives.{' '}
-                    <Link className="ul" to="/pages/delivery">
+                    <PageLink slug="delivery" className="ul">
                       More about delivery
-                    </Link>
+                    </PageLink>
                   </p>
                 </div>
               </details>
@@ -300,9 +314,9 @@ function View({ p }: { p: Product }) {
                 <div className="acc-body">
                   <p>
                     Wrong size? We swap it.{' '}
-                    <Link className="ul" to="/pages/returns">
+                    <PageLink slug="returns" className="ul">
                       Our exchange policy
-                    </Link>
+                    </PageLink>
                   </p>
                 </div>
               </details>
@@ -345,16 +359,18 @@ function View({ p }: { p: Product }) {
         <section className="sec pp-rel">
           <div className="wrap">
             <SectionHead
-              eyebrow={`More ${p.category.name.toLowerCase()}`}
+              eyebrow={p.category ? `More ${p.category.name.toLowerCase()}` : 'More pieces'}
               lines={[
                 <>
                   You may also <em>like</em>
                 </>,
               ]}
               right={
-                <Link className="lnk" to={`/c/${p.category.slug}`}>
-                  View all <Icon name="arrow" />
-                </Link>
+                p.category && (
+                  <Link className="lnk" to={`/c/${p.category.slug}`}>
+                    View all <Icon name="arrow" />
+                  </Link>
+                )
               }
             />
             <ProductGrid items={p.related} />

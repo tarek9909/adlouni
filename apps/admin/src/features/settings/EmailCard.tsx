@@ -6,8 +6,9 @@ import { defineAction, useAction } from '../../data/actions.ts';
 import { api } from '../../data/api.ts';
 import { Button } from '../../ui/button.tsx';
 import { TextField } from '../../ui/fields.tsx';
-import { Badge, Card, InlineAlert, Skeleton } from '../../ui/layout.tsx';
+import { Badge, Card, ErrorState, InlineAlert, Skeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog } from '../../ui/overlay.tsx';
+import { isEmail } from './validate.ts';
 
 interface EmailView {
   gmailAddress: string;
@@ -50,6 +51,18 @@ const testEmail = defineAction({
  * Settings → Email: connect the Gmail account the store sends from (campaign codes, staff
  * notices). Google needs an "app password" for this, not the account's normal password.
  */
+/** Everything the store sends by email, so the owner knows what turning it on (or off) changes. */
+export const EMAIL_KINDS =
+  'It sends: order messages and code offers to customers, campaign codes, and notices to staff and you (invites, password resets, new orders, low stock).';
+
+/** Gmail connected, server email (SMTP) on, or off. */
+export function emailBadge(mode: EmailView['mode'] | undefined) {
+  if (mode === 'gmail') return <Badge tone="ok">Gmail connected</Badge>;
+  if (mode === 'server' || mode === 'test') return <Badge tone="ok">Server email on</Badge>;
+  if (mode === 'off') return <Badge>Not connected</Badge>;
+  return undefined;
+}
+
 export function EmailCard({ ownerEmail }: { ownerEmail: string }) {
   const q = useQuery({ queryKey: key, queryFn: ({ signal }) => api.get<EmailView>('/settings/email', { signal }) });
   const save = useAction(saveEmail);
@@ -64,7 +77,10 @@ export function EmailCard({ ownerEmail }: { ownerEmail: string }) {
     if (q.data) setV({ gmailAddress: q.data.gmailAddress, fromName: q.data.fromName, senderAddress: q.data.senderAddress, appPassword: '' });
   }, [q.data]);
 
-  const connected = q.data?.mode === 'gmail';
+  const mode = q.data?.mode;
+  const connected = mode === 'gmail';
+  // email already goes out through the server's own mail setup (SMTP): not Gmail, but not off either
+  const serverMail = mode === 'server' || mode === 'test';
 
   async function submit() {
     setError(null);
@@ -84,9 +100,11 @@ export function EmailCard({ ownerEmail }: { ownerEmail: string }) {
           <Mail className="size-4" /> Email (Gmail)
         </span>
       }
-      actions={connected ? <Badge tone="ok">Connected</Badge> : <Badge>Not connected</Badge>}
+      actions={emailBadge(mode)}
     >
-      {!q.data ? (
+      {q.error && !q.data ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : !q.data ? (
         <Skeleton className="h-40" />
       ) : connected && !editing ? (
         <div className="flex flex-col gap-4">
@@ -94,7 +112,7 @@ export function EmailCard({ ownerEmail }: { ownerEmail: string }) {
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />
             <span>
               Emails go out from <span className="font-medium">{q.data.senderAddress || q.data.gmailAddress}</span>
-              {q.data.senderAddress && <> (sent through {q.data.gmailAddress})</>} as “{q.data.fromName}”: campaign codes to customers, and notices to staff.
+              {q.data.senderAddress && <> (sent through {q.data.gmailAddress})</>} as “{q.data.fromName}”. {EMAIL_KINDS}
             </span>
           </p>
           <div className="flex flex-wrap items-end gap-2">
@@ -116,6 +134,20 @@ export function EmailCard({ ownerEmail }: { ownerEmail: string }) {
       ) : (
         <div className="flex flex-col gap-4">
           {error && <InlineAlert tone="danger">{error}</InlineAlert>}
+          {serverMail && (
+            <div className="flex flex-col gap-3 rounded-sm border border-line p-3">
+              <p className="flex items-start gap-2 text-sm">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />
+                <span>Email is on: it goes out through the server’s own mail setup, not Gmail. {EMAIL_KINDS} Connect Gmail below only if you want it to come from your own address.</span>
+              </p>
+              <div className="flex flex-wrap items-end gap-2">
+                <TextField label="Send a test to" type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} className="min-w-56 flex-1" />
+                <Button variant="outline" loading={test.pending} disabled={!isEmail(testTo)} onClick={() => test.run({ to: testTo.trim() })}>
+                  Send test
+                </Button>
+              </div>
+            </div>
+          )}
           <ol className="list-decimal space-y-1 rounded-sm bg-muted px-4 py-3 pl-8 text-[13px] text-ink-2">
             <li>Use a Gmail account with 2-Step Verification turned on.</li>
             <li>

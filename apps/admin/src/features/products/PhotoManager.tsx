@@ -9,6 +9,7 @@ import { useAction } from '../../data/actions.ts';
 import type { WithEtag } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
 import { cx } from '../../lib/format.ts';
+import { Switch } from '../../ui/fields.tsx';
 import { Card, EmptyState } from '../../ui/layout.tsx';
 import { ConfirmDialog, Menu } from '../../ui/overlay.tsx';
 import { deletePhoto, reorderPhotos, storeProduct, updatePhoto, uploadPhotos } from './actions.ts';
@@ -18,14 +19,14 @@ type Photo = ProductDetail['photos'][number];
 const MAX_MB = 15;
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/tiff';
 
-function SortablePhoto({ p, product, canEdit, onDelete }: { p: Photo; product: ProductDetail; canEdit: boolean; onDelete: (p: Photo) => void }) {
+function SortablePhoto({ p, position, product, canEdit, onDelete }: { p: Photo; position: number; product: ProductDetail; canEdit: boolean; onDelete: (p: Photo) => void }) {
   const qc = useQueryClient();
   const update = useAction(updatePhoto);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: p.id, disabled: !canEdit });
   const colour = product.colours.find((c) => c.id === p.colour_id);
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cx('group relative overflow-hidden rounded-sm border border-line bg-muted', isDragging && 'z-10 opacity-80 shadow-lg')}>
-      <img src={p.urls.small} alt={`Photo ${p.sort_order}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" draggable={false} />
+      <img src={p.urls.small} alt={`Photo ${position}${colour ? `, ${colour.name}` : ''}${p.kind === 'lifestyle' ? ', worn by a model' : ''}`} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover" draggable={false} />
       {p.is_cover && (
         <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-xs bg-primary px-1.5 py-0.5 text-[11px] font-medium text-white">
           <Star className="size-3 fill-current" /> Cover
@@ -51,7 +52,8 @@ function SortablePhoto({ p, product, canEdit, onDelete }: { p: Photo; product: P
             <Menu
               label="Photo actions"
               items={[
-                { label: 'Make cover', hidden: p.is_cover, onSelect: () => update.run({ id: product.id, photoId: p.id, isCover: true }, { onSuccess: (d) => storeProduct(qc, d), silent: true }) },
+                // the cover is always a product shot (the API refuses a worn photo)
+                { label: 'Make cover', hidden: p.is_cover || p.kind === 'lifestyle', onSelect: () => update.run({ id: product.id, photoId: p.id, isCover: true }, { onSuccess: (d) => storeProduct(qc, d), silent: true }) },
                 ...product.colours.map((c) => ({
                   label: `Show for ${c.name}`,
                   hidden: c.id === p.colour_id,
@@ -87,6 +89,8 @@ export function PhotoManager({ product, canEdit }: { product: ProductDetail; can
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [drag, setDrag] = useState(false);
+  // "Worn by a model": the next upload is of someone wearing the piece, not a product shot (audit P3.13)
+  const [worn, setWorn] = useState(false);
   const [toDelete, setToDelete] = useState<Photo | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -112,7 +116,7 @@ export function PhotoManager({ product, canEdit }: { product: ProductDetail; can
     // batches of 4 keep each request small on mobile data and show progress
     for (let i = 0; i < ok.length; i += 4) {
       const batch = ok.slice(i, i + 4);
-      const r = await upload.run({ id: product.id, files: batch }, { silent: i + 4 < ok.length, onSuccess: (d) => storeProduct(qc, d) });
+      const r = await upload.run({ id: product.id, files: batch, kind: worn ? 'lifestyle' : 'product' }, { silent: i + 4 < ok.length, onSuccess: (d) => storeProduct(qc, d) });
       if (!r) break;
       setUploading({ done: Math.min(i + 4, ok.length), total: ok.length });
     }
@@ -138,16 +142,21 @@ export function PhotoManager({ product, canEdit }: { product: ProductDetail; can
     <Card title={`Photos (${photos.length})`} actions={canEdit && photos.length > 1 ? <span className="hidden text-[12px] text-ink-3 sm:inline">Drag to reorder. The first photo is not always the cover.</span> : undefined}>
       <div id="photos" className="scroll-mt-20" />
       {canEdit && (
-        <p className="mb-3 text-[13px] text-ink-2">
-          Photos of someone wearing the piece: open the photo’s menu and choose <span className="font-medium">Mark as worn by a model</span>. The store shows them when a shopper points at the product, in “On the body”, and in the home page lookbook.
-        </p>
+        <div className="mb-3 flex flex-col gap-2">
+          <Switch
+            checked={worn}
+            onChange={setWorn}
+            label="Worn by a model"
+            description="Turn on before adding photos of someone wearing the piece. The store shows them when a shopper points at the product, in “On the body” and in the home page lookbook. The cover is always a product shot."
+          />
+        </div>
       )}
       {photos.length === 0 && !canEdit && <EmptyState title="No photos yet" />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {photos.map((p) => (
-              <SortablePhoto key={p.id} p={p} product={product} canEdit={canEdit} onDelete={setToDelete} />
+            {photos.map((p, i) => (
+              <SortablePhoto key={p.id} p={p} position={i + 1} product={product} canEdit={canEdit} onDelete={setToDelete} />
             ))}
             {canEdit && (
               <li>
@@ -177,7 +186,7 @@ export function PhotoManager({ product, canEdit }: { product: ProductDetail; can
                       <ImagePlus className="size-6" strokeWidth={1.5} />
                       <span>
                         <span className="font-medium text-ink">Add photos</span>
-                        <span className="block text-[12px] text-ink-3">Drop or tap · up to {MAX_MB} MB each</span>
+                        <span className="block text-[12px] text-ink-3">{worn ? 'Worn by a model' : 'Product shot'} · up to {MAX_MB} MB each</span>
                       </span>
                     </>
                   )}

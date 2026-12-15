@@ -7,33 +7,21 @@ import { useAction } from '../../data/actions.ts';
 import { api, type WithEtag } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
 import { useCategories, useSizeCharts, useSizeSets } from '../../domain/catalog.ts';
+import { Field, Select } from '../../ui/fields.tsx';
 import { useForm, useUnsavedGuard } from '../../lib/hooks.ts';
 import { dateTime } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
 import { Badge, Card, ErrorState, InlineAlert, PageHeader, PageSkeleton } from '../../ui/layout.tsx';
-import { Menu } from '../../ui/overlay.tsx';
+import { Dialog, Menu } from '../../ui/overlay.tsx';
 import { duplicateProduct, storeProduct, updateProduct } from './actions.ts';
 import { PhotoManager } from './PhotoManager.tsx';
-import { DetailsCard, PriceCard, SizeGuideCard, validateProduct, type ProductFormValues } from './ProductFields.tsx';
-import { StockSection } from './StockSection.tsx';
+import { changedByOthers, toForm } from './form.ts';
+import type { ProductFormValues } from './ProductFields.tsx';
+import { DetailsCard, PriceCard, SizeGuideCard, SizeSetSelect, validateProduct, VisibilityCard } from './ProductFields.tsx';
+import { StockSection, useStockEditor } from './StockSection.tsx';
 import { STATUS_LABEL, STATUS_TONE, type ProductDetail } from './types.ts';
 
 const STORE_URL = (import.meta.env.VITE_STORE_URL as string | undefined) ?? 'http://localhost:5175';
-
-const toForm = (p: ProductDetail): ProductFormValues => ({
-  title: p.title,
-  slug: p.slug,
-  description: p.description ?? '',
-  fabricCare: p.fabric_care ?? '',
-  categoryId: p.category_id,
-  sizeSetId: p.size_set_id,
-  priceCents: p.price_cents,
-  costCents: p.cost_cents,
-  status: p.status,
-  isFeatured: p.is_featured,
-  sizeGuideOn: p.size_guide_on,
-  sizeChartId: p.size_chart_id,
-});
 
 export default function ProductPage() {
   const id = Number(useParams().id);
@@ -63,14 +51,24 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
   const update = useAction(updateProduct);
   const dup = useAction(duplicateProduct);
   const base = useRef(p.updated_at);
+  // the main form's fields as last saved or loaded; "someone else saved" is judged on these alone
+  const known = useRef(toForm(p));
   const [stale, setStale] = useState(false);
-  const guard = useUnsavedGuard(form.dirty);
+  const stock = useStockEditor(p);
+  const sizeSets = useSizeSets();
+  const [dupOpen, setDupOpen] = useState(false);
+  const [dupSet, setDupSet] = useState<number | null>(null);
+  // typed stock counts too: leaving the page asks first (audit P3.8)
+  const guard = useUnsavedGuard(form.dirty || stock.dirty);
 
-  // someone else (or a sub-section save) changed the main fields: refresh the form if it is untouched
+  // Someone else changed the main fields: refresh the form if it is untouched, else warn. Your own stock,
+  // photo, colour and size saves also move updated_at but change none of these fields, so they are ignored (P3.7).
   useEffect(() => {
     if (p.updated_at === base.current) return;
     base.current = p.updated_at;
-    if (!form.dirty) form.reset(toForm(p));
+    if (!changedByOthers(known.current, p)) return;
+    known.current = toForm(p);
+    if (!form.dirty) form.reset(known.current);
     else setStale(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.updated_at]);
@@ -90,6 +88,7 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
     if ('description' in c) patch.description = v.description.trim() || null;
     if ('fabricCare' in c) patch.fabricCare = v.fabricCare.trim() || null;
     if ('categoryId' in c) patch.categoryId = v.categoryId;
+    if ('sizeSetId' in c) patch.sizeSetId = v.sizeSetId!;
     if ('priceCents' in c) patch.priceCents = v.priceCents;
     if ('costCents' in c) patch.costCents = v.costCents;
     if ('status' in c) patch.status = v.status;
@@ -101,17 +100,23 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
     const r = await update.run({ id: p.id, patch, etag: data.etag }, { onFieldErrors: form.setServerErrors });
     if (r) {
       base.current = r.updated_at;
+      known.current = toForm(r);
       storeProduct(qc, r);
-      form.reset(toForm(r));
+      form.reset(known.current);
       setStale(false);
     }
   }
+
+  const discardAll = () => {
+    form.reset(toForm(p));
+    stock.discard();
+  };
 
   const v = form.values;
   const totalAvailable = p.stock.reduce((a, s) => a + s.available, 0);
 
   return (
-    <div className="pb-20">
+    <div className="pb-28">
       {guard.dialog}
       <PageHeader
         back={{ to: '/products', label: 'Products' }}
@@ -138,13 +143,10 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
                   {
                     label: 'Duplicate',
                     icon: <Copy className="size-4" />,
-                    onSelect: () =>
-                      dup.run({ id: p.id, title: p.title }, {
-                        onSuccess: (n) => {
-                          storeProduct(qc, n);
-                          navigate(`/products/${n.id}`);
-                        },
-                      }),
+                    onSelect: () => {
+                      setDupSet(p.size_set_id);
+                      setDupOpen(true);
+                    },
                   },
                 ]}
               />
@@ -180,12 +182,23 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
       )}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          <DetailsCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
+          <DetailsCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} renameHint />
           <PhotoManager product={p} canEdit={canEdit} />
-          <StockSection product={p} canEdit={canEdit} lowStock={me.store?.lowStockThreshold ?? 3} />
+          <StockSection product={p} canEdit={canEdit} lowStock={me.store?.lowStockThreshold ?? 3} editor={stock} />
         </div>
         <div className="flex flex-col gap-4">
+          <VisibilityCard v={v} set={form.set} disabled={!canEdit} />
           <PriceCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
+          <Card title="Size set">
+            <SizeSetSelect
+              value={v.sizeSetId}
+              onChange={(id) => form.set('sizeSetId', id)}
+              error={form.errors.sizeSetId}
+              disabled={!canEdit}
+              lock={p.size_set_lock}
+              hint={v.sizeSetId !== p.size_set_id ? 'Saving offers every size of the new set, with 0 in stock.' : undefined}
+            />
+          </Card>
           <SizeGuideCard v={v} set={form.set} errors={form.errors} disabled={!canEdit} />
           {v.status === 'published' && p.photos.length === 0 && (
             <Card>
@@ -194,19 +207,70 @@ function Editor({ data }: { data: WithEtag<ProductDetail> }) {
           )}
         </div>
       </div>
-      {canEdit && form.dirty && (
+      {canEdit && (form.dirty || stock.dirty) && (
         <div className="no-print fixed inset-x-0 bottom-0 z-30 animate-pop-in border-t border-line bg-card/95 backdrop-blur md:left-16 xl:left-60">
-          <div className="mx-auto flex max-w-[1400px] items-center justify-end gap-2 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
-            <span className="mr-auto hidden text-[13px] text-ink-2 sm:block">{Object.keys(form.errors).length ? <span className="text-danger">Some fields need attention.</span> : 'Unsaved changes'}</span>
-            <Button variant="outline" onClick={() => form.reset(toForm(p))}>
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-end gap-2 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
+            <span className="mr-auto hidden text-[13px] text-ink-2 sm:block">
+              {Object.keys(form.errors).length ? (
+                <span className="text-danger">Some fields need attention.</span>
+              ) : (
+                `Unsaved: ${[form.dirty && 'product details', stock.dirty && `${stock.count} stock ${stock.count === 1 ? 'cell' : 'cells'}`].filter(Boolean).join(' and ')}`
+              )}
+            </span>
+            <Button variant="outline" onClick={discardAll}>
               Discard
             </Button>
-            <Button loading={update.pending} onClick={save}>
-              Save
-            </Button>
+            {form.dirty && (
+              <Button loading={update.pending} onClick={save}>
+                Save product
+              </Button>
+            )}
+            {stock.dirty && (
+              <Button variant={form.dirty ? 'outline' : 'primary'} loading={stock.saving} onClick={() => void stock.save()}>
+                Save stock
+              </Button>
+            )}
           </div>
         </div>
       )}
+      <Dialog
+        open={dupOpen}
+        onOpenChange={setDupOpen}
+        title="Duplicate this product"
+        description="The copy starts as a draft, with the same colours, no photos and no stock."
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDupOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              loading={dup.pending}
+              onClick={() =>
+                dup.run({ id: p.id, title: p.title, sizeSetId: dupSet && dupSet !== p.size_set_id ? dupSet : undefined }, {
+                  onSuccess: (n) => {
+                    storeProduct(qc, n);
+                    setDupOpen(false);
+                    navigate(`/products/${n.id}`);
+                  },
+                })
+              }
+            >
+              Create copy
+            </Button>
+          </>
+        }
+      >
+        <Field label="Size set for the copy">
+          <Select value={dupSet ?? ''} onChange={(e) => setDupSet(e.target.value ? Number(e.target.value) : null)}>
+            {sizeSets.data?.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.name} ({z.sizes.map((x) => x.label).join(', ')})
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </Dialog>
     </div>
   );
 }

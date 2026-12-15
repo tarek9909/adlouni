@@ -6,7 +6,8 @@ import { api } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
 import { useCursorList } from '../../data/lists.ts';
 import { useUrlState } from '../../lib/hooks.ts';
-import { addDays, dateTime, localInputToIso, cx } from '../../lib/format.ts';
+import { dateTime, cx } from '../../lib/format.ts';
+import { actorLabel, ENTITIES, entityLabel, PERIODS, periodStart } from './activity.ts';
 import { Button } from '../../ui/button.tsx';
 import { Select } from '../../ui/fields.tsx';
 import { Card, EmptyState, ErrorState, PageHeader, Skeleton } from '../../ui/layout.tsx';
@@ -16,6 +17,8 @@ interface Entry {
   actor_type: 'staff' | 'assistant' | 'system' | 'customer';
   actor_staff_id: number | null;
   actor_name: string | null;
+  on_behalf_of_staff_id: number | null;
+  on_behalf_of_name: string | null;
   entity: string;
   entity_id: number | null;
   action: string;
@@ -25,33 +28,11 @@ interface Entry {
   created_at: string;
 }
 
-const ENTITIES: Record<string, string> = {
-  order: 'Orders',
-  product: 'Products',
-  category: 'Categories',
-  size_set: 'Size sets',
-  size_chart: 'Size charts',
-  promotion: 'Promotions',
-  promo_code: 'Promo codes',
-  loyalty_rule: 'Loyalty rules',
-  campaign: 'Campaigns',
-  customer: 'Customers',
-  delivery_area: 'Delivery areas',
-  home_slide: 'Home slides',
-  page: 'Info pages',
-  settings: 'Settings',
-  staff: 'Staff',
-};
 const LINK: Record<string, (id: number) => string> = {
   order: (id) => `/orders/${id}`,
   product: (id) => `/products/${id}`,
   promotion: (id) => `/promotions/${id}`,
   customer: (id) => `/customers/${id}`,
-};
-const ACTOR: Record<string, string> = {
-  system: 'System',
-  customer: 'Customer',
-  assistant: 'Assistant',
 };
 
 const describe = (e: Entry) => {
@@ -64,17 +45,17 @@ const describe = (e: Entry) => {
 
 export default function ActivityPage() {
   const [f, setF] = useUrlState({ entity: '', actor: '', days: '7' });
+  // "all" is a value of its own: an empty value would be dropped from the address and snap back to 7 days
   const staff = useQuery({
     queryKey: qk.staff.all,
     queryFn: ({ signal }) => api.get<{ items: { id: number; name: string }[] }>('/staff', { signal }).then((r) => r.items),
     staleTime: 5 * 60_000,
   });
   const query = useMemo(() => {
-    const from = f.days ? localInputToIso(`${addDays(new Date().toISOString().slice(0, 10), -Number(f.days))}T00:00`) : undefined;
     return {
       entity: f.entity || undefined,
       actor: f.actor || undefined,
-      from: from ?? undefined,
+      from: periodStart(f.days),
       limit: 50,
     };
   }, [f.entity, f.actor, f.days]);
@@ -90,7 +71,7 @@ export default function ActivityPage() {
           <option value="">Everything</option>
           {Object.entries(ENTITIES).map(([k, l]) => (
             <option key={k} value={k}>
-              {l}
+              {l.plural}
             </option>
           ))}
         </Select>
@@ -103,10 +84,11 @@ export default function ActivityPage() {
           ))}
         </Select>
         <Select aria-label="Period" className="lg:w-44" value={f.days} onChange={(e) => setF({ days: e.target.value })}>
-          <option value="1">Last 24 hours</option>
-          <option value="7">Last 7 days</option>
-          <option value="30">Last 30 days</option>
-          <option value="">All time</option>
+          {PERIODS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
         </Select>
       </div>
       <Card padded={false} className={list.placeholder ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
@@ -126,6 +108,11 @@ export default function ActivityPage() {
               <Row key={e.id} e={e} />
             ))}
           </ul>
+        )}
+        {!!list.error && !!list.rows && (
+          <p role="alert" className="border-t border-line px-4 py-3 text-center text-[13px] text-danger">
+            Couldn’t load more. <button type="button" className="underline" onClick={() => (list.hasMore ? list.loadMore() : list.refetch())}>Try again</button>
+          </p>
         )}
         {list.hasMore && (
           <div className="flex justify-center border-t border-line p-3">
@@ -150,9 +137,9 @@ function Row({ e }: { e: Entry }) {
         <button type="button" className="flex min-w-0 flex-1 items-start gap-3 py-3 text-left disabled:cursor-default" onClick={() => setOpen((o) => !o)} disabled={!has} aria-expanded={open}>
           <div className="min-w-0 flex-1">
             <p className="text-sm">
-              <span className="font-medium">{e.actor_name ?? ACTOR[e.actor_type] ?? 'Someone'}</span> <span className="text-ink-2">{describe(e)}</span>{' '}
+              <span className="font-medium">{actorLabel(e)}</span> <span className="text-ink-2">{describe(e)}</span>{' '}
               <span className="font-medium">
-                {ENTITIES[e.entity]?.replace(/s$/, '').toLowerCase() ?? e.entity}
+                {entityLabel(e.entity)}
                 {e.entity_id ? ` #${e.entity_id}` : ''}
               </span>
             </p>

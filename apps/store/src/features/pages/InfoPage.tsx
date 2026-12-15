@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
-import { helpPages } from '../../app/links.ts';
+import { hasPage, helpPages } from '../../app/links.ts';
 import { ApiError, errorText } from '../../data/api.ts';
 import { useConfig, usePage } from '../../data/queries.ts';
 import { markdownToHtml } from '../../lib/format.ts';
@@ -130,7 +130,7 @@ export default function InfoPage() {
               </ul>
             )}
           </div>
-          {slug !== 'contact' && (email || wa) && (
+          {slug !== 'contact' && (email || wa) && hasPage(cfg.data, 'contact') && (
             <div className="info-more" data-rv="">
               <p className="d4">Still need a hand?</p>
               <p className="muted">{wa ? 'Message us on WhatsApp and we will reply.' : `Write to ${email} and we will reply.`}</p>

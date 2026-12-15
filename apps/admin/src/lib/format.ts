@@ -36,8 +36,16 @@ function fmt(key: string, opts: Intl.DateTimeFormatOptions) {
 }
 const toDate = (d: string | Date | number) => (d instanceof Date ? d : new Date(d));
 
-export const dateTime = (d: string | Date | null | undefined) =>
-  d ? fmt('dt', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(toDate(d)) : '—';
+const yearOf = (d: Date) => fmt('y', { year: 'numeric' }).format(d);
+/** "5 Dec, 14:30"; the year is added when the date is not in the current year ("5 Dec 2025, 14:30"). */
+export const dateTime = (d: string | Date | null | undefined) => {
+  if (!d) return '—';
+  const dt = toDate(d);
+  const sameYear = yearOf(dt) === yearOf(new Date());
+  return fmt(sameYear ? 'dt' : 'dty', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }).format(dt);
+};
+/** The moment N×24 hours before now, as an ISO string (the start of a "last N days" window). */
+export const daysAgoIso = (days: number, now: number = Date.now()) => new Date(now - days * 86_400_000).toISOString();
 export const dateOnly = (d: string | Date | null | undefined) =>
   d ? fmt('d', { day: 'numeric', month: 'short', year: 'numeric' }).format(toDate(d)) : '—';
 export const dayLabel = (day: string) => {

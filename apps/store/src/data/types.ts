@@ -22,7 +22,7 @@ export interface Card {
   colours?: { name: string; hex: string }[];
   colourCount?: number;
   /** quick add: the sizes of the colour the card shows; null when sold out */
-  quick?: { colourId: number | null; colour: string; sizes: { id: number; label: string; inStock: boolean }[] } | null;
+  quick?: { colourId: number | null; colour: string; /** that colour's own photo, for the cart line */ image?: Card['image']; sizes: { id: number; label: string; inStock: boolean }[] } | null;
 }
 
 export interface Branch {
@@ -38,7 +38,7 @@ export interface StoreConfig {
   pages?: { slug: string; title: string }[];
   topBarText: string;
   freeDeliveryThresholdCents: number | null;
-  categories: { id: number; parent_id: number | null; name: string; slug: string; blurb?: string | null; image: Images | null }[];
+  categories: { id: number; parent_id: number | null; name: string; slug: string; blurb?: string | null; image: Images | null; /** a piece's photo, for categories without their own (missing from an older server) */ cover?: Images | null; /** published pieces, sub-categories included (missing from an older server) */ product_count?: number }[];
   /** the shop's branches (missing from an older server) */
   branches?: Branch[];
   /** an item promotion is running, so the header shows Sale */
@@ -68,7 +68,8 @@ export interface Product {
   slug: string;
   description: string | null;
   fabricCare: string | null;
-  category: { name: string; slug: string };
+  /** the nearest category the store shows; null when none of them is shown */
+  category: { name: string; slug: string } | null;
   priceCents: number;
   originalPriceCents: number | null;
   badge: string | null;
@@ -92,6 +93,8 @@ export interface QuoteLine {
   unitPriceCents: number;
   originalUnitPriceCents: number;
   lineTotalCents: number;
+  /** pieces in stock for this size (missing from an older server) */
+  available?: number;
 }
 export interface Quote {
   lines: QuoteLine[];
@@ -100,6 +103,8 @@ export interface Quote {
   orderOfferCents: number;
   code: { status: 'none' } | { status: 'applied'; discountCents: number; freeDelivery: boolean } | { status: 'rejected'; reason: string; message: string };
   deliveryFeeCents: number;
+  /** what is still missing for free delivery: 0 once reached, null when it does not apply (missing from an older server) */
+  freeDeliveryRemainingCents?: number | null;
   totalCents: number;
   deliveryAreaChosen: boolean;
   problems: { productId: number; colourId: number | null; sizeId: number; qty?: number; available?: number; problem: 'unavailable' | 'not_enough_stock' }[];
@@ -124,6 +129,6 @@ export interface Tracking {
   code_discount_cents: number;
   delivery_fee_cents: number;
   total_cents: number;
-  items: { title: string; colour: string; size: string; qty: number; unit_price_cents: number; line_total_cents: number }[];
+  items: { title: string; colour: string; size: string; qty: number; unit_price_cents: number; line_total_cents: number; /** a small photo of the piece (missing from an older server) */ image?: string | null }[];
   history: { status: string; at: string }[];
 }

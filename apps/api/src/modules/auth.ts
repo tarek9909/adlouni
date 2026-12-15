@@ -71,7 +71,8 @@ export async function meResponse(s: StaffContext) {
     email: s.email,
     role: s.role,
     permissions: s.permissions,
-    // The assistant ships later (Complete package); the dashboard hides it while false.
+    // Assistant access is owner-only for now (decision D7), so the dashboard never offers it to
+    // other staff. Keep this false until the assistant is opened to staff (audit plan P9.3).
     // email: whether the store can email customers now (Gmail connected, or a server mail setup)
     flags: { assistant: false, email: await canEmailCustomers() },
     store: { name: settings.store.name, timeZone: settings.store.timeZone, lowStockThreshold: settings.lowStockThreshold, defaultCountryCode: settings.store.defaultCountryCode },
@@ -172,7 +173,16 @@ authRouter.post('/password', requireStaff, passwordLimiter, async (req, res) => 
   res.json({ ok: true, assistantConnectionsEnded: ended });
 });
 
-const forgotLimiter = rateLimit({ windowMs: 15 * 60_000, limit: config.FORGOT_RATE_PER_15MIN, standardHeaders: 'draft-8', legacyHeaders: false });
+const forgotLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: config.FORGOT_RATE_PER_15MIN,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  // JSON like the sign-in limiter, so the page can show a sentence instead of "Request failed (429)"
+  handler: (_req, res) => {
+    res.status(429).json({ error: { code: 'too_many_attempts', message: 'Too many tries. Wait a few minutes and try again.' } });
+  },
+});
 
 authRouter.post('/forgot', forgotLimiter, async (req, res) => {
   const { email } = parse(z.object({ email: z.string().trim().toLowerCase().max(190) }), req.body);

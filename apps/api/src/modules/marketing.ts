@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { db, isDuplicateKey, withTx, type Tx } from '../db/index.ts';
 import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
+import { effectiveStatus, withEffectiveStatus } from '../lib/code-status.ts';
+import { COUNTED_STATUSES } from '../lib/order-status.ts';
 import { checkIfMatch, setEtag } from '../lib/etag.ts';
 import { conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
 import { emailTarget, sendCustomerEmail } from '../lib/customer-email.ts';
@@ -75,33 +77,53 @@ promotionsRouter.get('/', async (_req, res) => {
   // scanned every order). An order is never counted twice: item discounts and order offers are
   // different kinds of promotion, and an order is priced once.
   const ids = rows.map((r) => r.id);
-  const [items, offers] = ids.length
+  const [items, offers, itemBack, offerBack] = ids.length
     ? await Promise.all([
         db
           .selectFrom('order_items as i')
           .innerJoin('orders as o', 'o.id', 'i.order_id')
           .select(['i.promotion_id as pid', sql<number>`COUNT(DISTINCT i.order_id)`.as('n'), sql<number>`COALESCE(SUM(i.line_total_cents), 0)`.as('s')])
           .where('i.promotion_id', 'in', ids)
-          .where('o.status', 'not in', ['cancelled', 'refused'])
+          .where('o.status', 'in', [...COUNTED_STATUSES])
           .groupBy('i.promotion_id')
           .execute(),
         db
           .selectFrom('orders as o')
           .select(['o.order_offer_id as pid', sql<number>`COUNT(*)`.as('n'), sql<number>`COALESCE(SUM(o.subtotal_cents - o.order_offer_cents), 0)`.as('s')])
           .where('o.order_offer_id', 'in', ids)
-          .where('o.status', 'not in', ['cancelled', 'refused'])
+          .where('o.status', 'in', [...COUNTED_STATUSES])
+          .groupBy('o.order_offer_id')
+          .execute(),
+        // what customers sent back comes off the sales
+        db
+          .selectFrom('return_items as ri')
+          .innerJoin('returns as r', 'r.id', 'ri.return_id')
+          .innerJoin('order_items as i', 'i.id', 'ri.order_item_id')
+          .select(['i.promotion_id as pid', sql<number>`COALESCE(SUM(ri.line_cents), 0)`.as('s')])
+          .where('r.kind', '=', 'return')
+          .where('i.promotion_id', 'in', ids)
+          .groupBy('i.promotion_id')
+          .execute(),
+        db
+          .selectFrom('return_items as ri')
+          .innerJoin('returns as r', 'r.id', 'ri.return_id')
+          .innerJoin('orders as o', 'o.id', 'r.order_id')
+          .select(['o.order_offer_id as pid', sql<number>`COALESCE(SUM(ri.refund_cents), 0)`.as('s')])
+          .where('r.kind', '=', 'return')
+          .where('o.order_offer_id', 'in', ids)
           .groupBy('o.order_offer_id')
           .execute(),
       ])
-    : [[], []];
+    : [[], [], [], []];
   const byItem = new Map(items.map((x) => [x.pid, x]));
   const byOffer = new Map(offers.map((x) => [x.pid, x]));
+  const backOf = new Map([...itemBack, ...offerBack].map((x) => [x.pid, Number(x.s)]));
   res.json({
     items: rows.map((r) => ({
       ...r,
       is_paused: Boolean(r.is_paused),
       orders: Number(byItem.get(r.id)?.n ?? 0) + Number(byOffer.get(r.id)?.n ?? 0),
-      sales_cents: Number(byItem.get(r.id)?.s ?? 0) + Number(byOffer.get(r.id)?.s ?? 0),
+      sales_cents: Number(byItem.get(r.id)?.s ?? 0) + Number(byOffer.get(r.id)?.s ?? 0) - (backOf.get(r.id) ?? 0),
     })),
   });
 });
@@ -124,11 +146,38 @@ promotionsRouter.post('/preview', async (req, res) => {
   const promo = { id: 0, kind: p.kind, value: p.value, minOrderCents: null, target: p.target, productIds: p.productIds, categoryIds: p.categoryIds, startsAt: p.startsAt, endsAt: p.endsAt ?? null, isPaused: false };
   const ex = rows[0];
   const priced = ex ? priceLine({ key: '0', productId: ex.id, categoryId: ex.category_id, qty: 1, unitPriceCents: ex.price_cents }, [promo]) : null;
+  // products the offer would give away: priced at zero once the offer is taken off
+  const free = rows.filter((r) => priceLine({ key: '0', productId: r.id, categoryId: r.category_id, qty: 1, unitPriceCents: r.price_cents }, [promo]).unitCents <= 0);
+  const cheapest = rows.length ? rows[rows.length - 1]! : null; // rows are sorted by price, dearest first
   res.json({
     productCount: rows.length,
     example: ex && priced ? { title: ex.title, priceCents: priced.unitCents, originalPriceCents: ex.price_cents, sentence: `Customers pay ${formatMoney(priced.unitCents)} instead of ${formatMoney(ex.price_cents)} on ${ex.title}` } : null,
+    freeCount: free.length,
+    freeProducts: free.slice(0, 5).map((r) => r.title),
+    cheapest: cheapest ? { title: cheapest.title, priceCents: cheapest.price_cents } : null,
+    warning: await freeItemsWarning(p),
   });
 });
+
+/**
+ * An amount off each item that is as large as the cheapest product in the target (or 100% off)
+ * gives those products away. Saving is allowed (it can be on purpose); the answer carries a
+ * warning the dashboard shows.
+ */
+async function freeItemsWarning(p: { kind: string; value: number; target: string; productIds: number[]; categoryIds: number[] }): Promise<string | null> {
+  if (p.kind === 'order_amount') return null;
+  if (p.kind === 'percent' && p.value < 100) return null;
+  let q = db.selectFrom('products').select(['title', 'price_cents']).where('status', '=', 'published');
+  if (p.target === 'products') q = q.where('id', 'in', p.productIds);
+  if (p.target === 'categories') q = q.where('category_id', 'in', p.categoryIds);
+  const rows = await q.orderBy('price_cents').execute();
+  const cheapest = rows[0];
+  if (!cheapest) return null;
+  if (p.kind === 'percent') return `100% off makes ${rows.length === 1 ? cheapest.title : `${rows.length} products`} free.`;
+  if (p.value < cheapest.price_cents) return null;
+  const n = rows.filter((r) => p.value >= r.price_cents).length;
+  return `${formatMoney(p.value)} off each item is as much as the cheapest product (${cheapest.title}, ${formatMoney(cheapest.price_cents)}): ${n === 1 ? 'it' : `${n} products`} would be free.`;
+}
 
 promotionsRouter.post('/', async (req, res) => {
   const p = parse(PromotionBase, req.body);
@@ -146,7 +195,7 @@ promotionsRouter.post('/', async (req, res) => {
   cache.invalidate(TAGS.promotions);
   const out = await loadPromotion(id);
   setEtag(res, out.updated_at);
-  res.status(201).json(out);
+  res.status(201).json({ ...out, warning: await freeItemsWarning(p) });
 });
 
 promotionsRouter.patch('/:id', async (req, res) => {
@@ -183,7 +232,7 @@ promotionsRouter.patch('/:id', async (req, res) => {
   cache.invalidate(TAGS.promotions);
   const out = await loadPromotion(id);
   setEtag(res, out.updated_at);
-  res.json(out);
+  res.json({ ...out, warning: await freeItemsWarning({ kind: out.kind, value: out.value, target: out.target, productIds: out.products.map((x) => x.id), categoryIds: out.categories.map((x) => x.id) }) });
 });
 
 for (const action of ['pause', 'resume', 'end'] as const) {
@@ -228,7 +277,8 @@ const CodeBase = z.object({
 function checkCodeBody(c: z.infer<typeof CodeBase>) {
   if (c.kind === 'percent' && (c.value < 1 || c.value > 100)) throw unprocessable('bad_value', 'A percentage must be between 1 and 100.');
   if (c.kind === 'fixed' && c.value < 1) throw unprocessable('bad_value', 'Enter the amount off.');
-  if (c.appliesTo === 'categories' && !c.categoryIds.length) throw unprocessable('targets_required', 'Choose at least one category.');
+  // free delivery has nothing to take a percentage or an amount off, so a category choice means nothing: it is ignored
+  if (c.kind !== 'free_delivery' && c.appliesTo === 'categories' && !c.categoryIds.length) throw unprocessable('targets_required', 'Choose at least one category.');
   if (c.startsAt && c.expiresAt && c.expiresAt <= c.startsAt) throw unprocessable('bad_window', 'The expiry must be after the start.');
 }
 
@@ -237,7 +287,7 @@ const codeRow = (code: string, c: z.infer<typeof CodeBase>, staffId: number, pho
   kind: c.kind,
   value: c.kind === 'free_delivery' ? 0 : c.value,
   min_order_cents: c.minOrderCents ?? null,
-  applies_to: c.appliesTo,
+  applies_to: c.kind === 'free_delivery' ? ('order' as const) : c.appliesTo,
   starts_at: c.startsAt ?? null,
   expires_at: c.expiresAt ?? null,
   max_uses: c.maxUses ?? null,
@@ -250,7 +300,7 @@ const codeRow = (code: string, c: z.infer<typeof CodeBase>, staffId: number, pho
 async function insertCode(trx: Tx, code: string, c: z.infer<typeof CodeBase>, staffId: number, phone: string | null) {
   const r = await trx.insertInto('promo_codes').values(codeRow(code, c, staffId, phone)).executeTakeFirstOrThrow();
   const id = Number(r.insertId);
-  if (c.appliesTo === 'categories') await trx.insertInto('promo_code_categories').values(c.categoryIds.map((category_id) => ({ code_id: id, category_id }))).execute();
+  if (c.kind !== 'free_delivery' && c.appliesTo === 'categories') await trx.insertInto('promo_code_categories').values(c.categoryIds.map((category_id) => ({ code_id: id, category_id }))).execute();
   return id;
 }
 
@@ -288,7 +338,7 @@ codesRouter.get('/', async (req, res) => {
   const rows = await q.execute();
   const more = rows.length > f.limit;
   const now = new Date();
-  const items = rows.slice(0, f.limit).map((r) => (r.status === 'active' && r.expires_at && r.expires_at <= now ? { ...r, status: 'expired' as const } : r));
+  const items = rows.slice(0, f.limit).map((r) => withEffectiveStatus(r, now));
   res.json({ items, nextCursor: more ? encodeCursor({ id: items[items.length - 1]!.id }) : null });
 });
 
@@ -305,7 +355,7 @@ codesRouter.post('/', async (req, res) => {
       await logActivity(trx, actorFrom(req), 'promo_code', nid, 'create', undefined, { ...b, code });
       return nid;
     });
-    res.status(201).json(await db.selectFrom('promo_codes').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+    res.status(201).json(withEffectiveStatus(await db.selectFrom('promo_codes').selectAll().where('id', '=', id).executeTakeFirstOrThrow()));
   } catch (e) {
     if (isDuplicateKey(e, 'uq_promo_codes_code')) throw conflict('This code already exists.', 'code_taken');
     throw e;
@@ -329,7 +379,7 @@ codesRouter.post('/bulk', async (req, res) => {
         if (attempt >= 5 || !isDuplicateKey(e, 'uq_promo_codes_code')) throw e;
       }
     }
-    if (b.appliesTo === 'categories') {
+    if (b.kind !== 'free_delivery' && b.appliesTo === 'categories') {
       const ids = await trx.selectFrom('promo_codes').select('id').where('code', 'in', made).execute();
       await trx.insertInto('promo_code_categories').values(ids.flatMap((r) => b.categoryIds.map((category_id) => ({ code_id: r.id, category_id })))).execute();
     }
@@ -342,13 +392,17 @@ codesRouter.post('/bulk', async (req, res) => {
 codesRouter.patch('/:id', async (req, res) => {
   const id = parse(Id, req.params.id);
   const b = parse(z.object({ status: z.enum(['active', 'disabled']).optional(), expiresAt: z.coerce.date().nullable().optional() }), req.body);
+  const before = await db.selectFrom('promo_codes').select(['status', 'expires_at']).where('id', '=', id).executeTakeFirst();
+  if (!before) throw notFound('Code');
   const set: Record<string, unknown> = { updated_at: new Date() };
   if (b.status) set.status = b.status;
   if (b.expiresAt !== undefined) set.expires_at = b.expiresAt;
-  const r = await db.updateTable('promo_codes').set(set).where('id', '=', id).executeTakeFirst();
-  if (!Number(r.numUpdatedRows)) throw notFound('Code');
-  await logActivity(db, actorFrom(req), 'promo_code', id, 'update', undefined, b);
-  res.json(await db.selectFrom('promo_codes').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+  // Extending an expired code brings it back: a new expiry in the future makes it active again
+  // (a code staff disabled stays disabled until they enable it).
+  if (b.expiresAt && b.expiresAt > new Date() && before.status === 'expired' && !b.status) set.status = 'active';
+  await db.updateTable('promo_codes').set(set).where('id', '=', id).execute();
+  await logActivity(db, actorFrom(req), 'promo_code', id, 'update', before, b);
+  res.json(withEffectiveStatus(await db.selectFrom('promo_codes').selectAll().where('id', '=', id).executeTakeFirstOrThrow()));
 });
 
 /** WhatsApp message for a personal code; opening it marks the code as sent (LO-06). */
@@ -357,11 +411,14 @@ codesRouter.post('/:id/send', async (req, res) => {
   const c = await db
     .selectFrom('promo_codes as pc')
     .leftJoin('customers as cu', 'cu.id', 'pc.customer_id')
-    .select(['pc.id', 'pc.code', 'pc.kind', 'pc.value', 'pc.expires_at', 'pc.phone', 'pc.source', 'cu.name'])
+    .select(['pc.id', 'pc.code', 'pc.kind', 'pc.value', 'pc.expires_at', 'pc.phone', 'pc.source', 'pc.status', 'cu.name'])
     .where('pc.id', '=', id)
     .executeTakeFirst();
   if (!c) throw notFound('Code');
   if (!c.phone) throw unprocessable('not_personal', 'Only personal codes can be sent to a customer.');
+  const state = effectiveStatus(c);
+  if (state === 'expired') throw unprocessable('code_expired', 'This code has expired. Extend it before sending it.');
+  if (state !== 'active') throw unprocessable('code_inactive', 'This code is disabled. Enable it before sending it.');
   const s = await getSettings();
   const discount = c.kind === 'percent' ? `${c.value}%` : c.kind === 'fixed' ? formatMoney(c.value) : 'free delivery';
   const template = c.source === 'campaign' ? s.templates.campaignCode : s.templates.loyaltyCode;
@@ -382,6 +439,7 @@ codesRouter.post('/:id/email', async (req, res) => {
   const c = await db.selectFrom('promo_codes').select(['id', 'code', 'kind', 'value', 'expires_at', 'phone', 'source', 'status', 'customer_id']).where('id', '=', id).executeTakeFirst();
   if (!c) throw notFound('Code');
   if (!c.phone) throw unprocessable('not_personal', 'Only personal codes can be sent to a customer.');
+  if (effectiveStatus(c) === 'expired') throw unprocessable('code_expired', 'This code has expired. Extend it before sending it.');
   if (c.status !== 'active') throw unprocessable('code_inactive', 'This code is disabled. Enable it before sending it.');
   // the code's customer, or (for codes made by hand for a phone) the customer with that phone
   const who = db.selectFrom('customers').select(['id', 'name', 'email', 'email_opt_out_at']);

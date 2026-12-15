@@ -128,8 +128,9 @@ export async function stockOf(productId: number, colourId: number, sizeId: numbe
   return db.selectFrom('stock').select(['on_hand', 'reserved', 'available']).where('product_id', '=', productId).where('colour_id', '=', colourId).where('size_id', '=', sizeId).executeTakeFirstOrThrow();
 }
 
-let phoneSeq = 0;
-export const newPhone = () => `+9617${String(1000000 + ++phoneSeq + Math.floor(Math.random() * 1000) * 1000).slice(-7)}`;
+let phoneSeq = Math.floor(Math.random() * 900_000);
+/** A valid Lebanese mobile (71 + six digits), different on every call. */
+export const newPhone = () => `+96171${String(100_000 + (++phoneSeq % 900_000))}`;
 
 export function order(body: Record<string, unknown>, key: string = randomUUID()) {
   return request(app).post('/api/v1/orders').set('Idempotency-Key', key).send({ name: 'Maya Khoury', address: 'Street 1, Building 2', ...body });

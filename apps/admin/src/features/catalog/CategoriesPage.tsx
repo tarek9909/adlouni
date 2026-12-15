@@ -11,7 +11,7 @@ import { SortableList } from '../../domain/Sortable.tsx';
 import { Button, IconButton } from '../../ui/button.tsx';
 import { Field, Select, Switch, TextArea, TextField } from '../../ui/fields.tsx';
 import { Badge, Card, EmptyState, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
-import { Dialog } from '../../ui/overlay.tsx';
+import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
 
 interface CatBody {
   name: string;
@@ -45,6 +45,17 @@ const setCategoryImage = defineAction({
   invalidates: () => keys(),
   success: false,
 });
+const deleteCategory = defineAction({
+  id: 'catalog.deleteCategory',
+  area: 'catalog',
+  level: 'edit',
+  confirm: 'destructive',
+  describe: (i: { id: number; name: string }) => `Delete category ${i.name}`,
+  // 204 has no body: return true so callers can tell success from failure
+  run: (i: { id: number; name: string }) => api.del(`/categories/${i.id}`).then(() => true),
+  invalidates: () => keys(),
+  success: (_o, i) => `${i.name} deleted`,
+});
 const reorderCategories = defineAction({
   id: 'catalog.reorderCategories',
   area: 'catalog',
@@ -56,23 +67,35 @@ const reorderCategories = defineAction({
   success: false,
 });
 
+export interface CategoryGroup extends Category {
+  children: Category[];
+}
+
+/** The id order the API wants: each top-level category, then its sub-categories (P3.11). */
+export const categoryOrderIds = (groups: CategoryGroup[]) => groups.flatMap((g) => [g.id, ...g.children.map((c) => c.id)]);
+
+/** Top-level categories with their children underneath, each in store-menu order. */
+export function categoryGroups(all: Category[]): CategoryGroup[] {
+  const byOrder = (a: Category, b: Category) => a.sort_order - b.sort_order || a.id - b.id;
+  const top = all.filter((c) => !c.parent_id || !all.some((p) => p.id === c.parent_id)).sort(byOrder);
+  return top.map((t) => ({ ...t, children: all.filter((c) => c.parent_id === t.id).sort(byOrder) }));
+}
+
 export default function CategoriesPage() {
   const me = useStaff();
   const canEdit = can(me, 'catalog', 'edit');
   const qc = useQueryClient();
   const cats = useCategories();
   const reorder = useAction(reorderCategories);
+  const del = useAction(deleteCategory);
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
+  const [removing, setRemoving] = useState<Category | null>(null);
 
   // top-level categories with their children underneath
-  const groups = useMemo(() => {
-    const all = cats.data ?? [];
-    const top = all.filter((c) => !c.parent_id || !all.some((p) => p.id === c.parent_id)).sort((a, b) => a.sort_order - b.sort_order);
-    return top.map((t) => ({ ...t, children: all.filter((c) => c.parent_id === t.id).sort((a, b) => a.sort_order - b.sort_order) }));
-  }, [cats.data]);
+  const groups = useMemo(() => categoryGroups(cats.data ?? []), [cats.data]);
 
-  function onReorder(next: typeof groups) {
-    const ids = next.flatMap((g) => [g.id, ...g.children.map((c) => c.id)]);
+  function onReorder(next: CategoryGroup[]) {
+    const ids = categoryOrderIds(next);
     const order = new Map(ids.map((id, i) => [id, i + 1]));
     qc.setQueryData<Category[]>(qk.categories, (old) => old?.map((c) => ({ ...c, sort_order: order.get(c.id) ?? c.sort_order })));
     reorder.run({ ids }).then((r) => {
@@ -84,7 +107,7 @@ export default function CategoriesPage() {
     <>
       <PageHeader
         title="Categories"
-        description="Drag to set the order shown in the store menu. A category with products cannot be deleted; hide it instead."
+        description="Drag to set the order shown in the store menu, sub-categories included. You can delete a category once no product is in it; until then, hide it."
         actions={
           canEdit && (
             <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
@@ -108,23 +131,43 @@ export default function CategoriesPage() {
             className="divide-y divide-line"
             render={(g, handle) => (
               <div>
-                <CatRow c={g} handle={handle} canEdit={canEdit} onEdit={() => setEditing(g)} />
-                {g.children.map((c) => (
-                  <div key={c.id} className="border-t border-line pl-8">
-                    <CatRow c={c} canEdit={canEdit} onEdit={() => setEditing(c)} />
-                  </div>
-                ))}
+                <CatRow c={g} handle={handle} canEdit={canEdit} onEdit={() => setEditing(g)} onDelete={() => setRemoving(g)} hasChildren={g.children.length > 0} />
+                {g.children.length > 0 && (
+                  // the sub-categories drag among themselves, inside their group (one list per group)
+                  <SortableList
+                    items={g.children}
+                    disabled={!canEdit}
+                    onReorder={(kids) => onReorder(groups.map((x) => (x.id === g.id ? { ...x, children: kids } : x)))}
+                    className="border-t border-line pl-8"
+                    render={(c, kidHandle) => (
+                      <div className="border-b border-line last:border-b-0">
+                        <CatRow c={c} handle={kidHandle} canEdit={canEdit} onEdit={() => setEditing(c)} onDelete={() => setRemoving(c)} />
+                      </div>
+                    )}
+                  />
+                )}
               </div>
             )}
           />
         )}
       </Card>
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(v) => !v && setRemoving(null)}
+        title={`Delete ${removing?.name}?`}
+        description="It disappears from the store menu and its picture is removed. Links to its page stop working. This cannot be undone."
+        confirmLabel="Delete category"
+        danger
+        onConfirm={() => del.run({ id: removing!.id, name: removing!.name }).then(Boolean)}
+      />
       {editing && <CategoryDialog cat={editing === 'new' ? null : editing} all={cats.data ?? []} onClose={() => setEditing(null)} />}
     </>
   );
 }
 
-function CatRow({ c, handle, canEdit, onEdit }: { c: Category; handle?: React.ReactNode; canEdit: boolean; onEdit: () => void }) {
+function CatRow({ c, handle, canEdit, onEdit, onDelete, hasChildren }: { c: Category; handle?: React.ReactNode; canEdit: boolean; onEdit: () => void; onDelete: () => void; hasChildren?: boolean }) {
+  // the API refuses these too and says why; the button just says it first
+  const inUse = c.product_count > 0 ? `${c.product_count} ${c.product_count === 1 ? 'product is' : 'products are'} in it: move ${c.product_count === 1 ? 'it' : 'them'} first` : hasChildren ? 'It has sub-categories: delete or move them first' : null;
   return (
     <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
       {handle ?? <span className="w-8" />}
@@ -145,9 +188,14 @@ function CatRow({ c, handle, canEdit, onEdit }: { c: Category; handle?: React.Re
         {c.product_count} products
       </Link>
       {canEdit && (
-        <IconButton size="sm" label={`Edit ${c.name}`} onClick={onEdit}>
-          <Pencil className="size-4" />
-        </IconButton>
+        <>
+          <IconButton size="sm" label={`Edit ${c.name}`} onClick={onEdit}>
+            <Pencil className="size-4" />
+          </IconButton>
+          <IconButton size="sm" label={`Delete ${c.name}`} title={inUse ?? `Delete ${c.name}`} disabled={!!inUse} onClick={onDelete}>
+            <Trash2 className="size-4" />
+          </IconButton>
+        </>
       )}
     </div>
   );
@@ -165,6 +213,9 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
   const [visible, setVisible] = useState(cat?.is_visible ?? true);
   const [blurb, setBlurb] = useState(cat?.blurb ?? '');
   const [error, setError] = useState<string | null>(null);
+  // Once the category is saved, keep what the server returned (with its new ETag): a retry after a failed
+  // picture upload then edits that category instead of creating a second one, and does not hit "stale record" (P3.2)
+  const [saved, setSaved] = useState<{ cat: Category; body: string } | null>(null);
   const hasChildren = !!cat && all.some((c) => c.parent_id === cat.id);
   const parents = all.filter((c) => c.id !== cat?.id && !c.parent_id);
 
@@ -172,10 +223,20 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
     setError(null);
     if (!name.trim()) return setError('Enter a name.');
     const body: CatBody = { name: name.trim(), parentId, isVisible: visible, blurb: blurb.trim() || null };
-    const r = await save.run({ id: cat?.id, body, etag: cat ? `W/"${Date.parse(cat.updated_at)}"` : undefined }, { onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')) });
-    if (!r) return;
+    const key = JSON.stringify(body);
+    const current = saved?.cat ?? cat;
+    let id = current?.id;
+    // nothing changed since the last save (only the picture is left): do not save again
+    if (!saved || saved.body !== key) {
+      const r = await save.run({ id: current?.id, body, etag: current ? `W/"${Date.parse(current.updated_at)}"` : undefined }, { onFieldErrors: (i) => setError(i.map((x) => x.message).join(' ')) });
+      if (!r) return;
+      id = r.id;
+      setSaved({ cat: { ...(current ?? ({} as Category)), ...r }, body: key });
+    }
     // the picture goes up once the category exists (a new one has no id before this)
-    if (file !== undefined && (file || cat?.image) && !(await image.run({ id: r.id, file }))) return;
+    if (file !== undefined && (file || cat?.image) && !(await image.run({ id: id!, file }))) {
+      return setError("Category saved, but the photo didn't upload: try again.");
+    }
     onClose();
   }
 
@@ -199,7 +260,7 @@ function CategoryDialog({ cat, all, onClose }: { cat: Category | null; all: Cate
       <div className="flex flex-col gap-4">
         {error && <InlineAlert tone="danger">{error}</InlineAlert>}
         <TextField label="Name" hint={cat && name.trim() !== cat.name ? 'The web address changes with the name, so links already shared stop working.' : undefined} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus />
-        <Field label="Short line" optional hint="One sentence about the category, for example “Down, leather and wool, from Moncler and more.” Shown in the store's Shop menu and at the top of the category page.">
+        <Field label="Short line" optional hint="One sentence about the category, for example “Down, leather and wool, from Moncler and more.” Shown in the store's Shop menu, at the top of the category page and in the home page Spotlight.">
           <TextArea value={blurb} maxLength={200} rows={2} onChange={(e) => setBlurb(e.target.value)} />
         </Field>
         <Field label="Picture" optional hint="A lifestyle photo (someone wearing the pieces). Shown on the home page, in the Shop menu and at the top of the category page. A portrait photo works best.">

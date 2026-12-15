@@ -7,14 +7,17 @@ import { useSeo } from '../../lib/seo.ts';
 import { Button, ButtonLink, Crumbs, ErrorBox, Icon, Img, Lines, Photo } from '../../ui/kit.tsx';
 import { Layer, DrawerFrame } from '../../ui/Layer.tsx';
 import { ProductGrid } from '../../ui/ProductCard.tsx';
+import NotFound from '../pages/NotFound.tsx';
 import { Filters, type FilterState } from './Filters.tsx';
+import { useGridChoice } from './grid.ts';
+import { LoadMore, countText } from './LoadMore.tsx';
+import { usePriceDraft } from './price.ts';
 
 const SORTS = [
   { value: 'newest', label: 'Newest first' },
   { value: 'price_asc', label: 'Price: low to high' },
   { value: 'price_desc', label: 'Price: high to low' },
 ];
-const GRID_KEY = 'adl:grid';
 
 type Key = 'sizes' | 'colours' | 'min' | 'max' | 'sale' | 'stock' | 'sort';
 
@@ -24,14 +27,9 @@ export default function ListPage() {
   const cfg = useConfig();
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [grid, setGrid] = useState<number>(() => {
-    try {
-      return Number(sessionStorage.getItem(GRID_KEY)) || 0;
-    } catch {
-      return 0;
-    }
-  });
-  const isSale = pathname === '/sale';
+  const [grid, pickGrid] = useGridChoice();
+  // /sale/ is the sale page too (the server redirects it, a hand-typed link can still land here)
+  const isSale = pathname.replace(/\/+$/, '') === '/sale';
   const cats = cfg.data?.categories ?? [];
   const category = slug ? cats.find((c) => c.slug === slug) : undefined;
 
@@ -43,8 +41,11 @@ export default function ListPage() {
     sale: isSale || params.get('sale') === '1',
     stock: params.get('stock') === '1',
   };
-  const sort = params.get('sort') ?? 'newest';
-  const set = (patch: Partial<Record<Key, string>>) =>
+  // an old or mistyped ?sort= shows (and asks for) newest first
+  const sortParam = params.get('sort');
+  const sort = SORTS.some((s) => s.value === sortParam) ? sortParam! : 'newest';
+  // filter and sort changes are steps in the history (Back undoes them); typing a price replaces the step
+  const set = (patch: Partial<Record<Key, string>>, replace = false) =>
     setParams(
       (p) => {
         const n = new URLSearchParams(p);
@@ -54,12 +55,24 @@ export default function ListPage() {
         }
         return n;
       },
-      { replace: true, preventScrollReset: true },
+      { replace, preventScrollReset: true },
     );
-  const clearAll = () => set({ sizes: '', colours: '', min: '', max: '', sale: '', stock: '' });
+  const price = usePriceDraft({ min: state.min, max: state.max }, (p) => set(p, true));
+  const clearAll = () => {
+    price.cancel();
+    set({ sizes: '', colours: '', min: '', max: '', sale: '', stock: '' });
+  };
+  const closeFilters = () => {
+    price.flush();
+    setFiltersOpen(false);
+  };
 
   const toCents = (s: string) => (s && Number(s) >= 0 ? Math.round(Number(s) * 100) : undefined);
-  const list = useProductList(listFiltersFromUrl(pathname, params));
+  // a category the store doesn't have (a typo, an old link, a hidden one) is a 404, not an empty shop
+  const unknown = !!slug && !!cfg.data && !category;
+  const list = useProductList(listFiltersFromUrl(pathname, params), !unknown);
+  const total = list.data?.pages[0]?.total;
+  const facets = list.data?.pages[0]?.facets;
 
   const title = isSale ? 'Sale & deals' : (category?.name ?? (slug ? slug.replace(/-/g, ' ') : 'Shop'));
   useSeo(title, isSale ? 'Everything on sale, with cash on delivery.' : `Shop ${title.toLowerCase()} with cash on delivery.`);
@@ -89,14 +102,8 @@ export default function ListPage() {
   const items = list.items;
   const trio = (items ?? []).filter((p) => p.image).slice(0, 3);
   const blurb = isSale ? 'Selected pieces at a special price.' : (category?.blurb ?? null);
-  const pickGrid = (n: number) => {
-    setGrid(n);
-    try {
-      sessionStorage.setItem(GRID_KEY, String(n));
-    } catch {
-      /* private mode */
-    }
-  };
+
+  if (unknown) return <NotFound />;
 
   return (
     <div className="list">
@@ -115,7 +122,7 @@ export default function ListPage() {
                     ) : (
                       <em>{title}</em>
                     )}
-                    {items && items.length > 0 && !list.hasNextPage && !activeCount && <sup className="sup num">{items.length}</sup>}
+                    {items && items.length > 0 && <sup className="sup num">{total ?? (list.hasNextPage ? null : items.length)}</sup>}
                   </>,
                 ]}
               />
@@ -152,8 +159,9 @@ export default function ListPage() {
         {top.length > 0 && <div className="rail lcats" role="group" aria-label="Categories">
           {top.map((k) => (
             <Link key={k.id} className={cx('lcat', k.slug === slug && 'on')} to={`/c/${k.slug}`} aria-current={k.slug === slug ? 'page' : undefined}>
-              <span className="ph">{k.image && <Img img={k.image} alt="" sizes="44px" />}</span>
+              <span className="ph">{(k.image ?? k.cover) && <Img img={(k.image ?? k.cover)!} alt="" sizes="44px" className={k.image ? undefined : 'pack'} />}</span>
               <span>{k.name}</span>
+              {k.product_count ? <span className="muted num">{k.product_count}</span> : null}
             </Link>
           ))}
           <Link className={cx('lcat', isSale && 'on')} to="/sale" aria-current={isSale ? 'page' : undefined}>
@@ -183,7 +191,7 @@ export default function ListPage() {
             )}
           </div>
           <span className="lcount muted num" aria-live="polite">
-            {items ? `${items.length}${list.hasNextPage ? '+' : ''} ${items.length === 1 && !list.hasNextPage ? 'piece' : 'pieces'}` : ' '}
+            {items ? countText(items.length, total, !!list.hasNextPage) : ' '}
           </span>
           <div className="lview" role="group" aria-label="Photos per row">
             {[2, 3, 4].map((n) => (
@@ -225,35 +233,28 @@ export default function ListPage() {
         ) : (
           <>
             <ProductGrid items={items} loading={list.isLoading} count={8} priorityFirst={2} cols={grid || undefined} />
-            {list.hasNextPage && (
-              <div className="lmore">
-                <p className="muted num">Showing {items?.length ?? 0}</p>
-                <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-                  Load more
-                </Button>
-              </div>
-            )}
+            {list.hasNextPage && <LoadMore shown={items?.length ?? 0} total={total} loading={list.isFetchingNextPage} error={list.isFetchNextPageError} onMore={() => list.fetchNextPage()} />}
           </>
         )}
       </div>
 
-      <Layer open={filtersOpen} onClose={() => setFiltersOpen(false)} side="left" label="Filters">
+      <Layer open={filtersOpen} onClose={closeFilters} side="left" label="Filters">
         <DrawerFrame
           title="Filters"
-          onClose={() => setFiltersOpen(false)}
+          onClose={closeFilters}
           closeLabel="Close filters"
           footer={
             <div className="fl-foot" style={{ display: 'flex', gap: 10 }}>
               <Button variant="outline" onClick={clearAll}>
                 Clear
               </Button>
-              <Button onClick={() => setFiltersOpen(false)}>
-                Show {items ? `${items.length}${list.hasNextPage ? '+' : ''}` : ''} pieces
+              <Button onClick={closeFilters}>
+                Show {items ? (total ?? `${items.length}${list.hasNextPage ? '+' : ''}`) : ''} pieces
               </Button>
             </div>
           }
         >
-          <Filters state={state} isSale={isSale} onChange={set} />
+          <Filters state={state} isSale={isSale} onChange={(p) => set(p)} price={price} facets={facets} />
         </DrawerFrame>
       </Layer>
     </div>

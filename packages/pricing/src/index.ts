@@ -108,6 +108,12 @@ export interface Quote {
   orderOffer: { promotionId: number; discountCents: number } | null;
   code: CodeResult;
   deliveryFeeCents: number;
+  /**
+   * What the customer still has to add for free delivery, on the same base as the fee rule
+   * (after promotions, the order offer and the code). 0 once the threshold is reached; null when
+   * the idea does not apply (no threshold set, a free-delivery code, or an empty cart).
+   */
+  freeDeliveryRemainingCents: number | null;
   totalCents: number;
 }
 
@@ -237,6 +243,8 @@ export function quote(input: QuoteInput): Quote {
   const thresholdReached =
     input.freeDeliveryThresholdCents !== null && goods >= input.freeDeliveryThresholdCents;
   const deliveryFee = freeDeliveryByCode || thresholdReached || lines.length === 0 ? 0 : input.deliveryFeeCents;
+  const freeDeliveryRemaining =
+    input.freeDeliveryThresholdCents === null || freeDeliveryByCode || lines.length === 0 ? null : Math.max(0, input.freeDeliveryThresholdCents - goods);
 
   return {
     lines,
@@ -245,6 +253,7 @@ export function quote(input: QuoteInput): Quote {
     orderOffer,
     code,
     deliveryFeeCents: deliveryFee,
+    freeDeliveryRemainingCents: freeDeliveryRemaining,
     totalCents: goods + deliveryFee,
   };
 }

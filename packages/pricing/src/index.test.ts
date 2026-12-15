@@ -207,6 +207,31 @@ describe('rule 5: delivery', () => {
   });
 });
 
+describe('free delivery remaining (P2.8)', () => {
+  // base cart: subtotal 6800
+  it('is threshold minus the goods after discounts, with a code or a sale', () => {
+    const q = quote(base({ freeDeliveryThresholdCents: 10000, code: code({ kind: 'fixed', value: 500 }) }));
+    expect(q.freeDeliveryRemainingCents).toBe(10000 - 6300);
+    const o = quote(base({ freeDeliveryThresholdCents: 10000, promotions: [promo({ id: 1, kind: 'percent', value: 50 })] }));
+    expect(o.freeDeliveryRemainingCents).toBe(10000 - 3400);
+  });
+  it('is null with a free-delivery code, with no threshold, or with an empty cart', () => {
+    expect(quote(base({ freeDeliveryThresholdCents: 10000, code: code({ kind: 'free_delivery', value: 0 }) })).freeDeliveryRemainingCents).toBeNull();
+    expect(quote(base({ freeDeliveryThresholdCents: null })).freeDeliveryRemainingCents).toBeNull();
+    expect(quote(base({ freeDeliveryThresholdCents: 10000, lines: [] })).freeDeliveryRemainingCents).toBeNull();
+  });
+  it('is 0 at or above the threshold, and agrees with the fee rule', () => {
+    const at = quote(base({ freeDeliveryThresholdCents: 6800 }));
+    expect(at.freeDeliveryRemainingCents).toBe(0);
+    expect(at.deliveryFeeCents).toBe(0);
+    expect(quote(base({ freeDeliveryThresholdCents: 5000 })).freeDeliveryRemainingCents).toBe(0);
+    // a code that pulls the goods under the threshold brings the hint back, and the fee with it
+    const under = quote(base({ freeDeliveryThresholdCents: 6800, code: code({ kind: 'fixed', value: 100 }) }));
+    expect(under.freeDeliveryRemainingCents).toBe(100);
+    expect(under.deliveryFeeCents).toBe(400);
+  });
+});
+
 describe('code rejections, each with its reason', () => {
   const cases: Array<[string, Partial<CodeInput>, string]> = [
     ['disabled', { status: 'disabled' }, 'disabled'],

@@ -62,10 +62,10 @@ export const orderTools = [
     name: 'change_order_status',
     title: 'Move orders to a new status',
     description:
-      'Moves one or more orders along: new → confirmed or cancelled; confirmed → shipped or cancelled; shipped → delivered or refused; delivered → returned. cancelled and refused need a reason. Side effects are real: cancelling releases stock, shipping takes stock off hand, delivering issues loyalty codes (returned as issuedCodes), refusing counts against the customer (suggestBlock says when to offer blocking them). Each order is handled on its own; the result lists which succeeded.',
+      'Moves one or more orders along: new → confirmed or cancelled; confirmed → shipped or cancelled; shipped → delivered or refused. cancelled and refused need a reason. A delivered order cannot be moved to returned here: use create_return, which knows which items came back and which can be resold. Side effects are real: cancelling releases stock, shipping takes stock off hand, delivering issues loyalty codes (returned as issuedCodes), refusing counts against the customer (suggestBlock says when to offer blocking them). Each order is handled on its own; the result lists which succeeded.',
     input: {
       orderIds: z.array(id).min(1).max(50),
-      to: ORDER_STATUS.exclude(['new']),
+      to: ORDER_STATUS.exclude(['new', 'returned']),
       reason: z.string().optional().describe('Required for cancelled and refused'),
       courierName: z.string().optional().describe('Stored when moving to shipped'),
       courierNote: z.string().optional().describe('Stored when moving to shipped'),
@@ -102,7 +102,9 @@ export const orderTools = [
       address: z.string().optional().describe('Free-text address, only when the parts are not known'),
       areaId: id.optional().describe('Delivery area id; changes the delivery fee'),
       note: z.string().nullable().optional(),
-      items: z.array(LINE).optional().describe('The complete new list of lines'),
+      items: z.array(LINE).optional().describe('The complete new list of lines. A line whose colour or size was deleted cannot be re-priced: it stays as it is unless its id is in remove'),
+      remove: z.array(id).optional().describe('Order line ids to take off the order'),
+      dryRun: z.boolean().optional().describe('true: only report the new total and any promo code that would be removed; nothing is saved'),
     },
     destructive: true,
     run: async ({ orderId, ...fields }, { api }) => {

@@ -379,7 +379,8 @@ describe('every area of the dashboard', () => {
     expect(detail.order.history.slice(1).every((h: { actor_type: string }) => h.actor_type === 'assistant')).toBe(true);
     expect(detail.whatsapp.url).toContain('https://wa.me/');
     expect(detail.slip.cashToCollect).toBe('$84.00');
-    expect((await call(client, 'get_order', { orderId: x.orderId })).allowedMoves).toEqual(['returned']);
+    // a delivered order leaves Delivered only through create_return (audit P1.2)
+    expect((await call(client, 'get_order', { orderId: x.orderId })).allowedMoves).toEqual([]);
 
     // email instead of WhatsApp: refused without an email address, sent once there is one
     expect((await raw(client, 'send_customer_email', { orderId: x.orderId, template: 'shipped' })).data.error.code).toBe('no_email');

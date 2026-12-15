@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { defineAction } from '../../data/actions.ts';
 import { api, type WithEtag } from '../../data/api.ts';
 import { qk } from '../../data/keys.ts';
-import type { ProductDetail } from './types.ts';
+import type { ColourAdded, ProductDetail } from './types.ts';
 
 // product writes return the full product, which goes straight into the detail cache (storeProduct),
 // so only lists are refetched
@@ -64,14 +64,17 @@ export const setProductSizes = defineAction({
   success: false,
 });
 
+/** The toast after adding a colour; the first colour of an uncoloured product says where its stock went. */
+export const addedText = (o: ColourAdded, name: string) => (o.movedStock?.pieces ? `${name} added. The ${o.movedStock.pieces} ${o.movedStock.pieces === 1 ? 'piece' : 'pieces'} in stock ${o.movedStock.pieces === 1 ? 'is' : 'are'} now ${name}` : `${name} added`);
+
 export const addColour = defineAction({
   id: 'products.addColour',
   area: 'products',
   level: 'edit',
   describe: (i: { id: number; name: string; hex: string }) => `Add colour ${i.name}`,
-  run: (i: { id: number; name: string; hex: string }) => api.post<ProductDetail>(`/products/${i.id}/colours`, { name: i.name, hex: i.hex }),
+  run: (i: { id: number; name: string; hex: string }) => api.post<ColourAdded>(`/products/${i.id}/colours`, { name: i.name, hex: i.hex }),
   invalidates: () => [productLists],
-  success: (_o, i) => `${i.name} added`,
+  success: (o, i) => addedText(o, i.name),
 });
 
 export const updateColour = defineAction({
@@ -111,8 +114,8 @@ export const duplicateProduct = defineAction({
   id: 'products.duplicate',
   area: 'products',
   level: 'edit',
-  describe: (i: { id: number; title: string }) => `Duplicate “${i.title}”`,
-  run: (i: { id: number; title: string }) => api.post<ProductDetail>(`/products/${i.id}/duplicate`),
+  describe: (i: { id: number; title: string; sizeSetId?: number }) => `Duplicate “${i.title}”`,
+  run: (i: { id: number; title: string; sizeSetId?: number }) => api.post<ProductDetail>(`/products/${i.id}/duplicate`, i.sizeSetId ? { sizeSetId: i.sizeSetId } : undefined),
   invalidates: () => listKeys,
   success: () => 'Copy created as a draft (photos are not copied)',
 });
@@ -135,10 +138,12 @@ export const uploadPhotos = defineAction({
   area: 'products',
   level: 'edit',
   describe: (i: { id: number; files: File[] }) => `Upload ${i.files.length} photos`,
-  run: (i: { id: number; files: File[]; colourId?: number | null }) => {
+  run: (i: { id: number; files: File[]; colourId?: number | null; kind?: 'product' | 'lifestyle' }) => {
     const f = new FormData();
     for (const file of i.files) f.append('files', file);
     if (i.colourId) f.append('colourId', String(i.colourId));
+    // worn by a model (audit P3.13); a product shot is the API's default
+    if (i.kind === 'lifestyle') f.append('kind', 'lifestyle');
     return api.upload<ProductDetail>('POST', `/products/${i.id}/photos`, f);
   },
   invalidates: () => [productLists],

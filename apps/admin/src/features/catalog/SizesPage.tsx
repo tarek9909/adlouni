@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
@@ -11,7 +11,7 @@ import { SortableList } from '../../domain/Sortable.tsx';
 import { Button, IconButton } from '../../ui/button.tsx';
 import { Field, TextArea, TextField, TextInput } from '../../ui/fields.tsx';
 import { Card, EmptyState, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
-import { Dialog } from '../../ui/overlay.tsx';
+import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
 
 const setKeys = () => [qk.sizeSets, qk.products.all];
 
@@ -60,6 +60,36 @@ const reorderSizes = defineAction({
   invalidates: () => setKeys(),
   success: false,
 });
+const deleteSet = defineAction({
+  id: 'catalog.deleteSizeSet',
+  area: 'catalog',
+  level: 'edit',
+  confirm: 'destructive',
+  describe: (i: { id: number; name: string }) => `Delete size set ${i.name}`,
+  run: (i: { id: number; name: string }) => api.del(`/size-sets/${i.id}`).then(() => true),
+  invalidates: () => setKeys(),
+  success: (_o, i) => `${i.name} deleted`,
+});
+const deleteSize = defineAction({
+  id: 'catalog.deleteSize',
+  area: 'catalog',
+  level: 'edit',
+  confirm: 'destructive',
+  describe: (i: { id: number; sizeId: number; label: string }) => `Delete size ${i.label}`,
+  run: (i: { id: number; sizeId: number; label: string }) => api.del<SizeSet>(`/size-sets/${i.id}/sizes/${i.sizeId}`),
+  invalidates: () => setKeys(),
+  success: (_o, i) => `${i.label} deleted`,
+});
+const deleteChart = defineAction({
+  id: 'catalog.deleteChart',
+  area: 'catalog',
+  level: 'edit',
+  confirm: 'destructive',
+  describe: (i: { id: number; name: string }) => `Delete size chart ${i.name}`,
+  run: (i: { id: number; name: string }) => api.del(`/size-charts/${i.id}`).then(() => true),
+  invalidates: () => [qk.sizeCharts, qk.products.all],
+  success: (_o, i) => `${i.name} deleted`,
+});
 const saveChart = defineAction({
   id: 'catalog.saveChart',
   area: 'catalog',
@@ -78,6 +108,8 @@ export default function SizesPage() {
   const loc = useLocation();
   const [newSet, setNewSet] = useState(false);
   const [chart, setChart] = useState<SizeChart | 'new' | null>(null);
+  const [chartToDelete, setChartToDelete] = useState<SizeChart | null>(null);
+  const delChart = useAction(deleteChart);
   useEffect(() => {
     if (loc.hash === '#charts') document.getElementById('charts')?.scrollIntoView();
   }, [loc.hash, charts.data]);
@@ -97,9 +129,23 @@ export default function SizesPage() {
       />
       <div className="grid gap-4 lg:grid-cols-2">
         {sets.error ? (
-          <ErrorState error={sets.error} onRetry={() => sets.refetch()} />
+          <div className="lg:col-span-2">
+            <Card>
+              <ErrorState error={sets.error} onRetry={() => sets.refetch()} />
+            </Card>
+          </div>
         ) : !sets.data ? (
           <Skeleton className="h-60" />
+        ) : sets.data.length === 0 ? (
+          <div className="lg:col-span-2">
+            <Card>
+              <EmptyState
+                title="No size sets yet"
+                description="A product needs a size set (S, M, L… or 40, 41, 42…) before you can create it."
+                action={canEdit ? <Button onClick={() => setNewSet(true)}>Create a size set</Button> : undefined}
+              />
+            </Card>
+          </div>
         ) : (
           sets.data.map((s) => <SizeSetCard key={s.id} set={s} canEdit={canEdit} />)
         )}
@@ -114,7 +160,9 @@ export default function SizesPage() {
         )}
       </div>
       <Card padded={false}>
-        {!charts.data ? (
+        {charts.error ? (
+          <ErrorState error={charts.error} onRetry={() => charts.refetch()} />
+        ) : !charts.data ? (
           <Skeleton className="m-5 h-20" />
         ) : charts.data.length ? (
           <ul className="divide-y divide-line">
@@ -129,6 +177,11 @@ export default function SizesPage() {
                 <Button size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setChart(c)}>
                   {canEdit ? 'Edit' : 'View'}
                 </Button>
+                {canEdit && (
+                  <IconButton size="sm" label={`Delete ${c.name}`} onClick={() => setChartToDelete(c)}>
+                    <Trash2 className="size-4" />
+                  </IconButton>
+                )}
               </li>
             ))}
           </ul>
@@ -136,10 +189,30 @@ export default function SizesPage() {
           <EmptyState title="No size charts" description="Charts are optional. Turn on the size guide on a product to show one." />
         )}
       </Card>
+      <ConfirmDialog
+        open={!!chartToDelete}
+        onOpenChange={(v) => !v && setChartToDelete(null)}
+        title={`Delete ${chartToDelete?.name}?`}
+        description="Products that show this chart must use another one first; the store refuses if one still does. This cannot be undone."
+        confirmLabel="Delete chart"
+        danger
+        onConfirm={() => delChart.run({ id: chartToDelete!.id, name: chartToDelete!.name }).then(Boolean)}
+      />
       {newSet && <NewSetDialog onClose={() => setNewSet(false)} />}
       {chart && <ChartDialog chart={chart === 'new' ? null : chart} canEdit={canEdit} onClose={() => setChart(null)} />}
     </>
   );
+}
+
+/**
+ * Shows the new size order at once and asks the server; when the server refuses, the old order is put back
+ * (audit P3.9). Exported for tests.
+ */
+export async function reorderSizeSet(qc: QueryClient, set: SizeSet, next: SizeSet['sizes'], send: (ids: number[]) => Promise<unknown>) {
+  const previous = qc.getQueryData<SizeSet[]>(qk.sizeSets);
+  qc.setQueryData<SizeSet[]>(qk.sizeSets, (old) => old?.map((s) => (s.id === set.id ? { ...s, sizes: next } : s)));
+  const done = await send(next.map((s) => s.id));
+  if (!done && previous) qc.setQueryData<SizeSet[]>(qk.sizeSets, previous);
 }
 
 function SizeSetCard({ set, canEdit }: { set: SizeSet; canEdit: boolean }) {
@@ -148,6 +221,9 @@ function SizeSetCard({ set, canEdit }: { set: SizeSet; canEdit: boolean }) {
   const rename = useAction(renameSize);
   const renameS = useAction(renameSet);
   const reorder = useAction(reorderSizes);
+  const delSet = useAction(deleteSet);
+  const delSize = useAction(deleteSize);
+  const [toDelete, setToDelete] = useState<{ size: { id: number; label: string } | null } | null>(null);
   const [label, setLabel] = useState('');
   const [edit, setEdit] = useState<{ id: number; label: string } | null>(null);
   const [setName, setSetName] = useState<string | null>(null);
@@ -156,9 +232,14 @@ function SizeSetCard({ set, canEdit }: { set: SizeSet; canEdit: boolean }) {
       title={set.name}
       actions={
         canEdit && (
-          <IconButton size="sm" label={`Rename ${set.name}`} onClick={() => setSetName(set.name)}>
-            <Pencil className="size-4" />
-          </IconButton>
+          <>
+            <IconButton size="sm" label={`Rename ${set.name}`} onClick={() => setSetName(set.name)}>
+              <Pencil className="size-4" />
+            </IconButton>
+            <IconButton size="sm" label={`Delete ${set.name}`} onClick={() => setToDelete({ size: null })}>
+              <Trash2 className="size-4" />
+            </IconButton>
+          </>
         )
       }
       padded={false}
@@ -167,18 +248,20 @@ function SizeSetCard({ set, canEdit }: { set: SizeSet; canEdit: boolean }) {
         items={set.sizes}
         disabled={!canEdit}
         className="divide-y divide-line"
-        onReorder={(next) => {
-          qc.setQueryData<SizeSet[]>(qk.sizeSets, (old) => old?.map((s) => (s.id === set.id ? { ...s, sizes: next } : s)));
-          reorder.run({ id: set.id, ids: next.map((s) => s.id) });
-        }}
+        onReorder={(next) => reorderSizeSet(qc, set, next, (ids) => reorder.run({ id: set.id, ids }))}
         render={(s, handle) => (
           <div className="flex items-center gap-2 px-3 py-1.5">
             {handle}
             <span className="flex-1 font-medium">{s.label}</span>
             {canEdit && (
-              <IconButton size="sm" label={`Rename ${s.label}`} onClick={() => setEdit({ id: s.id, label: s.label })}>
-                <Pencil className="size-3.5" />
-              </IconButton>
+              <>
+                <IconButton size="sm" label={`Rename ${s.label}`} onClick={() => setEdit({ id: s.id, label: s.label })}>
+                  <Pencil className="size-3.5" />
+                </IconButton>
+                <IconButton size="sm" label={`Delete ${s.label}`} onClick={() => setToDelete({ size: { id: s.id, label: s.label } })}>
+                  <Trash2 className="size-3.5" />
+                </IconButton>
+              </>
             )}
           </div>
         )}
@@ -198,6 +281,19 @@ function SizeSetCard({ set, canEdit }: { set: SizeSet; canEdit: boolean }) {
           </Button>
         </form>
       )}
+      <ConfirmDialog
+        open={!!toDelete}
+        onOpenChange={(v) => !v && setToDelete(null)}
+        title={toDelete?.size ? `Delete size ${toDelete.size.label}?` : `Delete ${set.name}?`}
+        description={
+          toDelete?.size
+            ? 'The size is removed from this set. It is refused while a product offers it or an order used it.'
+            : 'The whole set and its sizes are removed. It is refused while a product uses the set.'
+        }
+        confirmLabel={toDelete?.size ? 'Delete size' : 'Delete size set'}
+        danger
+        onConfirm={() => (toDelete?.size ? delSize.run({ id: set.id, sizeId: toDelete.size.id, label: toDelete.size.label }) : delSet.run({ id: set.id, name: set.name })).then(Boolean)}
+      />
       <Dialog
         open={!!edit}
         onOpenChange={(o) => !o && setEdit(null)}

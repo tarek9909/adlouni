@@ -132,7 +132,7 @@ test('staff hide a product → it leaves the store lists and search; publishing 
   const staff = await staffPage(browser);
   await staff.goto(`/products/${p.id}`);
   await staff.getByRole('radio', { name: 'Hidden' }).click();
-  await staff.getByRole('button', { name: 'Save', exact: true }).click();
+  await staff.getByRole('button', { name: 'Save product' }).click();
   await toast(staff, 'Product saved');
   try {
     await page.goto(`${STORE_URL}/products/${first.slug}`);
@@ -143,7 +143,7 @@ test('staff hide a product → it leaves the store lists and search; publishing 
     expect((found.items ?? []).map((c: { slug: string }) => c.slug)).not.toContain(first.slug);
   } finally {
     await staff.getByRole('radio', { name: 'Published' }).click();
-    await staff.getByRole('button', { name: 'Save', exact: true }).click();
+    await staff.getByRole('button', { name: 'Save product' }).click();
     await toast(staff, 'Product saved');
   }
   await page.goto(`${STORE_URL}/products/${first.slug}`);

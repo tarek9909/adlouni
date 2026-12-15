@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { sql } from 'kysely';
 import multer from 'multer';
 import { z } from 'zod';
 import { db, isDuplicateKey, withTx } from '../db/index.ts';
@@ -137,7 +138,9 @@ const PageBody = z.object({
 });
 
 contentRouter.get('/pages', requireArea('content'), async (_req, res) => {
-  res.json({ items: await db.selectFrom('pages').select(['id', 'slug', 'title', 'updated_at']).orderBy('title').execute() });
+  // has_placeholder: the text still holds "[Write your ...]" (the store leaves such a page out until it is written)
+  const rows = await db.selectFrom('pages').select(['id', 'slug', 'title', 'updated_at', sql<number>`body_markdown LIKE '%[Write%'`.as('has_placeholder')]).orderBy('title').execute();
+  res.json({ items: rows.map((r) => ({ ...r, has_placeholder: Boolean(r.has_placeholder) })) });
 });
 
 contentRouter.get('/pages/:id', requireArea('content'), async (req, res) => {
@@ -348,12 +351,14 @@ activityRouter.get('/', async (req, res) => {
   let q = db
     .selectFrom('activity_log as a')
     .leftJoin('staff as s', 's.id', 'a.actor_staff_id')
-    .select(['a.id', 'a.actor_type', 'a.actor_staff_id', 's.name as actor_name', 'a.on_behalf_of_staff_id', 'a.entity', 'a.entity_id', 'a.action', 'a.before_json', 'a.after_json', 'a.request_id', 'a.created_at'])
+    .leftJoin('staff as b', 'b.id', 'a.on_behalf_of_staff_id')
+    .select(['a.id', 'a.actor_type', 'a.actor_staff_id', 's.name as actor_name', 'a.on_behalf_of_staff_id', 'b.name as on_behalf_of_name', 'a.entity', 'a.entity_id', 'a.action', 'a.before_json', 'a.after_json', 'a.request_id', 'a.created_at'])
     .orderBy('a.id', 'desc')
     .limit(f.limit + 1);
   if (f.entity) q = q.where('a.entity', '=', f.entity);
   if (f.entityId) q = q.where('a.entity_id', '=', f.entityId);
-  if (f.actor) q = q.where('a.actor_staff_id', '=', f.actor);
+  // a person's own changes and the ones the assistant made for them
+  if (f.actor) q = q.where((eb) => eb.or([eb('a.actor_staff_id', '=', f.actor!), eb('a.on_behalf_of_staff_id', '=', f.actor!)]));
   if (f.from) q = q.where('a.created_at', '>=', f.from);
   if (f.to) q = q.where('a.created_at', '<', f.to);
   const cur = decodeCursor<{ id: number }>(f.cursor);

@@ -4,7 +4,7 @@ import { Bell, BellOff, KeyRound, LogOut, Menu as MenuIcon, Search, X } from 'lu
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useNavigation } from 'react-router';
 import { toast } from 'sonner';
-import { can, useSignOut, useStaff } from '../auth/session.ts';
+import { can, SIGN_OUT_OFFLINE, useSignOut, useStaff } from '../auth/session.ts';
 import { api } from '../data/api.ts';
 import { qk } from '../data/keys.ts';
 import { useDocumentVisible } from '../lib/hooks.ts';
@@ -254,8 +254,9 @@ export function AppLayout() {
           label: 'Sign out',
           icon: <LogOut className="size-4" />,
           onSelect: async () => {
-            await signOut();
+            const serverOk = await signOut();
             navigate('/login', { replace: true });
+            if (!serverOk) toast.warning(SIGN_OUT_OFFLINE, { duration: 15_000 });
           },
         },
       ]}
@@ -332,8 +333,6 @@ export function AppLayout() {
           </Suspense>
         </main>
       </div>
-      {/* right-hand panel slot reserved for the assistant (plan section 13): renders nothing while flags.assistant is off */}
-      {me.flags.assistant && <div id="panel-slot" />}
       <CommandMenu open={cmd} onOpenChange={setCmd} links={links} />
       <ChangePasswordDialog open={changingPassword} onOpenChange={setChangingPassword} />
     </div>

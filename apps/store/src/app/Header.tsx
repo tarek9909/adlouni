@@ -4,6 +4,7 @@ import { cartCount, useCart } from '../data/cart.ts';
 import { useConfig } from '../data/queries.ts';
 import { cx } from '../lib/format.ts';
 import { Icon, Lockup } from '../ui/kit.tsx';
+import { MarqueePause, useMarqueePause } from '../ui/MarqueePause.tsx';
 import { panels, usePanel } from './ui-state.ts';
 
 // the Shop menu's code loads at the first sign of interest (pointer, focus or tap), not with the page
@@ -13,6 +14,7 @@ const Mega = lazy(loadMega);
 /** The running announcement band: the store's top-bar text, then the house promises. */
 export function Band() {
   const cfg = useConfig();
+  const [paused, togglePause] = useMarqueePause();
   const notes = [cfg.data?.topBarText, 'Cash on delivery on every order', 'No account needed', 'Easy exchanges', 'Delivery across Lebanon', ...(cfg.data?.saleOn ? ['Sale & deals on now'] : [])].filter(
     (t): t is string => !!t,
   );
@@ -23,15 +25,21 @@ export function Band() {
     </span>
   ));
   return (
-    <div className="band mq" role="note" aria-label={notes.join('. ')}>
+    <div className={cx('band mq', paused && 'is-paused')} role="note" aria-label={notes.join('. ')}>
       <div className="mq-track" aria-hidden>
         {row}
       </div>
       <div className="mq-track" aria-hidden>
         {row}
       </div>
+      <MarqueePause paused={paused} onToggle={togglePause} label="the announcements" />
     </div>
   );
+}
+
+/** The menu panel before its code has loaded (and on the server): an empty, closed box, so the Shop button's aria-controls always points at something. */
+function MegaShell() {
+  return <div className="mega" id="mega" aria-label="Shop by category" inert />;
 }
 
 export function Header() {
@@ -53,6 +61,7 @@ export function Header() {
   const prev = useRef(count);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hdr = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   // the count jumps when a piece is added
   useEffect(() => {
@@ -90,7 +99,13 @@ export function Header() {
   // Escape and a tap elsewhere close the menu
   useEffect(() => {
     if (!mega) return;
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setMega(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // focus inside the closing panel would be lost (the panel turns inert): back to the Shop button
+      const panelEl = document.getElementById('mega');
+      if (panelEl && panelEl.contains(document.activeElement)) trigger.current?.focus();
+      setMega(false);
+    };
     const down = (e: PointerEvent) => !hdr.current?.contains(e.target as Node) && setMega(false);
     addEventListener('keydown', key);
     addEventListener('pointerdown', down);
@@ -111,7 +126,8 @@ export function Header() {
   return (
     <header ref={hdr} className={cx('hdr', scrolled && 'is-scrolled', hidden && 'is-away', mega && 'mega-open')} id="hdr">
       <div className="hdr-in wrap">
-        <div className="hdr-left">
+        {/* the menu panel follows the nav in the page order (so Tab goes from Shop into it); the menu closes when focus leaves this group */}
+        <div className="hdr-left" onBlur={(e) => mega && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node) && setMega(false)}>
           <button type="button" className="icon-btn hdr-menu" onClick={() => panels.set('menu')} aria-label="Open menu">
             <Icon name="menu" />
           </button>
@@ -120,6 +136,7 @@ export function Header() {
               Home
             </NavLink>
             <button
+              ref={trigger}
               type="button"
               className="nav-l"
               data-mega=""
@@ -147,6 +164,13 @@ export function Header() {
               About us
             </NavLink>
           </nav>
+          {megaWanted ? (
+            <Suspense fallback={<MegaShell />}>
+              <Mega cats={cfg.data?.categories ?? []} open={mega} onPointerEnter={hover(() => later(true))} onPointerLeave={hover(() => later(false))} />
+            </Suspense>
+          ) : (
+            <MegaShell />
+          )}
         </div>
         <Link className="hdr-lock" to="/">
           <span className="sr">Home: </span>
@@ -164,11 +188,6 @@ export function Header() {
           </button>
         </div>
       </div>
-      {megaWanted && (
-        <Suspense fallback={null}>
-          <Mega cats={cfg.data?.categories ?? []} open={mega} onPointerEnter={hover(() => later(true))} onPointerLeave={hover(() => later(false))} />
-        </Suspense>
-      )}
     </header>
   );
 }

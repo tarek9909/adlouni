@@ -11,13 +11,13 @@ export interface SeedOptions {
 
 const PAGES: Array<[string, string, string]> = [
   ['delivery', 'Delivery', 'We deliver across our delivery areas. The fee depends on your area and is shown at checkout. Pay in cash when your order arrives.'],
-  ['returns', 'Returns and exchanges', '[Write your return and exchange policy here.]'],
+  ['returns', 'Returns and exchanges', '**Exchanges.** You can exchange a piece within 7 days of receiving it, as long as it is unworn, unwashed and still has its tags. Message us on WhatsApp with your order number and the size or piece you would like instead, and we arrange the swap.\n\n**Returns.** If a piece is not right and cannot be exchanged, tell us within 7 days and we will sort it out with you.\n\n**Not accepted.** Pieces that have been worn, washed or altered, or that have lost their tags.'],
   ['size-guide', 'Size guide', 'Each product shows its own size chart when one is available.'],
   ['faqs', 'FAQs', '**Do I need an account?** No. **How do I pay?** In cash when the order arrives.'],
   ['contact', 'Contact', 'Message us on WhatsApp.'],
-  ['about-us', 'About us', "Adlouni has been dressing Saida's families since 1977, from the eldest to the youngest.\n\n[Write your story here.]"],
+  ['about-us', 'About us', "Adlouni has been dressing Saida's families since 1977, from the eldest to the youngest. Visit us in store, or message us on WhatsApp and we will help you find the right piece."],
   ['privacy', 'Privacy', 'We keep your name, phone number and address only to deliver your orders and send you rewards.'],
-  ['terms', 'Terms', '[Write your terms here.]'],
+  ['terms', 'Terms', '**Orders.** You order online and pay in cash to the courier when your order arrives. An order is confirmed when we reach you by phone or WhatsApp.\n\n**Prices.** Prices are shown in US dollars. The total at checkout is the total you pay, including delivery to your region.\n\n**Delivery.** We deliver to the regions listed at checkout. If nobody can receive the order, we will call you to arrange another time.\n\n**Exchanges.** See our Returns and exchanges page.'],
 ];
 
 export async function seed(opts: SeedOptions, q: Db = db): Promise<void> {

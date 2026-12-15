@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { hasPage } from '../../app/links.ts';
 import { ApiError, api, errorText } from '../../data/api.ts';
 import { cart, cartCount, useCart, type CartLine } from '../../data/cart.ts';
 import { promoCode, usePromoCode } from '../../data/code.ts';
@@ -10,39 +11,13 @@ import { cx, money, normalizePhone } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
 import { Button, ButtonLink, Crumbs, Icon, Lines } from '../../ui/kit.tsx';
 import { lineFor, problemFor } from '../cart/CartLines.tsx';
-import { CodeBox, Totals } from '../cart/Summary.tsx';
+import { CodeBox, FreeDeliveryHint, Totals } from '../cart/Summary.tsx';
 import '../../styles/routes/checkout.css';
+import { DETAILS, KEEP, loadDetails, type Details } from './details.ts';
+import { REGION_GONE, firstErrorField, regionState, sendWithTooFastRetry, serverFieldErrors, summaryItems, totalIsUpdating, type FieldErrors } from './logic.ts';
+import { useDebounced } from './useDebounced.ts';
 
-const DETAILS = 'adl:details';
 const IDEM = 'adl:checkout-key';
-
-interface Details {
-  name: string;
-  phone: string;
-  email: string;
-  /** the region: a delivery area, which sets the fee */
-  areaId: string;
-  street: string;
-  building: string;
-  floor: string;
-  referencePoint: string;
-  note: string;
-}
-
-const EMPTY: Details = { name: '', phone: '', email: '', areaId: '', street: '', building: '', floor: '', referencePoint: '', note: '' };
-/** remembered between visits (a single `address` saved before the address had parts is dropped) */
-const KEEP = ['name', 'phone', 'email', 'areaId', 'street', 'building', 'floor', 'referencePoint'] as const;
-
-function loadDetails(): Details {
-  try {
-    const saved = JSON.parse(localStorage.getItem(DETAILS) ?? '{}') as Partial<Details>;
-    const d = { ...EMPTY };
-    for (const k of KEEP) if (typeof saved[k] === 'string') d[k] = saved[k];
-    return d;
-  } catch {
-    return { ...EMPTY };
-  }
-}
 
 /** One key per checkout attempt, kept across retries and reloads, so the same order is never placed twice. */
 function idempotencyKey(): string {
@@ -111,7 +86,14 @@ export default function CheckoutPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [d, setD] = useState<Details>(loadDetails);
-  const [errors, setErrors] = useState<Partial<Record<keyof Details | 'form', string>>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
+  /** server messages that have no field on this form: shown in the summary only */
+  const [extra, setExtra] = useState<string[]>([]);
+  /** set once the order is in: the token of the order we are moving to */
+  const [placedToken, setPlacedToken] = useState<string | null>(null);
+  /** the number of an order already placed with this attempt's key, when the shopper changed the cart since */
+  const [askNew, setAskNew] = useState<string | null>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -119,7 +101,11 @@ export default function CheckoutPage() {
   const honeypot = useRef<HTMLInputElement>(null);
   const areaId = d.areaId ? Number(d.areaId) : undefined;
   const phone = normalizePhone(d.phone) ?? undefined;
-  const q = useQuote(lines, { areaId, code, phone });
+  // the quote follows the phone only once it is a whole number, and 400 ms after the last keystroke
+  const quotePhone = useDebounced(phone, 400);
+  const q = useQuote(lines, { areaId, code, phone: quotePhone });
+  const updating = totalIsUpdating(q, phone, quotePhone);
+  const regionGone = regionState(areaId, q.data, !updating) === 'gone';
   const areas = cfg.data?.deliveryAreas ?? [];
   const wa = cfg.data?.store.whatsappNumber?.replace(/\D/g, '');
 
@@ -130,75 +116,109 @@ export default function CheckoutPage() {
 
   const set = (k: keyof Details, v: string) => {
     setD((x) => ({ ...x, [k]: v }));
-    setErrors((e) => ({ ...e, [k]: undefined, form: undefined }));
+    setErrors((e) => ({ ...e, [k]: undefined }));
+    setExtra([]);
   };
 
-  const validate = (): boolean => {
-    const e: typeof errors = {};
-    if (d.name.trim().length < 2) e.name = 'Enter your name.';
-    if (!normalizePhone(d.phone)) e.phone = 'Enter a mobile number, for example 70 123 456.';
-    if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Check your email, or leave it empty.';
-    if (!d.areaId) e.areaId = areas.length ? 'Choose your region.' : 'Delivery regions are not set up yet.';
-    if (d.street.trim().length < 2) e.street = 'Enter your street.';
-    if (!d.building.trim()) e.building = 'Enter your building.';
-    if (!d.floor.trim()) e.floor = 'Enter your floor.';
-    if (d.referencePoint.trim().length < 2) e.referencePoint = 'Enter a reference point near you.';
-    setErrors(e);
-    const first = Object.keys(e)[0];
+  // a region the shop switched off: refresh the list, so the shopper can choose another
+  useEffect(() => {
+    if (regionGone) void qc.invalidateQueries({ queryKey: ['config'] });
+  }, [regionGone, qc]);
+  // the confirmation page's code is fetched while the shopper fills the form, so the move is instant
+  useEffect(() => {
+    void import('../order/OrderPage.tsx');
+  }, []);
+
+  /** Shows the messages (a summary at the top lists all of them) and moves focus to the first field with one. */
+  function showErrors(fields: FieldErrors, more: string[] = []) {
+    setErrors(fields);
+    setExtra(more);
+    const first = firstErrorField(fields);
     if (first) {
       const el = document.getElementById(`co-${first}`);
       el?.focus();
       el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
-    return !first;
+    } else if (more.length) requestAnimationFrame(() => summaryRef.current?.focus());
+  }
+
+  const validate = (): boolean => {
+    const e: FieldErrors = {};
+    if (d.name.trim().length < 2) e.name = 'Enter your name.';
+    if (!normalizePhone(d.phone)) e.phone = 'Enter a mobile number, for example 70 123 456.';
+    if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) e.email = 'Check your email, or leave it empty.';
+    if (!d.areaId) e.areaId = areas.length ? 'Choose your region.' : 'Delivery regions are not set up yet.';
+    else if (regionGone) e.areaId = REGION_GONE;
+    if (d.street.trim().length < 2) e.street = 'Enter your street.';
+    if (!d.building.trim()) e.building = 'Enter your building.';
+    if (!d.floor.trim()) e.floor = 'Enter your floor.';
+    if (d.referencePoint.trim().length < 2) e.referencePoint = 'Enter a reference point near you.';
+    showErrors(e);
+    return !firstErrorField(e);
   };
 
   const blocked = !!q.data?.problems.length;
   const codeRejected = !!code && q.data?.code.status === 'rejected';
 
-  async function place(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit() {
     if (busy) return; // a second tap while placing does nothing
     setNotice(null);
-    if (!validate() || !q.data || blocked) return;
+    setAskNew(null);
+    // never send a total that may be out of date: the button is locked while it updates
+    if (!validate() || !q.data || blocked || updating) return;
     setBusy(true);
     try {
       localStorage.setItem(DETAILS, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, d[k].trim()]))));
-      const order = await api.post<PlacedOrder>(
-        '/orders',
-        {
-          name: d.name.trim(),
-          phone: d.phone.trim(),
-          email: d.email.trim() || undefined,
-          areaId,
-          street: d.street.trim(),
-          building: d.building.trim(),
-          floor: d.floor.trim(),
-          referencePoint: d.referencePoint.trim(),
-          note: d.note.trim() || undefined,
-          items: lines.map((l) => ({ productId: l.productId, colourId: l.colourId, sizeId: l.sizeId, qty: l.qty })),
-          code: code && !codeRejected ? code : undefined,
-          expectedTotalCents: q.data.totalCents,
-          website: honeypot.current?.value || undefined,
-          fillMs: Date.now() - opened.current,
-        },
-        { 'Idempotency-Key': idempotencyKey() },
+      const key = idempotencyKey();
+      const total = q.data.totalCents;
+      const order = await sendWithTooFastRetry(() =>
+        api.post<PlacedOrder>(
+          '/orders',
+          {
+            name: d.name.trim(),
+            phone: d.phone.trim(),
+            email: d.email.trim() || undefined,
+            areaId,
+            street: d.street.trim(),
+            building: d.building.trim(),
+            floor: d.floor.trim(),
+            referencePoint: d.referencePoint.trim(),
+            note: d.note.trim() || undefined,
+            items: lines.map((l) => ({ productId: l.productId, colourId: l.colourId, sizeId: l.sizeId, qty: l.qty })),
+            code: code && !codeRejected ? code : undefined,
+            expectedTotalCents: total,
+            website: honeypot.current?.value || undefined,
+            // measured when each request is sent, so the automatic retry after "too fast" carries the real time
+            fillMs: Date.now() - opened.current,
+          },
+          { 'Idempotency-Key': key },
+        ),
       );
       sessionStorage.removeItem(IDEM);
+      // "Placing your order…" stays on screen until the order page is there; only then is the cart emptied
+      setPlacedToken(order.trackingToken);
+      void navigate(`/order/${order.trackingToken}?placed=1`, { replace: true });
       cart.clear();
       promoCode.set('');
       qc.removeQueries({ queryKey: ['quote'] });
       void qc.invalidateQueries({ queryKey: ['products'] });
-      navigate(`/order/${order.trackingToken}?placed=1`, { replace: true });
     } catch (err) {
+      let toTop = true;
       if (err instanceof ApiError) {
-        if (err.code === 'validation_failed' && Array.isArray(err.details)) {
-          const fe: typeof errors = {};
-          for (const i of err.details as { path: string; message: string }[]) {
-            const k = i.path.split('.')[0] as keyof Details;
-            if (k in d) fe[k] = i.path === 'phone' ? 'Enter a valid mobile number.' : i.message;
-          }
-          setErrors(fe);
+        if (err.code === 'validation_failed') {
+          const { fields, extra: more } = serverFieldErrors(err.details);
+          if (firstErrorField(fields) || more.length) {
+            showErrors(fields, more);
+            toTop = false;
+          } else setNotice(errorText(err));
+        } else if (err.code === 'idempotency_mismatch') {
+          // the first attempt did go through: ask before placing this one as another order
+          sessionStorage.removeItem(IDEM);
+          setAskNew(String((err.details as { number?: string } | undefined)?.number ?? ''));
+        } else if (err.code === 'bad_area') {
+          await cfg.refetch();
+          showErrors({ areaId: REGION_GONE });
+          setD((x) => ({ ...x, areaId: '' }));
+          toTop = false;
         } else if (err.code === 'sold_out' || err.code === 'unavailable' || err.code === 'price_changed') {
           // the server knows better: refresh the summary so the shopper sees exactly what changed
           await q.refetch();
@@ -209,15 +229,28 @@ export default function CheckoutPage() {
           setNotice(err.message);
         } else setNotice(errorText(err));
       } else setNotice(errorText(err));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (toTop) window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setBusy(false);
     }
   }
+  const place = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submit();
+  };
 
-  const freeFrom = cfg.data?.freeDeliveryThresholdCents;
-  const toFree = useMemo(() => (freeFrom && q.data ? freeFrom - (q.data.subtotalCents - q.data.orderOfferCents) : null), [freeFrom, q.data]);
-
+  if (placedToken)
+    return (
+      <div className="wrap empty empty-page" role="status">
+        <p className="eyebrow">Checkout</p>
+        <h1 className="d2">
+          Placing your <em>order…</em>
+        </h1>
+        <p className="muted">
+          One moment. <Link to={`/order/${placedToken}?placed=1`}>Open your order</Link> if this takes long.
+        </p>
+      </div>
+    );
   if (!lines.length)
     return (
       <div className="wrap empty empty-page">
@@ -233,7 +266,9 @@ export default function CheckoutPage() {
     );
 
   const total = q.data?.totalCents;
-  const placeLabel = blocked ? 'Fix the items in your order' : `Place order${total !== undefined ? ` · ${money(total)}` : ''}`;
+  const placeLabel = blocked ? 'Fix the items in your order' : updating ? 'Updating total…' : `Place order${total !== undefined ? ` · ${money(total)}` : ''}`;
+  const locked = blocked || !q.data || updating || regionGone;
+  const summary = summaryItems(errors, extra);
   const input = (k: keyof Details) => ({ id: `co-${k}`, value: d[k], 'aria-invalid': !!errors[k], 'aria-describedby': `co-${k}-err`, className: 'input' });
   return (
     <div className="wrap co">
@@ -257,6 +292,43 @@ export default function CheckoutPage() {
       {notice && (
         <div className="notice" role="alert">
           {notice}
+        </div>
+      )}
+      {askNew && (
+        <div className="notice" role="alert">
+          <p>Your first order went through{askNew ? ` (${askNew})` : ''}. Place this as a new order?</p>
+          <p style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+            <Button size="sm" onClick={() => void submit()} loading={busy}>
+              Place as a new order
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setAskNew(null)}>
+              No, keep the first
+            </Button>
+          </p>
+        </div>
+      )}
+      {summary.length > 0 && (
+        <div className="notice" role="alert" tabIndex={-1} ref={summaryRef} id="co-summary">
+          <p>Please check {summary.length === 1 ? 'this' : 'these'} before placing your order:</p>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            {summary.map((it) => (
+              <li key={it.text}>
+                {it.key ? (
+                  <a
+                    href={`#co-${it.key}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById(`co-${it.key}`)?.focus();
+                    }}
+                  >
+                    {it.text}
+                  </a>
+                ) : (
+                  it.text
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       <form
@@ -291,8 +363,8 @@ export default function CheckoutPage() {
               <span className="num">02</span>Where should it go?
             </h2>
             <div className="co-grid">
-              <Field id="co-areaId" label="Region" error={errors.areaId} hint={cfg.data && !areas.length ? undefined : 'The delivery fee depends on your region.'} wide>
-                <select id="co-areaId" className="select" value={d.areaId} onChange={(e) => set('areaId', e.target.value)} aria-invalid={!!errors.areaId} aria-describedby="co-areaId-err" disabled={!!cfg.data && !areas.length}>
+              <Field id="co-areaId" label="Region" error={errors.areaId ?? (regionGone ? REGION_GONE : undefined)} hint={cfg.data && !areas.length ? undefined : 'The delivery fee depends on your region.'} wide>
+                <select id="co-areaId" className="select" value={d.areaId} onChange={(e) => set('areaId', e.target.value)} aria-invalid={!!errors.areaId || regionGone} aria-describedby="co-areaId-err" disabled={!!cfg.data && !areas.length}>
                   <option value="">{cfg.data && !areas.length ? 'No delivery regions yet' : 'Choose your region'}</option>
                   {areas.map((a) => (
                     <option key={a.id} value={String(a.id)}>
@@ -360,34 +432,32 @@ export default function CheckoutPage() {
               Your order <span className="sup num">{cartCount(lines)}</span>
             </h2>
             <SummaryLines lines={lines} q={q.data} />
-            <CodeBox q={q.data} loading={q.isFetching} />
-            {toFree !== null && toFree > 0 && (
-              <p className="co-free">
-                <Icon name="truck" /> Add {money(toFree)} more for free delivery.
-              </p>
-            )}
-            <Totals q={q.data} loading={q.isFetching} showDelivery={!!areaId} deliveryHint="Choose your region" />
+            <CodeBox q={q.data} loading={q.isFetching} phoneKnown={!!phone} />
+            <FreeDeliveryHint q={q.data} />
+            <Totals q={q.data} loading={q.isFetching} showDelivery={!!areaId && !regionGone} deliveryHint={regionGone ? 'Choose another region' : 'Choose your region'} />
             {q.error && (
               <p className="err" style={{ display: 'block' }} role="alert">
                 {errorText(q.error)}
               </p>
             )}
-            <Button type="submit" size="lg" block loading={busy} disabled={blocked || !q.data}>
-              {placeLabel} {!blocked && !busy && <Icon name="arrow" className="arr" />}
+            <Button type="submit" size="lg" block loading={busy} disabled={locked}>
+              {placeLabel} {!locked && !busy && <Icon name="arrow" className="arr" />}
             </Button>
             <p className="drw-note">
               <Icon name="check" /> No account needed · exchanges are easy
             </p>
-            <p className="co-terms">
-              By placing your order you agree to our <Link to="/pages/terms">terms</Link>.
-            </p>
+            {hasPage(cfg.data, 'terms') && (
+              <p className="co-terms">
+                By placing your order you agree to our <Link to="/pages/terms">terms</Link>.
+              </p>
+            )}
           </div>
         </aside>
       </form>
 
       {/* phones: the total and the button always in reach */}
       <div className="co-bar">
-        <Button type="submit" form="checkout" size="lg" block loading={busy} disabled={blocked || !q.data}>
+        <Button type="submit" form="checkout" size="lg" block loading={busy} disabled={locked}>
           {placeLabel}
         </Button>
       </div>

@@ -122,10 +122,16 @@
           }
         }
         if (!colour && p.colours[0]) colour = p.colours[0].id;
-        var first = p.photos[0];
+        // the gallery's first photo: the chosen colour's first product shot (a worn lifestyle photo only when it has none)
+        var own = [];
         for (var k = 0; k < p.photos.length; k++) {
-          if (p.photos[k].colourId === colour) {
-            first = p.photos[k];
+          if (p.photos[k].colourId === colour || p.photos[k].colourId === null) own.push(p.photos[k]);
+        }
+        var base = own.length ? own : p.photos;
+        var first = base[0];
+        for (var n = 0; n < base.length; n++) {
+          if (base[n].kind !== 'lifestyle') {
+            first = base[n];
             break;
           }
         }

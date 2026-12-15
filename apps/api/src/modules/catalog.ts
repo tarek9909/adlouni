@@ -57,6 +57,21 @@ async function freeCategorySlug(trx: Tx, base: string, exceptId?: number): Promi
   for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
 }
 
+/**
+ * A category may sit directly under a top-level category only (the store menu has two levels), and
+ * a category with sub-categories of its own stays at the top. That also rules out cycles (audit P3.12).
+ */
+async function checkParent(trx: Tx, id: number | null, parentId: number | null | undefined): Promise<void> {
+  if (!parentId) return;
+  if (id !== null && parentId === id) throw conflict('A category cannot be its own parent.');
+  const parent = await trx.selectFrom('categories').select(['id', 'parent_id', 'name']).where('id', '=', parentId).executeTakeFirst();
+  if (!parent) throw unprocessable('parent_not_found', 'The category you chose to put this inside does not exist.');
+  if (parent.parent_id) throw unprocessable('parent_not_top_level', `${parent.name} is itself inside another category. Categories go one level deep: choose a top-level category.`);
+  if (id !== null && (await trx.selectFrom('categories').select('id').where('parent_id', '=', id).limit(1).executeTakeFirst())) {
+    throw unprocessable('category_has_children', 'This category has sub-categories, so it has to stay at the top level.');
+  }
+}
+
 export const categoriesRouter = Router();
 categoriesRouter.use(catalogAccess);
 
@@ -77,6 +92,7 @@ categoriesRouter.post('/', async (req, res) => {
   const b = parse(CategoryBody, req.body);
   try {
     const id = await withTx(async (trx) => {
+      await checkParent(trx, null, b.parentId);
       const maxOrder = await trx.selectFrom('categories').select((eb) => eb.fn.max('sort_order').as('m')).executeTakeFirst();
       const r = await trx
         .insertInto('categories')
@@ -111,6 +127,7 @@ categoriesRouter.patch('/:id', async (req, res) => {
       const before = await trx.selectFrom('categories').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
       if (!before) throw notFound('Category');
       checkIfMatch(req, before.updated_at);
+      if (b.parentId !== undefined && b.parentId !== before.parent_id) await checkParent(trx, id, b.parentId);
       const set: Record<string, unknown> = { updated_at: new Date() };
       if (b.name !== undefined) set.name = b.name;
       if (b.slug !== undefined) set.slug = slugify(b.slug);
@@ -165,6 +182,34 @@ categoriesRouter.delete('/:id/image', async (req, res) => {
     await logActivity(db, actorFrom(req), 'category', id, 'image_remove', { image_key: before.image_key }, undefined);
     cache.invalidate(TAGS.catalog);
   }
+  res.status(204).end();
+});
+
+/**
+ * Delete a category nothing uses (audit P9.1, D5): no products, no sub-categories, and no promotion
+ * or code aimed at it. Otherwise the answer says what to do instead ("hide it").
+ */
+categoriesRouter.delete('/:id', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  const imageKey = await withTx(async (trx) => {
+    const before = await trx.selectFrom('categories').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
+    if (!before) throw notFound('Category');
+    const products = Number((await trx.selectFrom('products').select((eb) => eb.fn.countAll<number>().as('n')).where('category_id', '=', id).executeTakeFirstOrThrow()).n);
+    if (products) throw conflict(`${products} ${products === 1 ? 'product is' : 'products are'} in “${before.name}”. Move ${products === 1 ? 'it' : 'them'} to another category first, or hide the category instead.`, 'category_in_use', { products });
+    const kids = Number((await trx.selectFrom('categories').select((eb) => eb.fn.countAll<number>().as('n')).where('parent_id', '=', id).executeTakeFirstOrThrow()).n);
+    if (kids) throw conflict(`“${before.name}” has ${kids} ${kids === 1 ? 'sub-category' : 'sub-categories'}. Delete or move ${kids === 1 ? 'it' : 'them'} first.`, 'category_has_children', { children: kids });
+    const [promos, codes] = await Promise.all([
+      trx.selectFrom('promotion_categories').select((eb) => eb.fn.countAll<number>().as('n')).where('category_id', '=', id).executeTakeFirstOrThrow(),
+      trx.selectFrom('promo_code_categories').select((eb) => eb.fn.countAll<number>().as('n')).where('category_id', '=', id).executeTakeFirstOrThrow(),
+    ]);
+    if (Number(promos.n) || Number(codes.n)) throw conflict(`A promotion or a code is aimed at “${before.name}”. Change it first, or hide the category instead.`, 'category_in_use', { promotions: Number(promos.n), codes: Number(codes.n) });
+    await trx.deleteFrom('categories').where('id', '=', id).execute();
+    await logActivity(trx, actorFrom(req), 'category', id, 'delete', { name: before.name, slug: before.slug }, undefined);
+    return before.image_key;
+  });
+  // the picture's files go only after the delete has committed
+  if (imageKey) await storage.remove(imageKeys(imageKey));
+  cache.invalidate(TAGS.catalog);
   res.status(204).end();
 });
 
@@ -278,6 +323,63 @@ sizeSetsRouter.put('/:id/order', async (req, res) => {
   res.json((await loadSizeSets(setId))[0]);
 });
 
+/**
+ * Delete one size of a set (audit P9.1). Refused while a product offers it, stock is kept for it or an
+ * order line names it: those records would lose their size.
+ */
+async function sizeUsage(trx: Tx, sizeIds: number[]) {
+  if (!sizeIds.length) return { products: 0, stock: 0, orders: 0 };
+  const count = async (table: 'product_sizes' | 'stock' | 'order_items') =>
+    Number((await trx.selectFrom(table).select((eb) => eb.fn.countAll<number>().as('n')).where('size_id', 'in', sizeIds).executeTakeFirstOrThrow()).n);
+  const [products, stock, orders] = await Promise.all([count('product_sizes'), count('stock'), count('order_items')]);
+  return { products, stock, orders };
+}
+
+function sizeInUse(what: string, u: { products: number; stock: number; orders: number }) {
+  const why = [u.products && `${u.products} ${u.products === 1 ? 'product offers' : 'products offer'} it`, u.orders && `${u.orders} order ${u.orders === 1 ? 'line uses' : 'lines use'} it`, !u.products && u.stock && 'stock is kept for it']
+    .filter(Boolean)
+    .join(' and ');
+  return conflict(`${what} cannot be deleted: ${why}.`, 'size_in_use', u);
+}
+
+sizeSetsRouter.delete('/:id/sizes/:sizeId', async (req, res) => {
+  const setId = parse(Id, req.params.id);
+  const sizeId = parse(Id, req.params.sizeId);
+  await withTx(async (trx) => {
+    const set = await trx.selectFrom('size_sets').select('id').where('id', '=', setId).forUpdate().executeTakeFirst();
+    if (!set) throw notFound('Size set');
+    const size = await trx.selectFrom('sizes').select(['id', 'label']).where('id', '=', sizeId).where('size_set_id', '=', setId).executeTakeFirst();
+    if (!size) throw notFound('Size');
+    const left = Number((await trx.selectFrom('sizes').select((eb) => eb.fn.countAll<number>().as('n')).where('size_set_id', '=', setId).executeTakeFirstOrThrow()).n);
+    if (left <= 1) throw conflict('A size set needs at least one size. Delete the whole set instead.', 'last_size');
+    const used = await sizeUsage(trx, [sizeId]);
+    if (used.products || used.stock || used.orders) throw sizeInUse(`Size ${size.label}`, used);
+    await trx.deleteFrom('sizes').where('id', '=', sizeId).execute();
+    await trx.updateTable('size_sets').set({ updated_at: new Date() }).where('id', '=', setId).execute();
+    await logActivity(trx, actorFrom(req), 'size', sizeId, 'delete', { label: size.label, sizeSetId: setId }, undefined);
+  });
+  cache.invalidate(TAGS.catalog);
+  res.json((await loadSizeSets(setId))[0]);
+});
+
+sizeSetsRouter.delete('/:id', async (req, res) => {
+  const setId = parse(Id, req.params.id);
+  await withTx(async (trx) => {
+    const set = await trx.selectFrom('size_sets').select(['id', 'name']).where('id', '=', setId).forUpdate().executeTakeFirst();
+    if (!set) throw notFound('Size set');
+    const products = Number((await trx.selectFrom('products').select((eb) => eb.fn.countAll<number>().as('n')).where('size_set_id', '=', setId).executeTakeFirstOrThrow()).n);
+    if (products) throw conflict(`${products} ${products === 1 ? 'product uses' : 'products use'} the size set “${set.name}”. Duplicate ${products === 1 ? 'it' : 'them'} into another set, or keep this one.`, 'size_set_in_use', { products });
+    const sizes = (await trx.selectFrom('sizes').select('id').where('size_set_id', '=', setId).execute()).map((r) => r.id);
+    const used = await sizeUsage(trx, sizes);
+    if (used.products || used.stock || used.orders) throw sizeInUse(`The size set “${set.name}”`, used);
+    await trx.deleteFrom('sizes').where('size_set_id', '=', setId).execute();
+    await trx.deleteFrom('size_sets').where('id', '=', setId).execute();
+    await logActivity(trx, actorFrom(req), 'size_set', setId, 'delete', { name: set.name, sizes: sizes.length }, undefined);
+  });
+  cache.invalidate(TAGS.catalog);
+  res.status(204).end();
+});
+
 /* ------------------------------ size charts ------------------------------ */
 
 const ChartBody = z.object({
@@ -321,6 +423,20 @@ sizeChartsRouter.patch('/:id', async (req, res) => {
   await logActivity(db, actorFrom(req), 'size_chart', id, 'update', before, b);
   cache.invalidate(TAGS.catalog);
   res.json(await db.selectFrom('size_charts').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+});
+
+sizeChartsRouter.delete('/:id', async (req, res) => {
+  const id = parse(Id, req.params.id);
+  await withTx(async (trx) => {
+    const before = await trx.selectFrom('size_charts').select(['id', 'name']).where('id', '=', id).forUpdate().executeTakeFirst();
+    if (!before) throw notFound('Size chart');
+    const products = Number((await trx.selectFrom('products').select((eb) => eb.fn.countAll<number>().as('n')).where('size_chart_id', '=', id).executeTakeFirstOrThrow()).n);
+    if (products) throw conflict(`${products} ${products === 1 ? 'product shows' : 'products show'} the size chart “${before.name}”. Turn its size guide off or pick another chart first.`, 'size_chart_in_use', { products });
+    await trx.deleteFrom('size_charts').where('id', '=', id).execute();
+    await logActivity(trx, actorFrom(req), 'size_chart', id, 'delete', { name: before.name }, undefined);
+  });
+  cache.invalidate(TAGS.catalog);
+  res.status(204).end();
 });
 
 export { sql };

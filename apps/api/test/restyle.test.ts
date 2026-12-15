@@ -85,6 +85,7 @@ describe('product cards', () => {
     expect(card.quick).toEqual({
       colourId: p.colours[0]!.id,
       colour: 'Black',
+      image: null, // no photos yet (audit P2.14: the colour's photo travels with quick add)
       sizes: p.sizes.map((s) => ({ id: s.id, label: s.label, inStock: s.id !== m.id })),
     });
   });

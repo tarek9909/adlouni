@@ -40,13 +40,15 @@ export const ProductCard = memo(function ProductCard({ p, priority, delay = 0 }:
   }, [qc, p.slug]);
   const warm = () => prefetchProduct(qc, p.slug);
   const to = `/products/${p.slug}`;
+  // the photo-travel page transition is skipped for visitors who ask for reduced motion
+  const vt = !reduced();
   const colours = p.colours ?? [];
   const more = (p.colourCount ?? colours.length) - colours.length;
   const quick = !p.soldOut && p.quick && p.quick.sizes.length > 0 ? p.quick : null;
   return (
     <article ref={ref} className={cx('pc', p.soldOut && 'is-out')} data-rv="" style={{ '--d': `${delay}ms` } as CSSProperties}>
       {/* the photo repeats the title link below it: hidden from screen readers and the Tab order */}
-      <Link className="pc-media ph ph-tile r-45" to={to} aria-hidden tabIndex={-1} viewTransition onClick={(e) => travel(e.currentTarget)} onPointerEnter={warm}>
+      <Link className="pc-media ph ph-tile r-45" to={to} aria-hidden tabIndex={-1} viewTransition={vt} onClick={(e) => travel(e.currentTarget)} onPointerEnter={warm}>
         {p.image && <Img img={p.image} alt="" sizes={GRID_SIZES} priority={priority} className="pack pc-a" />}
         {p.hoverImage && <Img img={p.hoverImage} alt="" sizes={GRID_SIZES} className={cx(!p.hoverIsLifestyle && 'pack', 'pc-b')} />}
       </Link>
@@ -62,7 +64,7 @@ export const ProductCard = memo(function ProductCard({ p, priority, delay = 0 }:
                 disabled={!s.inStock}
                 aria-label={`Add size ${s.label}${s.inStock ? '' : ', sold out'}`}
                 onClick={() => {
-                  cart.add({ productId: p.id, colourId: quick.colourId, sizeId: s.id, qty: 1, title: p.title, slug: p.slug, colour: quick.colour, size: s.label, image: p.image?.small ?? null });
+                  cart.add({ productId: p.id, colourId: quick.colourId, sizeId: s.id, qty: 1, title: p.title, slug: p.slug, colour: quick.colour, size: s.label, image: quick.image?.small ?? p.image?.small ?? null });
                   panels.set('cart');
                 }}
               >
@@ -75,7 +77,7 @@ export const ProductCard = memo(function ProductCard({ p, priority, delay = 0 }:
       <div className="pc-info">
         {p.category && <p className="pc-cat">{p.category}</p>}
         <h3 className="pc-title">
-          <Link to={to} viewTransition onClick={(e) => travel(e.currentTarget)} onPointerEnter={warm}>
+          <Link to={to} viewTransition={vt} onClick={(e) => travel(e.currentTarget)} onPointerEnter={warm}>
             {p.title}
           </Link>
         </h3>
@@ -110,7 +112,7 @@ export function ProductGrid({ items, loading, count = 8, priorityFirst, cols, cl
       </div>
     ) : null;
   return (
-    <div className={cx('pgrid', className)} style={style}>
+    <div className={cx('pgrid', cols && 'pgrid-n', className)} style={style}>
       {items.map((p, i) => (
         <ProductCard key={p.id} p={p} priority={priorityFirst !== undefined && i < priorityFirst} delay={(i % 4) * 70} />
       ))}

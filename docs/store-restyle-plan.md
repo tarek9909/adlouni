@@ -31,7 +31,7 @@ The restyle changes how the store looks and moves, not how it works. These must 
 | Search | Full-width overlay with category chips and featured rows | Inline search box with suggestions | Rebuild as overlay using existing `/search` |
 | Menu and cart drawers | Restyled drawers, promo code field, totals | Drawers exist | Restyle only |
 | Footer | Dark footer that is uncovered at the end ("curtain"), seal, giant wordmark | Simple footer | Rebuild |
-| Product card | White tile, second photo on hover, quick-add sizes, colour dots, category line | Photo, title, price, badge | Restyle; hover photo, colour dots and quick add need **more card data** |
+| Product card | White tile, second photo on hover, quick-add sizes, colour dots (only on products with 2 or more colours: audit decision D9; the mockup follows), category line | Photo, title, price, badge | Restyle; hover photo, colour dots and quick add need **more card data** |
 | Category page | Large header with lifestyle photo and blurb, category rail, filter drawer, chips, 2/3/4 per row, "Load more" with progress | Filters and infinite list | Restyle; blurb and "In stock only" filter need **data** |
 | Product page | Thumbnails, colour-linked gallery, zoom, buy box, size guide drawer, accordions, sticky phone bar, "On the body" lifestyle photos, related | Most exist | Restyle; "On the body" needs **photo kind** |
 | Home | Video hero with slides as headlines, statement, category rail, featured, 2 banners, Piece of the week, jackets spotlight, heritage block, lookbook marquee, service strip | Photo carousel, sale strip, categories, banners, featured, promises | Mostly new layout; several sections need **settings** |

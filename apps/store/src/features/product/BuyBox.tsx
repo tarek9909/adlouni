@@ -1,15 +1,19 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { panels } from '../../app/ui-state.ts';
-import { cart } from '../../data/cart.ts';
+import { cart, useCart } from '../../data/cart.ts';
 import type { Product } from '../../data/types.ts';
 import { cx, money } from '../../lib/format.ts';
 import { Icon, Price } from '../../ui/kit.tsx';
+import { addableQty } from '../cart/logic.ts';
 
 export type ColourOption = { id: number | null; name: string; hex: string };
 
-/** The product's colours, plus "No colour" when some stock has none. */
+/**
+ * The product's colours, plus "No colour" only for stock that has none and is still in stock: a product that
+ * has colours never offers a "No colour" choice with nothing behind it (audit P3.3).
+ */
 export function colourOptions(p: Product): ColourOption[] {
-  const none = p.availability.some((a) => a.colourId === null);
+  const none = p.availability.some((a) => a.colourId === null && a.inStock);
   return p.colours.length && none ? [...p.colours, { id: null, name: 'No colour', hex: '#E9E5E1' }] : p.colours.length ? p.colours : [{ id: null, name: '', hex: '#E9E5E1' }];
 }
 
@@ -46,7 +50,11 @@ export const BuyBox = forwardRef<BuyBoxHandle, { p: Product; colourId: number | 
   const chosen = sizeId ? avail(sizeId) : undefined;
   const colour = opts.find((c) => c.id === colourId);
   const soldOutAll = !p.availability.some((a) => a.inStock);
-  const maxQty = chosen?.left ?? 10;
+  // what the cart holds of this size already counts against the stock (P2.13)
+  const inCart = useCart().find((l) => l.productId === p.id && l.colourId === colourId && l.sizeId === sizeId)?.qty ?? 0;
+  const maxQty = addableQty(chosen?.left, inCart);
+  const allInCart = !!sizeId && !!chosen?.inStock && maxQty === 0;
+  const amount = Math.min(qty, Math.max(1, maxQty));
   const inStockSizes = p.sizes.filter((s) => avail(s.id)?.inStock).length;
 
   // a size sold out in the new colour is let go
@@ -58,13 +66,14 @@ export const BuyBox = forwardRef<BuyBoxHandle, { p: Product; colourId: number | 
 
   function add() {
     if (soldOutAll) return;
+    if (allInCart) return;
     if (!sizeId || !chosen?.inStock) {
       setNeed(true);
       sizesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     const photo = p.photos.find((ph) => ph.colourId === colourId && ph.kind !== 'lifestyle') ?? p.photos.find((ph) => ph.kind !== 'lifestyle') ?? p.photos[0];
-    cart.add({ productId: p.id, colourId, sizeId, qty, title: p.title, slug: p.slug, colour: colourId === null ? '' : (colour?.name ?? ''), size: p.sizes.find((s) => s.id === sizeId)?.label ?? '', image: photo?.urls.small ?? null });
+    cart.add({ productId: p.id, colourId, sizeId, qty: amount, title: p.title, slug: p.slug, colour: colourId === null ? '' : (colour?.name ?? ''), size: p.sizes.find((s) => s.id === sizeId)?.label ?? '', image: photo?.urls.small ?? null });
     setAdded(true);
     timers.current.push(setTimeout(() => panels.set('cart'), 520));
     timers.current.push(setTimeout(() => setAdded(false), 2200));
@@ -73,7 +82,11 @@ export const BuyBox = forwardRef<BuyBoxHandle, { p: Product; colourId: number | 
 
   const note = soldOutAll
     ? 'Sold out in every size'
-    : need
+    : allInCart
+      ? chosen?.left
+        ? `All ${inCart} left are in your cart`
+        : 'This is the most you can order at once'
+      : need
       ? 'Choose your size first.'
       : chosen?.left
         ? `Only ${chosen.left} left in this size`
@@ -159,21 +172,23 @@ export const BuyBox = forwardRef<BuyBoxHandle, { p: Product; colourId: number | 
             <button type="button" onClick={() => setQty((x) => Math.max(1, x - 1))} disabled={qty <= 1} aria-label="One less">
               <Icon name="minus" />
             </button>
-            <output aria-live="polite">{qty}</output>
-            <button type="button" onClick={() => setQty((x) => Math.min(maxQty, x + 1))} disabled={!sizeId || qty >= maxQty} aria-label="One more">
+            <output aria-live="polite">{amount}</output>
+            <button type="button" onClick={() => setQty((x) => Math.min(maxQty, x + 1))} disabled={!sizeId || amount >= maxQty} aria-label="One more">
               <Icon name="plus" />
             </button>
           </span>
         )}
-        <button type="button" className={cx('btn btn-lg bb-add', dark && 'btn-light', added && 'is-added')} disabled={soldOutAll} onClick={add} data-add="">
+        <button type="button" className={cx('btn btn-lg bb-add', dark && 'btn-light', added && 'is-added')} disabled={soldOutAll || allInCart} onClick={add} data-add="">
           {soldOutAll ? (
             'Sold out'
+          ) : allInCart ? (
+            'Already in your cart'
           ) : added ? (
             <>
               <Icon name="check" /> Added to cart
             </>
           ) : sizeId ? (
-            `Add to cart · ${money(p.priceCents * qty)}`
+            `Add to cart · ${money(p.priceCents * amount)}`
           ) : (
             'Choose a size'
           )}

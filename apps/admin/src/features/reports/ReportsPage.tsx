@@ -17,6 +17,8 @@ type Row = Record<string, string | number>;
 interface Report {
   rows: Row[];
   totals?: Record<string, number>;
+  /** each person once over the whole range (not the sum of the daily figures) */
+  customers?: { new: number; returning: number };
   cancelledRate?: number;
   refusedRate?: number;
 }
@@ -157,7 +159,7 @@ export default function ReportsPage() {
               <Stat label="Net sales" value={money(t.net)} sub={`${num(t.orders)} orders placed`} />
               <Stat label="Average order" value={money(t.averageOrderCents)} />
               <Stat label="Delivered" value={num(t.delivered)} sub={`${num(t.cancelled)} cancelled · ${num(t.refused)} refused`} />
-              <Stat label="Customers" value={num((t.newCustomers ?? 0) + (t.returningCustomers ?? 0))} sub={`${num(t.returningCustomers)} returning`} />
+              <Stat label="Customers" value={num((q.data?.customers?.new ?? 0) + (q.data?.customers?.returning ?? 0))} sub={`${num(q.data?.customers?.returning ?? 0)} returning`} />
             </div>
           )}
           {def.name === 'refusals' && q.data && (

@@ -6,10 +6,11 @@
  */
 import { sql } from 'kysely';
 import { db, dbRo, type Db } from '../db/index.ts';
+import { COUNTED_STATUSES } from '../lib/order-status.ts';
 import { getSettings } from '../lib/settings.ts';
 import { addDays, daysBetween, localDay, localDayStart } from '../lib/time.ts';
 
-const COUNTED = ['new', 'confirmed', 'shipped', 'delivered', 'returned'] as const; // not cancelled or refused
+const COUNTED = COUNTED_STATUSES;
 
 export interface DayTotals {
   day: string;
@@ -22,6 +23,9 @@ export interface DayTotals {
   promo_savings_cents: number;
   code_discount_cents: number;
   delivery_fee_cents: number;
+  /** what was given back to customers on this day (returns, by the day of the return) */
+  refund_cents: number;
+  /** sales of orders placed this day, less the refunds of this day (can be negative) */
   net_cents: number;
   new_customers: number;
   returning_customers: number;
@@ -31,7 +35,7 @@ export interface DayTotals {
 export async function computeDay(q: Db, day: string, tz: string): Promise<DayTotals> {
   const start = localDayStart(day, tz);
   const end = localDayStart(addDays(day, 1), tz);
-  const [placed, delivered, closed, customers] = await Promise.all([
+  const [placed, delivered, closed, customers, refunds] = await Promise.all([
     q
       .selectFrom('orders')
       .select((eb) => [
@@ -47,8 +51,9 @@ export async function computeDay(q: Db, day: string, tz: string): Promise<DayTot
       .where('status', 'in', COUNTED)
       .where('exchange_of_order_id', 'is', null)
       .executeTakeFirstOrThrow(),
-    q.selectFrom('orders').select((eb) => eb.fn.countAll<number>().as('n')).where('delivered_at', '>=', start).where('delivered_at', '<', end).executeTakeFirstOrThrow(),
-    q.selectFrom('orders').select(['status', (eb) => eb.fn.countAll<number>().as('n')]).where('closed_at', '>=', start).where('closed_at', '<', end).groupBy('status').execute(),
+    // a free exchange order is the same sale as the original, so it is not a delivery or a close of its own
+    q.selectFrom('orders').select((eb) => eb.fn.countAll<number>().as('n')).where('delivered_at', '>=', start).where('delivered_at', '<', end).where('exchange_of_order_id', 'is', null).executeTakeFirstOrThrow(),
+    q.selectFrom('orders').select(['status', (eb) => eb.fn.countAll<number>().as('n')]).where('closed_at', '>=', start).where('closed_at', '<', end).where('exchange_of_order_id', 'is', null).groupBy('status').execute(),
     q
       .selectFrom('orders as o')
       .innerJoin('customers as c', 'c.id', 'o.customer_id')
@@ -58,7 +63,10 @@ export async function computeDay(q: Db, day: string, tz: string): Promise<DayTot
       ])
       .where('o.placed_at', '>=', start)
       .where('o.placed_at', '<', end)
+      .where('o.status', 'in', COUNTED)
+      .where('o.exchange_of_order_id', 'is', null)
       .executeTakeFirstOrThrow(),
+    q.selectFrom('returns').select((eb) => eb.fn.coalesce(eb.fn.sum<number>('refund_cents'), eb.lit(0)).as('n')).where('created_at', '>=', start).where('created_at', '<', end).executeTakeFirstOrThrow(),
   ]);
   const closedN = (s: string) => Number(closed.find((c) => c.status === s)?.n ?? 0);
   return {
@@ -72,7 +80,8 @@ export async function computeDay(q: Db, day: string, tz: string): Promise<DayTot
     promo_savings_cents: Number(placed.savings),
     code_discount_cents: Number(placed.codes),
     delivery_fee_cents: Number(placed.delivery),
-    net_cents: Number(placed.net),
+    refund_cents: Number(refunds.n),
+    net_cents: Number(placed.net) - Number(refunds.n),
     new_customers: Number(customers.new_c),
     returning_customers: Number(customers.ret_c),
   };
@@ -96,7 +105,7 @@ export async function computeDays(q: Db, days: string[], tz: string): Promise<Da
   const lo = localDayStart(sorted[0]!, tz);
   const hi = localDayStart(addDays(sorted.at(-1)!, 1), tz);
   type Placed = { day: string; n: number; gross: number; savings: number; codes: number; delivery: number; net: number };
-  const [placed, delivered, closed, customers] = await Promise.all([
+  const [placed, delivered, closed, customers, refunds] = await Promise.all([
     sql<Placed>`SELECT d.day, COUNT(o.id) AS n,
         COALESCE(SUM(o.subtotal_cents + o.promo_savings_cents), 0) AS gross,
         COALESCE(SUM(o.promo_savings_cents + o.order_offer_cents), 0) AS savings,
@@ -107,23 +116,26 @@ export async function computeDays(q: Db, days: string[], tz: string): Promise<Da
       JOIN orders o ON o.placed_at >= d.s AND o.placed_at < d.e AND o.status IN (${counted}) AND o.exchange_of_order_id IS NULL
       WHERE o.placed_at >= ${lo} AND o.placed_at < ${hi}
       GROUP BY d.day`.execute(q),
-    sql<{ day: string; n: number }>`SELECT d.day, COUNT(*) AS n FROM (${windows}) d JOIN orders o ON o.delivered_at >= d.s AND o.delivered_at < d.e WHERE o.delivered_at >= ${lo} AND o.delivered_at < ${hi} GROUP BY d.day`.execute(q),
-    sql<{ day: string; status: string; n: number }>`SELECT d.day, o.status, COUNT(*) AS n FROM (${windows}) d JOIN orders o ON o.closed_at >= d.s AND o.closed_at < d.e WHERE o.closed_at >= ${lo} AND o.closed_at < ${hi} GROUP BY d.day, o.status`.execute(q),
+    sql<{ day: string; n: number }>`SELECT d.day, COUNT(*) AS n FROM (${windows}) d JOIN orders o ON o.delivered_at >= d.s AND o.delivered_at < d.e AND o.exchange_of_order_id IS NULL WHERE o.delivered_at >= ${lo} AND o.delivered_at < ${hi} GROUP BY d.day`.execute(q),
+    sql<{ day: string; status: string; n: number }>`SELECT d.day, o.status, COUNT(*) AS n FROM (${windows}) d JOIN orders o ON o.closed_at >= d.s AND o.closed_at < d.e AND o.exchange_of_order_id IS NULL WHERE o.closed_at >= ${lo} AND o.closed_at < ${hi} GROUP BY d.day, o.status`.execute(q),
     sql<{ day: string; new_c: number; ret_c: number }>`SELECT d.day,
         COUNT(DISTINCT CASE WHEN c.first_order_at >= d.s THEN c.id END) AS new_c,
         COUNT(DISTINCT CASE WHEN c.first_order_at < d.s THEN c.id END) AS ret_c
       FROM (${windows}) d
-      JOIN orders o ON o.placed_at >= d.s AND o.placed_at < d.e
+      JOIN orders o ON o.placed_at >= d.s AND o.placed_at < d.e AND o.status IN (${counted}) AND o.exchange_of_order_id IS NULL
       JOIN customers c ON c.id = o.customer_id
       WHERE o.placed_at >= ${lo} AND o.placed_at < ${hi}
       GROUP BY d.day`.execute(q),
+    sql<{ day: string; n: number }>`SELECT d.day, COALESCE(SUM(r.refund_cents), 0) AS n FROM (${windows}) d JOIN returns r ON r.created_at >= d.s AND r.created_at < d.e WHERE r.created_at >= ${lo} AND r.created_at < ${hi} GROUP BY d.day`.execute(q),
   ]);
   const by = <T extends { day: string }>(rows: T[]) => new Map(rows.map((r) => [String(r.day), r]));
   const P = by(placed.rows);
   const Dl = by(delivered.rows);
   const C = by(customers.rows);
+  const R = by(refunds.rows);
   return days.map((day) => {
     const p = P.get(day);
+    const refund = Number(R.get(day)?.n ?? 0);
     const closedN = (s: string) => Number(closed.rows.find((c) => String(c.day) === day && c.status === s)?.n ?? 0);
     return {
       day,
@@ -136,11 +148,35 @@ export async function computeDays(q: Db, days: string[], tz: string): Promise<Da
       promo_savings_cents: Number(p?.savings ?? 0),
       code_discount_cents: Number(p?.codes ?? 0),
       delivery_fee_cents: Number(p?.delivery ?? 0),
-      net_cents: Number(p?.net ?? 0),
+      refund_cents: refund,
+      net_cents: Number(p?.net ?? 0) - refund,
       new_customers: Number(C.get(day)?.new_c ?? 0),
       returning_customers: Number(C.get(day)?.ret_c ?? 0),
     };
   });
+}
+
+/**
+ * What moved in the items of the period [start, end): units sold by orders placed in it (counted
+ * statuses, no free exchange orders) and, as negative rows, the units returned in it (by the day
+ * of the return). An exchange takes nothing off sales.
+ */
+function itemMovements(start: Date, end: Date) {
+  const counted = sql.join(COUNTED.map((s) => sql`${s}`));
+  return sql`
+    SELECT i.product_id AS product_id, i.colour_snapshot AS colour_name, i.size_snapshot AS size_label, p.category_id AS category_id, i.qty AS qty, i.line_total_cents AS revenue
+    FROM order_items i
+    JOIN orders o ON o.id = i.order_id
+    JOIN products p ON p.id = i.product_id
+    WHERE o.placed_at >= ${start} AND o.placed_at < ${end} AND o.status IN (${counted}) AND o.exchange_of_order_id IS NULL
+    UNION ALL
+    SELECT i.product_id, i.colour_snapshot, i.size_snapshot, p.category_id, -ri.qty, -ri.line_cents
+    FROM return_items ri
+    JOIN returns r ON r.id = ri.return_id AND r.kind = 'return'
+    JOIN order_items i ON i.id = ri.order_item_id
+    JOIN orders o ON o.id = r.order_id
+    JOIN products p ON p.id = i.product_id
+    WHERE r.created_at >= ${start} AND r.created_at < ${end} AND o.exchange_of_order_id IS NULL`;
 }
 
 /** Rebuilds the roll-up for each local day in [fromDay, toDay). Re-runnable. */
@@ -149,21 +185,17 @@ export async function rollUp(fromDay: string, toDay: string): Promise<number> {
   let n = 0;
   for (const day of daysBetween(fromDay, toDay)) {
     const t = await computeDay(db, day, tz);
-    const row = { ...t, day: t.day as unknown as Date };
+    // stored apart: net_cents is the day's sales, refund_cents what came back that day (salesByDay puts them together)
+    const row = { ...t, net_cents: t.net_cents + t.refund_cents, day: t.day as unknown as Date };
     await db.insertInto('report_daily').values(row).onDuplicateKeyUpdate(row).execute();
     const start = localDayStart(day, tz);
     const end = localDayStart(addDays(day, 1), tz);
     await db.transaction().execute(async (trx) => {
       await trx.deleteFrom('report_daily_items').where('day', '=', day as unknown as Date).execute();
       await sql`INSERT INTO report_daily_items (day, product_id, colour_name, size_label, category_id, qty_sold, revenue_cents)
-        SELECT ${day}, i.product_id, i.colour_snapshot, i.size_snapshot, p.category_id, SUM(i.qty), SUM(i.line_total_cents)
-        FROM order_items i
-        JOIN orders o ON o.id = i.order_id
-        JOIN products p ON p.id = i.product_id
-        WHERE o.placed_at >= ${start} AND o.placed_at < ${end}
-          AND o.status IN ('new','confirmed','shipped','delivered','returned')
-          AND o.exchange_of_order_id IS NULL
-        GROUP BY i.product_id, i.colour_snapshot, i.size_snapshot, p.category_id`.execute(trx);
+        SELECT ${day}, x.product_id, x.colour_name, x.size_label, x.category_id, SUM(x.qty), SUM(x.revenue)
+        FROM (${itemMovements(start, end)}) x
+        GROUP BY x.product_id, x.colour_name, x.size_label, x.category_id`.execute(trx);
     });
     n++;
   }
@@ -199,8 +231,32 @@ export async function salesByDay(range: Range, tz: string): Promise<DayTotals[]>
     if (t) return t;
     const { updated_at: _u, ...rest } = byDay.get(day)!;
     void _u;
-    return { ...(rest as unknown as DayTotals), day };
+    // stored as sales and refunds apart; the series shows them together
+    return { ...(rest as unknown as DayTotals), day, net_cents: Number(rest.net_cents) - Number(rest.refund_cents) };
   });
+}
+
+/**
+ * New and returning customers over a whole range, each person counted once however many days they
+ * ordered on (adding up the daily figures counted one person once per day). Only orders that count
+ * as sales are looked at: a cancelled or refused order is not a customer won.
+ */
+export async function rangeCustomers(range: Range, tz: string): Promise<{ new: number; returning: number }> {
+  const start = localDayStart(range.from, tz);
+  const end = localDayStart(range.to, tz);
+  const r = await dbRo
+    .selectFrom('orders as o')
+    .innerJoin('customers as c', 'c.id', 'o.customer_id')
+    .select([
+      sql<number>`COUNT(DISTINCT CASE WHEN c.first_order_at >= ${start} THEN c.id END)`.as('new_c'),
+      sql<number>`COUNT(DISTINCT CASE WHEN c.first_order_at < ${start} THEN c.id END)`.as('ret_c'),
+    ])
+    .where('o.placed_at', '>=', start)
+    .where('o.placed_at', '<', end)
+    .where('o.status', 'in', COUNTED)
+    .where('o.exchange_of_order_id', 'is', null)
+    .executeTakeFirstOrThrow();
+  return { new: Number(r.new_c), returning: Number(r.ret_c) };
 }
 
 export function sumTotals(days: DayTotals[]) {
@@ -215,11 +271,12 @@ export function sumTotals(days: DayTotals[]) {
       savings: a.savings + d.promo_savings_cents,
       codes: a.codes + d.code_discount_cents,
       delivery: a.delivery + d.delivery_fee_cents,
+      refunds: a.refunds + Number(d.refund_cents ?? 0),
       net: a.net + d.net_cents,
       newCustomers: a.newCustomers + d.new_customers,
       returningCustomers: a.returningCustomers + d.returning_customers,
     }),
-    { orders: 0, delivered: 0, cancelled: 0, refused: 0, returned: 0, gross: 0, savings: 0, codes: 0, delivery: 0, net: 0, newCustomers: 0, returningCustomers: 0 },
+    { orders: 0, delivered: 0, cancelled: 0, refused: 0, returned: 0, gross: 0, savings: 0, codes: 0, delivery: 0, refunds: 0, net: 0, newCustomers: 0, returningCustomers: 0 },
   );
   return { ...s, averageOrderCents: s.orders ? Math.round(s.net / s.orders) : 0 };
 }
@@ -241,16 +298,11 @@ export async function itemRows(range: Range, tz: string) {
   let live: typeof past = [];
   if (range.to > today) {
     const start = localDayStart(today, tz);
-    live = await dbRo
-      .selectFrom('order_items as i')
-      .innerJoin('orders as o', 'o.id', 'i.order_id')
-      .innerJoin('products as p', 'p.id', 'i.product_id')
-      .select(['i.product_id', 'i.colour_snapshot as colour_name', 'i.size_snapshot as size_label', 'p.category_id', (eb) => eb.fn.sum<number>('i.qty').as('qty'), (eb) => eb.fn.sum<number>('i.line_total_cents').as('revenue')])
-      .where('o.placed_at', '>=', start)
-      .where('o.status', 'in', COUNTED)
-      .where('o.exchange_of_order_id', 'is', null)
-      .groupBy(['i.product_id', 'i.colour_snapshot', 'i.size_snapshot', 'p.category_id'])
-      .execute();
+    const r = await sql<{ product_id: number; colour_name: string; size_label: string; category_id: number; qty: number; revenue: number }>`
+      SELECT x.product_id, x.colour_name, x.size_label, x.category_id, SUM(x.qty) AS qty, SUM(x.revenue) AS revenue
+      FROM (${itemMovements(start, localDayStart(addDays(today, 1), tz))}) x
+      GROUP BY x.product_id, x.colour_name, x.size_label, x.category_id`.execute(dbRo);
+    live = r.rows as unknown as typeof past;
   }
   return [...past, ...live].map((r) => ({ ...r, qty: Number(r.qty), revenue: Number(r.revenue) }));
 }

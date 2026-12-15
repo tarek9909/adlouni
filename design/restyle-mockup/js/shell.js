@@ -25,10 +25,10 @@
       <div class="pc-info">
         <p class="pc-cat">${esc(cat(p.cat).name)}</p>
         <h3 class="pc-title"><a href="#p-${p.slug}" data-act="to-product" data-slug="${p.slug}">${esc(p.title)}</a></h3>
-        <div class="pc-row">${priceHtml(p)}<span class="pc-sw" aria-label="${p.colours.length} colours">${p.colours
+        <div class="pc-row">${priceHtml(p)}${p.colours.length > 1 ? `<span class="pc-sw" aria-label="${p.colours.length} colours">${p.colours
           .slice(0, 5)
           .map((k) => `<i class="sw-s" style="background:${k.hex}" title="${esc(k.name)}"></i>`)
-          .join('')}${p.colours.length > 5 ? `<em>+${p.colours.length - 5}</em>` : ''}</span></div>
+          .join('')}${p.colours.length > 5 ? `<em>+${p.colours.length - 5}</em>` : ''}</span>` : ''}</div>
       </div>
     </article>`;
   };

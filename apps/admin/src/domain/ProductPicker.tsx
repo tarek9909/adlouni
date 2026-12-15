@@ -85,18 +85,23 @@ export function ProductPicker({ open, onOpenChange, onPick, title = 'Add an item
       setQty(1);
     }
   }, [open]);
+  // start from the first colour with no size when a product is chosen. Keyed on the product's id, not on
+  // the data: a refetch (the window regained focus) hands back a new object and must not clear the size (P3.14)
+  const chosenId = detail.data?.id;
   useEffect(() => {
     const d = detail.data;
     if (d) {
       setColourId(d.colours[0]?.id ?? null);
       setSizeId(null);
     }
-  }, [detail.data]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chosenId]);
 
   const d = detail.data;
   const colourOptions = d ? [
     ...d.colours,
-    ...(d.stock.some((x) => x.colour_id === null) ? [{ id: null, name: 'No colour', hex: '#E9E5E1' }] : []),
+    // "No colour" is a choice only for a product without colours, or while leftover no-colour stock exists (audit P3.3)
+    ...(d.stock.some((x) => x.colour_id === null && (d.colours.length === 0 || x.available > 0)) ? [{ id: null, name: 'No colour', hex: '#E9E5E1' }] : []),
   ] : [];
   const avail = (c: number | null, s: number) => d?.stock.find((x) => x.colour_id === c && x.size_id === s)?.available ?? 0;
   const max = d && sizeId ? avail(colourId, sizeId) : 0;

@@ -45,8 +45,7 @@
 .hp { position: absolute; left: -9999px; width: 0; height: 0; overflow: hidden; }
 .co-terms { font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .co-terms a { text-decoration: underline; }
-.co-free { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
-.co-free svg { width: 18px; height: 18px; }
+/* .co-free (the free-delivery hint) lives in shell.css: the cart drawer shows it too */
 .co-bar { position: fixed; inset: auto 0 0; z-index: 40; display: none; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: rgb(255 255 255 / 0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
 .co-sum .sls { max-height: 42vh; overflow-y: auto; }
 .od-hist { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--ink-2); }

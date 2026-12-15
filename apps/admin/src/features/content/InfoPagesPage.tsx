@@ -13,11 +13,17 @@ import { Field, Segmented, TextArea, TextField } from '../../ui/fields.tsx';
 import { Card, EmptyState, ErrorState, InlineAlert, PageHeader, Skeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog } from '../../ui/overlay.tsx';
 
+/** The seed's "[Write your … here.]" markers: a page that still has one is not shown to customers. */
+export const hasPlaceholder = (text: string) => text.includes('[Write');
+export const PLACEHOLDER_WARNING = 'Placeholder text: edit before customers see it';
+
 interface PageRow {
   id: number;
   slug: string;
   title: string;
   updated_at: string;
+  /** the text still holds a "[Write your …]" placeholder */
+  has_placeholder?: boolean;
 }
 interface Page extends PageRow {
   body_markdown: string;
@@ -84,6 +90,7 @@ export default function InfoPagesPage() {
                     <span className="text-[12px] text-ink-3">
                       /{p.slug} · {relative(p.updated_at)}
                     </span>
+                    {p.has_placeholder && <span className="mt-0.5 block text-[12px] font-medium text-danger">{PLACEHOLDER_WARNING}</span>}
                   </button>
                 </li>
               ))}
@@ -154,6 +161,11 @@ function Editor({ id, canEdit, onDone }: { id: number | 'new'; canEdit: boolean;
     >
       <fieldset disabled={!canEdit} className="flex flex-col gap-4">
         {error && <InlineAlert tone="danger">{error}</InlineAlert>}
+        {hasPlaceholder(v.bodyMarkdown) && (
+          <InlineAlert tone="danger">
+            {PLACEHOLDER_WARNING}. The store hides links to this page until the “[Write …]” text is replaced.
+          </InlineAlert>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Title" value={v.title} maxLength={160} onChange={(e) => setV((x) => ({ ...x, title: e.target.value, slug: id === 'new' && (!x.slug || x.slug === slugify(x.title)) ? slugify(e.target.value) : x.slug }))} />
           <TextField label="Web address" value={v.slug} maxLength={80} onChange={(e) => setV((x) => ({ ...x, slug: e.target.value.toLowerCase() }))} hint={`/pages/${v.slug || '…'}`} />

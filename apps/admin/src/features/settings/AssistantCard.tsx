@@ -5,7 +5,7 @@ import { defineAction, useAction } from '../../data/actions.ts';
 import { api } from '../../data/api.ts';
 import { dateTime, relative } from '../../lib/format.ts';
 import { Button } from '../../ui/button.tsx';
-import { Badge, Card, Skeleton } from '../../ui/layout.tsx';
+import { Badge, Card, ErrorState, Skeleton } from '../../ui/layout.tsx';
 import { ConfirmDialog } from '../../ui/overlay.tsx';
 
 interface Connection {
@@ -48,10 +48,14 @@ export function AssistantCard() {
       }
       actions={<Badge tone={items.length ? 'ok' : 'neutral'}>{items.length ? `${items.length} connected` : 'None'}</Badge>}
     >
-      {!q.data ? (
+      {q.error && !q.data ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : !q.data ? (
         <Skeleton className="h-24" />
       ) : !items.length ? (
-        <p className="text-sm text-ink-2">No app is connected. To connect Claude, add this store as a connector in claude.ai and sign in with your dashboard email and password when it asks.</p>
+        <p className="text-sm text-ink-2">
+          No app is connected. Only the owner can connect the assistant for now: add this store as a connector in claude.ai and sign in with your own dashboard email and password when it asks. Staff accounts cannot connect it.
+        </p>
       ) : (
         <ul className="divide-y divide-line">
           {items.map((c) => (

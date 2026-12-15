@@ -16,9 +16,9 @@ test('products: create with sizes and colours, set stock, upload photos, make co
   await signIn(page);
   const title = `E2E Shirt ${uid()}`;
   await page.goto('/products/new');
-  // the form explains what is missing before anything is sent
+  // the form explains what is missing before anything is sent (colours are optional now: a title is what is missing)
   await page.getByRole('button', { name: 'Create product' }).click();
-  await expect(page.getByText('Add at least one colour').first()).toBeVisible();
+  await expect(page.getByText('Give the product a title.').first()).toBeVisible();
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Category').click();
   await page.getByRole('option').nth(1).click();
@@ -64,7 +64,7 @@ test('products: create with sizes and colours, set stock, upload photos, make co
   const slug = (await rootSql<{ slug: string }[]>('SELECT slug FROM products WHERE id = ?', [id]))[0]!.slug;
   expect((await request.get(`${API_URL}/api/v1/products/${slug}`)).status()).toBe(404);
   await page.getByRole('radio', { name: 'Published' }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save product' }).click();
   await toast(page, 'Product saved');
   const live = await (await request.get(`${API_URL}/api/v1/products/${slug}`)).json();
   // the regular price; a running sale (the demo jackets sale, say) may show it as the was-price

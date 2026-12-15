@@ -15,6 +15,7 @@ import { cache, TAGS } from '../lib/cache.ts';
 import { imageUrls } from '../lib/images.ts';
 import { getSettings } from '../lib/settings.ts';
 import { loadPromotions } from '../services/promotions-data.ts';
+import { currentSlugFor } from '../services/slugs.ts';
 import { firstView, resetFirstView } from '../services/store-ssr.ts';
 
 const FALLBACK_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--app-head--></head><body><div id="root"></div></body></html>`;
@@ -150,8 +151,13 @@ async function metaFor(req: Request): Promise<Meta> {
   if (path === '/sale') return { title: `Sale & deals · ${store}`, description: `Everything on sale at ${store}.`, path };
   if (path === '/about')
     return { title: `About us · ${store}`, description: `A family menswear house in Saida since 1977, dressing every generation: children, youth and men.`, path, image: '/brand/family.jpg' };
+  // the pages the store's router knows; anything else is a real 404 (not a 200 with the home page's tags)
+  if (!isKnownPath(path)) return { title: `Page not found · ${store}`, description: 'This page does not exist.', path, status: 404 };
   return { title: path === '/' ? `${store} · Dressing Saida since 1977` : store, description: `${store}: clothing delivered to your door. Pay cash on delivery, no account needed.`, path: path === '/' ? '/' : path };
 }
+
+/** Store pages that need no database lookup to exist (home, search, checkout, order tracking). */
+export const isKnownPath = (path: string) => path === '/' || path === '/search' || path === '/checkout' || /^\/order\/[^/]+$/.test(path);
 
 export const seoRouter = Router();
 
@@ -234,7 +240,21 @@ seoRouter.get('/shop', (_req, res) => res.redirect(301, '/'));
 seoRouter.get('/pages/about-us', (_req, res) => res.redirect(301, '/about'));
 
 seoRouter.get(/^\/(?!api\/|media\/).*/, async (req, res) => {
+  // /sale/ and /c/jackets/ are the same pages as without the slash: one address each, so search engines
+  // see no duplicates and the store never has to guess (it showed the whole catalogue for /sale/)
+  if (req.path.length > 1 && req.path.endsWith('/')) {
+    const q = req.originalUrl.indexOf('?');
+    // one leading slash only: //host/ must never become a redirect to another site
+    const to = `/${req.path.replace(/^\/+|\/+$/g, '')}`;
+    return res.redirect(301, `${to}${q >= 0 ? req.originalUrl.slice(q) : ''}`);
+  }
   const [m, view] = await Promise.all([metaFor(req), firstView(req.originalUrl)]);
+  // a renamed product's old address goes to the new one for good (audit P9.2)
+  const moved = m.status === 404 ? /^\/products\/([^/]+)$/.exec(req.path) : null;
+  if (moved) {
+    const current = await currentSlugFor(decodeURIComponent(moved[1]!));
+    if (current) return res.redirect(301, `/products/${encodeURIComponent(current)}${new URL(req.originalUrl, 'http://x').search}`);
+  }
   const drawn = view && !m.status ? view : null;
   const extra = drawn ? '' : `\n${await preloads(req.path)}`;
   let page = storeHtml().replace('<!--app-head-->', () => `${head(m)}${extra}`);

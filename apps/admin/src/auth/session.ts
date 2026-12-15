@@ -27,6 +27,16 @@ export function can(me: Pick<Me, 'role' | 'permissions'> | null | undefined, are
 
 export const meKey = ['auth', 'me'] as const;
 
+/**
+ * Whether to ask /auth/me again after a failure: a network blip (status 0, a timeout) or a server
+ * error (500+), up to 2 more times. An answer like 401 or 403 is final.
+ */
+export function retryMe(failures: number, e: unknown): boolean {
+  if (failures >= 2) return false;
+  if (e instanceof ApiError) return e.status === 0 || e.status >= 500;
+  return true; // not an API answer at all (a bug or an aborted fetch): one more look costs nothing
+}
+
 /** null = signed out. Fresh for 5 minutes, refreshed on window focus (plan section 7). */
 export function useMe() {
   return useQuery({
@@ -41,7 +51,7 @@ export function useMe() {
     },
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
-    retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2,
+    retry: retryMe,
   });
 }
 
@@ -57,14 +67,24 @@ export function useCan() {
   return (area: Need, level: Level = 'view') => can(me, area, level);
 }
 
+/** Shown when the server could not be told about a sign out: the session may still be alive there. */
+export const SIGN_OUT_OFFLINE = "You're signed out on this device. We couldn't reach the server, so sign out again when you're online.";
+
+/**
+ * Signs out here no matter what. Resolves true when the server ended the session too, false when
+ * it could not be reached (the person is still sent to /login, with a notice).
+ */
 export function useSignOut() {
   const qc = useQueryClient();
-  return async () => {
+  return async (): Promise<boolean> => {
+    let serverOk = true;
     try {
       await api.post('/auth/logout');
-    } finally {
-      qc.clear();
-      qc.setQueryData(meKey, null);
+    } catch {
+      serverOk = false;
     }
+    qc.clear();
+    qc.setQueryData(meKey, null);
+    return serverOk;
   };
 }

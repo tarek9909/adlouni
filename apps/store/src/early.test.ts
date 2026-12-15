@@ -12,7 +12,7 @@ import { listFiltersFromUrl, listQuery } from './data/queries.ts';
  */
 const script = readFileSync(join(import.meta.dirname, 'early.js'), 'utf8');
 
-function earlyRequests(url: string, drawnByServer = false) {
+function earlyRequests(url: string, drawnByServer = false, answers: Record<string, unknown> = {}) {
   const u = new URL(url, 'http://store.test');
   const asked: string[] = [];
   const links: Array<Record<string, string>> = [];
@@ -23,7 +23,7 @@ function earlyRequests(url: string, drawnByServer = false) {
   const window: Record<string, unknown> = {
     fetch: (path: string) => {
       asked.push(path.replace(/^\/api\/v1/, ''));
-      return Promise.resolve(new Response('{}', { status: 200 }));
+      return Promise.resolve(new Response(JSON.stringify(answers[path.replace(/^\/api\/v1/, '')] ?? {}), { status: 200 }));
     },
     URLSearchParams,
   };
@@ -43,7 +43,7 @@ const appList = (url: string) => {
 };
 
 describe('early.js asks for exactly what the app will', () => {
-  it.each(['/sale', '/c/jackets', '/c/t-shirts?sort=price_asc', '/c/jackets?sizes=2,3&colours=Black&min=10&max=40', '/c/jackets?sale=1&sort=price_desc', '/c/jackets/', '/c/caf%C3%A9'])('list %s', (url) => {
+  it.each(['/sale', '/c/jackets', '/c/t-shirts?sort=price_asc', '/c/jackets?sizes=2,3&colours=Black&min=10&max=40', '/c/jackets?sale=1&sort=price_desc', '/c/jackets/', '/c/caf%C3%A9', '/c/jackets?stock=1', '/sale/', '/sale?stock=1&sort=price_desc', '/c/jackets?sort=', '/c/jackets?sort=popular', '/c/jackets?stock=1&sale=1&sizes=2&colours=Navy'])('list %s', (url) => {
     const r = earlyRequests(url);
     expect(r.asked).toContain(appList(url));
     expect(r.asked).toContain('/store/config');
@@ -75,5 +75,28 @@ describe('early.js asks for exactly what the app will', () => {
 
   it('loads the fonts without a blocking <link> in the page', () => {
     expect(earlyRequests('/').links.some((l) => l.rel === 'stylesheet' && /fonts\.googleapis/.test(l.href ?? ''))).toBe(true);
+  });
+
+  it('the product page preloads the first product shot of the colour it opens on, not a lifestyle photo', async () => {
+    const urls = (n: string) => ({ small: `/${n}-400.jpg`, medium: `/${n}-800.jpg`, large: `/${n}-1600.jpg` });
+    const product = {
+      colours: [{ id: 1 }, { id: 2 }],
+      // colour 1 is sold out, so the page opens on colour 2
+      availability: [{ colourId: 1, inStock: false }, { colourId: 2, inStock: true }],
+      photos: [
+        { colourId: 1, kind: 'product', urls: urls('c1-shot') },
+        { colourId: 2, kind: 'lifestyle', urls: urls('c2-worn') },
+        { colourId: 2, kind: 'product', urls: urls('c2-shot') },
+      ],
+    };
+    const r = earlyRequests('/products/tee', false, { '/products/tee': product });
+    await new Promise((done) => setTimeout(done, 0));
+    const photo = r.links.find((l) => l.as === 'image');
+    expect(photo?.imagesrcset).toContain('c2-shot-400.jpg');
+    // a colour with only a worn photo still gets that one
+    const only = { ...product, photos: [{ colourId: 2, kind: 'lifestyle', urls: urls('only-worn') }] };
+    const r2 = earlyRequests('/products/tee', false, { '/products/tee': only });
+    await new Promise((done) => setTimeout(done, 0));
+    expect(r2.links.find((l) => l.as === 'image')?.imagesrcset).toContain('only-worn-400.jpg');
   });
 });

@@ -74,6 +74,30 @@ export function screenName(pathname: string = typeof location === 'undefined' ? 
 }
 const SEND_SCREEN = import.meta.env.DEV || import.meta.env.VITE_PERF_SCREEN === '1';
 
+/**
+ * One signal that aborts when any of the given ones does. `AbortSignal.any` is missing before
+ * iOS 17.4 / Safari 17.4, and calling it there broke every request, so link the signals by hand.
+ */
+export function anySignal(signals: AbortSignal[]): AbortSignal {
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any(signals);
+  const ctrl = new AbortController();
+  const done: Array<() => void> = [];
+  const abort = (from: AbortSignal) => {
+    for (const off of done) off();
+    ctrl.abort(from.reason);
+  };
+  for (const s of signals) {
+    if (s.aborted) {
+      abort(s);
+      break;
+    }
+    const on = () => abort(s);
+    s.addEventListener('abort', on, { once: true });
+    done.push(() => s.removeEventListener('abort', on));
+  }
+  return ctrl.signal;
+}
+
 async function send(method: string, path: string, o: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = { 'X-Requested-With': 'adlouni-admin', Accept: 'application/json' };
   if (SEND_SCREEN) headers['X-Screen'] = screenName();
@@ -85,7 +109,7 @@ async function send(method: string, path: string, o: RequestOptions = {}): Promi
   }
   if (o.ifMatch) headers['If-Match'] = o.ifMatch;
   const timeout = AbortSignal.timeout(o.form ? 120_000 : 20_000);
-  const signal = o.signal ? AbortSignal.any([o.signal, timeout]) : timeout;
+  const signal = o.signal ? anySignal([o.signal, timeout]) : timeout;
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}${buildQuery(o.query)}`, { method, headers, body, credentials: 'include', signal });

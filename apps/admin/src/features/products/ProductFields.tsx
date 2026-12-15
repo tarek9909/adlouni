@@ -31,12 +31,20 @@ export function validateProduct(v: ProductFormValues): Record<string, string> {
   return e;
 }
 
-export function DetailsCard({ v, set, errors, disabled }: { v: ProductFormValues; set: SetFn; errors: Record<string, string>; disabled?: boolean }) {
+export function DetailsCard({ v, set, errors, disabled, renameHint }: { v: ProductFormValues; set: SetFn; errors: Record<string, string>; disabled?: boolean; renameHint?: boolean }) {
   const cats = useCategories();
   return (
     <Card title="Details">
       <fieldset disabled={disabled} className="flex flex-col gap-4">
-        <TextField label="Title" value={v.title} maxLength={200} onChange={(e) => set('title', e.target.value)} error={errors.title} placeholder="Relaxed cotton hoodie" />
+        <TextField
+          label="Title"
+          value={v.title}
+          maxLength={200}
+          onChange={(e) => set('title', e.target.value)}
+          error={errors.title}
+          placeholder="Relaxed cotton hoodie"
+          hint={renameHint ? 'Changing the name changes the page address. Links already shared still work: they go to the new address.' : undefined}
+        />
         <Field label="Description" optional error={errors.description}>
           <TextArea rows={5} maxLength={10000} value={v.description} onChange={(e) => set('description', e.target.value)} />
         </Field>
@@ -124,11 +132,36 @@ export function SizeGuideCard({ v, set, errors, disabled }: { v: ProductFormValu
   );
 }
 
-export function SizeSetSelect({ value, onChange, error, disabled }: { value: number | null; onChange: (id: number | null) => void; error?: string; disabled?: boolean }) {
+export const SIZE_SET_LOCK_TEXT = {
+  stock: 'The size set can change only while nothing is in stock. Set the stock to 0 in every size first.',
+  orders: 'This product has been ordered, so its size set cannot change. Duplicate it and choose the other size set for the copy.',
+} as const;
+
+/**
+ * `lock` says why the size set cannot change any more (the API tells: stock above 0, or the product has
+ * been ordered); the select is then disabled and the reason is written under it (audit P3.4).
+ */
+export function SizeSetSelect({ value, onChange, error, disabled, lock, hint }: { value: number | null; onChange: (id: number | null) => void; error?: string; disabled?: boolean; lock?: 'stock' | 'orders' | null; hint?: React.ReactNode }) {
   const sets = useSizeSets();
   return (
-    <Field label="Size set" error={error} hint={<Link to="/sizes" className="underline">Manage size sets</Link>}>
-      <Select value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} invalid={!!error}>
+    <Field
+      label="Size set"
+      error={error}
+      hint={
+        lock ? (
+          SIZE_SET_LOCK_TEXT[lock]
+        ) : (
+          <>
+            {hint}
+            {hint ? ' ' : null}
+            <Link to="/sizes" className="underline">
+              Manage size sets
+            </Link>
+          </>
+        )
+      }
+    >
+      <Select value={value ?? ''} disabled={disabled || !!lock} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} invalid={!!error}>
         <option value="">Choose…</option>
         {sets.data?.map((s) => (
           <option key={s.id} value={s.id}>

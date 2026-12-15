@@ -111,11 +111,12 @@ export function Stat({ label, value, sub, to }: { label: string; value: ReactNod
   const inner = (
     <>
       <p className="text-[12px] font-medium tracking-wide text-ink-2 uppercase">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular">{value}</p>
+      {/* smaller below sm and allowed to wrap: a long figure must not push the card past a 320 px screen */}
+      <p className="mt-2 text-xl font-semibold tabular-nums break-words sm:text-2xl">{value}</p>
       {sub && <p className="mt-1 text-[12px] text-ink-3">{sub}</p>}
     </>
   );
-  const cls = 'block rounded-md border border-line bg-card p-4';
+  const cls = 'block min-w-0 rounded-md border border-line bg-card p-4';
   return to ? (
     <Link to={to} className={cx(cls, 'transition-colors hover:border-ink')}>
       {inner}

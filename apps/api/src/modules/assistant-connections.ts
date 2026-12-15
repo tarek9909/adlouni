@@ -1,7 +1,8 @@
 /**
  * The apps connected to the assistant (MCP): OAuth connections (claude.ai, the phone app) and the
  * server's own access token once it has been used. An owner sees and can end every connection;
- * other staff see and end their own.
+ * other staff see and end their own. (The assistant is owner-only for now, decision D7: the dashboard
+ * never gives staff an Assistant permission, so in practice only owners have connections.)
  */
 import { Router } from 'express';
 import { z } from 'zod';

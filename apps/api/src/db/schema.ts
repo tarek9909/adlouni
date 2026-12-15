@@ -303,6 +303,7 @@ export interface Orders {
   floor: string | null;
   id: Generated<number>;
   idempotency_key: string;
+  idempotency_hash: string | null;
   name: string;
   note: string | null;
   number: string;
@@ -383,6 +384,12 @@ export interface Products {
   updated_at: Generated<Date>;
 }
 
+export interface ProductSlugs {
+  created_at: Generated<Date>;
+  product_id: number;
+  slug: string;
+}
+
 export interface ProductSizes {
   product_id: number;
   size_id: number;
@@ -456,6 +463,7 @@ export interface ReportDaily {
   orders_refused: Generated<number>;
   orders_returned: Generated<number>;
   promo_savings_cents: Generated<number>;
+  refund_cents: Generated<number>;
   returning_customers: Generated<number>;
   updated_at: Generated<Date>;
 }
@@ -473,7 +481,9 @@ export interface ReportDailyItems {
 export interface ReturnItems {
   id: Generated<number>;
   order_item_id: number;
+  line_cents: Generated<number>;
   qty: number;
+  refund_cents: Generated<number>;
   restocked: Generated<number>;
   return_id: number;
 }
@@ -485,6 +495,7 @@ export interface Returns {
   kind: "exchange" | "return";
   order_id: number;
   reason: string | null;
+  refund_cents: Generated<number>;
   replacement_order_id: number | null;
 }
 
@@ -594,6 +605,7 @@ export interface DB {
   password_resets: PasswordResets;
   photos: Photos;
   product_sizes: ProductSizes;
+  product_slugs: ProductSlugs;
   products: Products;
   promo_code_categories: PromoCodeCategories;
   promo_codes: PromoCodes;

@@ -6,7 +6,8 @@ import { parse, unprocessable } from '../lib/errors.ts';
 import { getSettings } from '../lib/settings.ts';
 import { addDays, localDay, localDayStart } from '../lib/time.ts';
 import { requirePermission } from '../middleware/core.ts';
-import { defaultRange, groupBy, itemRows, salesByDay, sumTotals, type Range } from '../services/reports.ts';
+import { COUNTED_STATUSES } from '../lib/order-status.ts';
+import { defaultRange, groupBy, itemRows, rangeCustomers, salesByDay, sumTotals, type Range } from '../services/reports.ts';
 
 const RangeQuery = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -51,7 +52,7 @@ reportsRouter.use(requirePermission('reports', 'view'));
 reportsRouter.get('/overview', async (req, res) => {
   const r = await rangeFrom(req.query);
   const s = await getSettings();
-  const [days, items, waiting, lowStock, rewards] = await Promise.all([
+  const [days, items, waiting, lowStock, rewards, customers] = await Promise.all([
     salesByDay(r, r.tz),
     itemRows(r, r.tz),
     dbRo.selectFrom('orders').select((eb) => eb.fn.countAll<number>().as('n')).where('status', '=', 'new').executeTakeFirstOrThrow(),
@@ -73,12 +74,15 @@ reportsRouter.get('/overview', async (req, res) => {
       .where('created_at', '>=', localDayStart(r.from, r.tz))
       .where('created_at', '<', localDayStart(r.to, r.tz))
       .executeTakeFirstOrThrow(),
+    rangeCustomers(r, r.tz),
   ]);
   const totals = sumTotals(days);
   const titles = new Map((await dbRo.selectFrom('products').select(['id', 'title']).where('id', 'in', items.length ? [...new Set(items.map((i) => i.product_id))] : [0]).execute()).map((p) => [p.id, p.title]));
   res.json({
     range: { from: r.from, to: addDays(r.to, -1) },
     salesCents: totals.net,
+    refundsCents: totals.refunds,
+    customers,
     orders: totals.orders,
     averageOrderCents: totals.averageOrderCents,
     waitingConfirmation: Number(waiting.n),
@@ -97,7 +101,7 @@ reportsRouter.get('/:name', async (req, res) => {
   switch (name) {
     case 'sales': {
       const days = await salesByDay(r, r.tz);
-      return send(res, r.format, name, days as unknown as Array<Record<string, unknown>>, { totals: sumTotals(days) });
+      return send(res, r.format, name, days as unknown as Array<Record<string, unknown>>, { totals: sumTotals(days), customers: await rangeCustomers(r, r.tz) });
     }
     case 'by-category': {
       const items = await itemRows(r, r.tz);
@@ -123,7 +127,7 @@ reportsRouter.get('/:name', async (req, res) => {
         .select(['p.id', 'p.name', sql<number>`COUNT(DISTINCT o.id)`.as('orders'), sql<number>`SUM(i.qty)`.as('units'), sql<number>`SUM(i.line_total_cents)`.as('sales_cents'), sql<number>`SUM((i.original_price_cents - i.unit_price_cents) * i.qty)`.as('discount_cents')])
         .where('o.placed_at', '>=', start)
         .where('o.placed_at', '<', end)
-        .where('o.status', 'not in', ['cancelled', 'refused'])
+        .where('o.status', 'in', [...COUNTED_STATUSES])
         .groupBy(['p.id', 'p.name'])
         .execute();
       // order offers (spend X, save Y): the goods of each order the offer applied to, after the offer
@@ -140,10 +144,27 @@ reportsRouter.get('/:name', async (req, res) => {
         ])
         .where('o.placed_at', '>=', start)
         .where('o.placed_at', '<', end)
-        .where('o.status', 'not in', ['cancelled', 'refused'])
+        .where('o.status', 'in', [...COUNTED_STATUSES])
         .groupBy(['p.id', 'p.name'])
         .execute();
-      const rows = [...items, ...offers]
+      // what came back in the range (by the day of the return) comes off the sales and units
+      const returned = dbRo
+        .selectFrom('return_items as ri')
+        .innerJoin('returns as r', 'r.id', 'ri.return_id')
+        .innerJoin('order_items as i', 'i.id', 'ri.order_item_id')
+        .innerJoin('orders as o', 'o.id', 'r.order_id')
+        .where('r.kind', '=', 'return')
+        .where('r.created_at', '>=', start)
+        .where('r.created_at', '<', end);
+      const [itemBack, offerBack] = await Promise.all([
+        returned.select(['i.promotion_id as id', sql<number>`SUM(ri.qty)`.as('units'), sql<number>`SUM(ri.line_cents)`.as('cents')]).where('i.promotion_id', 'is not', null).groupBy('i.promotion_id').execute(),
+        returned.select(['o.order_offer_id as id', sql<number>`SUM(ri.qty)`.as('units'), sql<number>`SUM(ri.refund_cents)`.as('cents')]).where('o.order_offer_id', 'is not', null).groupBy('o.order_offer_id').execute(),
+      ]);
+      const back = (list: typeof itemBack, id: number) => list.find((b) => b.id === id);
+      const rows = [
+        ...items.map((x) => ({ ...x, units: Number(x.units) - Number(back(itemBack, x.id)?.units ?? 0), sales_cents: Number(x.sales_cents) - Number(back(itemBack, x.id)?.cents ?? 0) })),
+        ...offers.map((x) => ({ ...x, units: Number(x.units) - Number(back(offerBack, x.id)?.units ?? 0), sales_cents: Number(x.sales_cents) - Number(back(offerBack, x.id)?.cents ?? 0) })),
+      ]
         .map((x) => ({ ...x, orders: Number(x.orders), units: Number(x.units), sales_cents: Number(x.sales_cents), discount_cents: Number(x.discount_cents) }))
         .sort((a, b) => b.sales_cents - a.sales_cents);
       return send(res, r.format, name, rows);
@@ -191,7 +212,7 @@ reportsRouter.get('/:name', async (req, res) => {
     }
     case 'returning-customers': {
       const days = await salesByDay(r, r.tz);
-      return send(res, r.format, name, days.map((d) => ({ day: d.day, new: d.new_customers, returning: d.returning_customers })));
+      return send(res, r.format, name, days.map((d) => ({ day: d.day, new: d.new_customers, returning: d.returning_customers })), { customers: await rangeCustomers(r, r.tz) });
     }
     case 'loyalty': {
       const rows = await dbRo

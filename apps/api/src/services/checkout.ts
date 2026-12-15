@@ -12,9 +12,11 @@
  *    read, so two simultaneous orders cannot both use a single-use code.
  *  - The order is re-priced inside the transaction; if the total differs from what the
  *    customer saw, nothing is saved and the new quote is returned.
- *  - The Idempotency-Key is a unique column: a repeated request returns the first order.
+ *  - The Idempotency-Key is a unique column: a repeated request returns the first order. The
+ *    order body's fingerprint is stored with it: the same key with a different body is a 409.
  */
 import { codeRejectionMessage, quote, type LineInput, type Quote } from '@adlouni/pricing';
+import { createHash } from 'node:crypto';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { db, isDuplicateKey, withTx, type Db, type Tx } from '../db/index.ts';
@@ -148,6 +150,8 @@ function presentQuote(v: Variant[], q: Quote) {
         unitPriceCents: l.unitCents,
         originalUnitPriceCents: l.originalUnitCents,
         lineTotalCents: l.lineTotalCents,
+        // pieces in stock in this size: the cart stops "+" there instead of waiting for a complaint
+        available: Math.max(0, x.available),
       };
     }),
     subtotalCents: q.subtotalCents,
@@ -160,6 +164,7 @@ function presentQuote(v: Variant[], q: Quote) {
           ? { status: 'rejected' as const, reason: q.code.reason, message: codeRejectionMessage(q.code.reason, q.code.minOrderCents) }
           : { status: 'none' as const },
     deliveryFeeCents: q.deliveryFeeCents,
+    freeDeliveryRemainingCents: q.freeDeliveryRemainingCents,
     totalCents: q.totalCents,
   };
 }
@@ -188,6 +193,8 @@ export async function quoteCart(body: z.infer<typeof QuoteBody>) {
     ...out,
     code: body.code && !code ? { status: 'rejected' as const, reason: 'not_found', message: 'This code does not exist.' } : out.code,
     deliveryAreaChosen: Boolean(area),
+    // nothing to save when the chosen region already ships free
+    freeDeliveryRemainingCents: area && area.fee_cents === 0 ? null : out.freeDeliveryRemainingCents,
     problems: [
       ...missing.map((m) => ({ ...m, problem: 'unavailable' as const })),
       ...variants.filter((v) => v.available < v.qty).map((v) => ({ productId: v.productId, colourId: v.colourId, sizeId: v.sizeId, qty: v.qty, available: Math.max(0, v.available), problem: 'not_enough_stock' as const })),
@@ -212,6 +219,44 @@ function allowPhone(phone: string, key: string): boolean {
   return true;
 }
 export const _resetPhoneLimiter = () => recentByPhone.clear();
+
+/** Minimum time between opening checkout and placing the order (the anti-bot rule). */
+export const MIN_FILL_MS = 2000;
+
+/**
+ * A fingerprint of what the shopper asked for (who, where, which pieces, which code), stored with the
+ * Idempotency-Key. Timing, the honeypot and the expected total are left out: they differ between
+ * honest retries of the same order.
+ */
+export function orderFingerprint(body: z.infer<typeof OrderBody>, phone: string): string {
+  const parts = partsOf(body);
+  const merged = new Map<string, number>();
+  for (const it of body.items) {
+    const k = `${it.productId}:${it.colourId}:${it.sizeId}`;
+    merged.set(k, (merged.get(k) ?? 0) + it.qty);
+  }
+  const canon = {
+    name: body.name,
+    phone,
+    email: body.email ?? null,
+    areaId: body.areaId,
+    address: parts ? composeAddress(parts) : (body.address ?? null),
+    note: body.note ?? null,
+    code: body.code ? body.code.toUpperCase() : null,
+    items: [...merged.entries()].sort(([a], [b]) => (a < b ? -1 : 1)),
+  };
+  return createHash('sha256').update(JSON.stringify(canon)).digest('hex');
+}
+
+async function firstOrderFor(q: Db | Tx, key: string, hash: string) {
+  const row = await q.selectFrom('orders').select(['id', 'number', 'idempotency_hash']).where('idempotency_key', '=', key).executeTakeFirst();
+  if (!row) return null;
+  // orders placed before the hash existed have none: a retry of those is accepted as before
+  if (row.idempotency_hash !== null && row.idempotency_hash !== hash) {
+    throw conflict('This order is different from the one first placed with this request.', 'idempotency_mismatch', { number: row.number });
+  }
+  return { created: false as const, order: await orderSummary(q, row.id) };
+}
 
 async function orderSummary(q: Db | Tx, orderId: number) {
   const o = await q.selectFrom('orders').selectAll().where('id', '=', orderId).executeTakeFirstOrThrow();
@@ -240,7 +285,11 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
   if (!/^[0-9a-fA-F-]{36}$/.test(idempotencyKey)) throw badRequest('Send a unique Idempotency-Key header (a UUID) with each order.');
   idempotencyKey = idempotencyKey.toLowerCase();
   if (body.website) throw new AppError(400, 'spam', 'Your order could not be placed.');
-  if (body.fillMs !== undefined && body.fillMs < 2000) throw new AppError(400, 'spam', 'Your order could not be placed.');
+  // Under 2 s since checkout opened is a bot, or a shopper with saved details tapping at once:
+  // say how long to wait, and the page retries by itself.
+  if (body.fillMs !== undefined && body.fillMs < MIN_FILL_MS) {
+    throw new AppError(400, 'too_fast', 'One moment, then try again.', { retryAfterMs: MIN_FILL_MS - body.fillMs + 100 });
+  }
 
   const settings = await getSettings();
   const phone = normalizePhone(body.phone, settings.store.defaultCountryCode);
@@ -254,15 +303,16 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
   // transaction (and the stock-row locks it takes) lasts as few statements as possible. These are
   // the same plain reads the transaction made before (fresh, not from the cache); stock is still
   // checked and reserved inside it by the conditional UPDATE.
+  const hash = orderFingerprint(body, phone);
   const [existing, blocked, area, items, promoSet, s] = await Promise.all([
-    db.selectFrom('orders').select('id').where('idempotency_key', '=', idempotencyKey).executeTakeFirst(),
+    firstOrderFor(db, idempotencyKey, hash),
     db.selectFrom('customers').select('is_blocked').where('phone', '=', phone).executeTakeFirst(),
     db.selectFrom('delivery_areas').select(['id', 'fee_cents']).where('id', '=', body.areaId).where('is_active', '=', 1).executeTakeFirst(),
     resolveItems(db, body.items),
     loadPromotions(db, true),
     getSettings(db, true),
   ]);
-  if (existing) return { created: false, order: await orderSummary(db, existing.id) };
+  if (existing) return existing;
   if (blocked?.is_blocked) throw new AppError(403, 'blocked', 'We could not take this order online. Please contact us on WhatsApp.');
   if (!allowPhone(phone, idempotencyKey)) throw new AppError(429, 'too_many_orders', 'Too many orders from this number. Please contact us on WhatsApp.');
 
@@ -346,6 +396,7 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
           number: `~${randomString(15)}`,
           tracking_token: randomString(24),
           idempotency_key: idempotencyKey,
+          idempotency_hash: hash,
           customer_id: customerId,
           phone,
           name: body.name,
@@ -402,8 +453,8 @@ export async function placeOrder(body: z.infer<typeof OrderBody>, idempotencyKey
   } catch (e) {
     // two identical requests at the same moment: the second hits the unique key
     if (isDuplicateKey(e, 'uq_orders_idempotency')) {
-      const first = await db.selectFrom('orders').select('id').where('idempotency_key', '=', idempotencyKey).executeTakeFirst();
-      if (first) return { created: false, order: await orderSummary(db, first.id) };
+      const first = await firstOrderFor(db, idempotencyKey, hash);
+      if (first) return first;
     }
     throw e;
   }

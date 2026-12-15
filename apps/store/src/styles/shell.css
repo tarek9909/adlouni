@@ -24,7 +24,7 @@
 .hdr.is-away { transform: translateY(-101%); }
 .hdr-in { height: var(--hdr); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
 .hdr-nav { display: flex; align-items: center; gap: clamp(18px, 2.2vw, 36px); height: 100%; }
-.nav-l { display: inline-flex; align-items: center; gap: 6px; height: 100%; font-size: 12.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.nav-l { display: inline-flex; align-items: center; gap: 6px; height: 100%; font-size: 12.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
 a.nav-l { height: auto; padding-block: 5px; }
 .nav-l svg { width: 14px; height: 14px; transition: transform var(--t-2) var(--ease); }
 .mega-open .nav-l[data-mega] svg { transform: rotate(180deg); }
@@ -80,6 +80,9 @@ a.nav-l { height: auto; padding-block: 5px; }
 .drw-foot:empty { display: none; }
 .drw-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
 .drw-note svg { width: 17px; height: 17px; }
+.co-free { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
+.co-free svg { width: 18px; height: 18px; flex: none; }
+.drw-err { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; border-left: 2px solid var(--danger); background: var(--danger-soft); font-size: 14px; }
 .drw-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 84px 12px; }
 .drw-empty svg { width: 40px; height: 40px; color: var(--ink-3); }
 .drw-empty .btn { margin-top: 12px; }
@@ -104,6 +107,8 @@ a.nav-l { height: auto; padding-block: 5px; }
 .code .input { height: 40px; font-size: 15px; }
 .code-msg { grid-column: 1 / -1; font-size: 13px; color: var(--danger); min-height: 0; }
 .code-msg:empty { display: none; }
+/* a rejected code: danger border and tint on the field (same look as a form field with an error) */
+.code.is-bad .input, .code.is-bad .input:hover, .code.is-bad .input:focus { box-shadow: inset 0 0 0 1.5px var(--danger); background-color: var(--danger-soft); }
 
 /* search */
 .srch { padding-block: 22px 44px; }
@@ -153,6 +158,10 @@ a.nav-l { height: auto; padding-block: 5px; }
 .pc-sw { display: inline-flex; align-items: center; gap: 4px; }
 .pc-sw i { border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(20 20 20 / 0.2); }
 .pc-sw em { font-style: normal; font-size: 11.5px; color: var(--ink-3); margin-left: 2px; }
+/* touch screens have no hover to reveal quick add: it would stay invisible yet reachable by Tab and screen readers, so it is not drawn at all (the card opens the product page) */
+@media (hover: none) {
+  .pc-quick { display: none; }
+}
 @media (hover: hover) {
   .pc:hover .pc-b, .pc:focus-within .pc-b { opacity: 1; }
   .pc:hover .pc-a { transform: scale(1.04); }
@@ -178,13 +187,20 @@ a.nav-l { height: auto; padding-block: 5px; }
 
 /* ---------- smaller screens ---------- */
 @media (max-width: 1100px) {
-  .pgrid { --cols: 3 !important; }
+  /* tablets: 3 across unless the shopper picked 2 or 4 (.pgrid-n: the choice buttons show from 861 px) */
+  .pgrid:not(.pgrid-n) { --cols: 3 !important; }
   .mega-in { grid-template-columns: minmax(0, 1fr) minmax(200px, 260px); }
   .mega-side { display: none; }
   .ftr-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ftr-brand { grid-column: 1 / -1; }
 }
+/* narrow laptops and tablets (861-1000 px): four labels beside the lockup need a smaller type size and gap to stay on one line (about 290 px of the 315 px column at 861 px) */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .hdr-nav { gap: 14px; }
+  .nav-l { font-size: 11.5px; letter-spacing: 0.1em; }
+}
 @media (max-width: 860px) {
+  .pgrid.pgrid { --cols: 3 !important; } /* doubled class: as strong as the 1100 px rule above */
   .hdr-nav { display: none; }
   .hdr-menu { display: inline-flex; }
   .hdr-in { grid-template-columns: 1fr auto 1fr; }
@@ -194,7 +210,7 @@ a.nav-l { height: auto; padding-block: 5px; }
   .srch-idle { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
-  .pgrid { --cols: 2 !important; }
+  .pgrid.pgrid { --cols: 2 !important; }
   .ftr-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .band { font-size: 11px; }
 }

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { errorText } from '../data/api.ts';
 import { prefetchProduct, useConfig, useHome, useSearch } from '../data/queries.ts';
 import type { Card } from '../data/types.ts';
 import { Button, Icon, Photo, Price } from '../ui/kit.tsx';
@@ -19,6 +20,54 @@ function Row({ p, onGo }: { p: Card; onGo: () => void }) {
       </span>
       <Price cents={p.priceCents} was={p.originalPriceCents} />
     </Link>
+  );
+}
+
+/** The short line a screen reader announces as the results change (the results themselves are not announced). */
+export function searchStatus(q: string, hits: Card[] | undefined, failed: boolean): string {
+  if (failed) return 'Search failed. Try again.';
+  if (!hits) return 'Searching';
+  if (!hits.length) return `No pieces match ${q}`;
+  return `${hits.length} ${hits.length === 1 ? 'piece' : 'pieces'} for ${q}`;
+}
+
+/**
+ * The results part of the search layer. `q` is the query the shown `hits` belong to: while a newer
+ * query loads, the older results stay on screen (dimmed) under their own heading, never under the new words.
+ */
+export function SearchResults({ q, hits, loading, error, onRetry, onGo, onAll }: { q: string; hits: Card[] | undefined; loading: boolean; error: unknown; onRetry: () => void; onGo: () => void; onAll: () => void }) {
+  if (!hits && error)
+    return (
+      <div className="srch-none" role="alert">
+        <p className="d4">The search didn&rsquo;t work.</p>
+        <p className="muted">{errorText(error)}</p>
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      </div>
+    );
+  if (!hits) return <p className="muted">Searching…</p>;
+  if (!hits.length)
+    return (
+      <div className="srch-none" style={loading ? { opacity: 0.5 } : undefined}>
+        <p className="d4">Nothing matches “{q}”.</p>
+        <p className="muted">Try a category or a colour, such as “navy” or “quarter-zip”.</p>
+      </div>
+    );
+  return (
+    <div style={loading ? { opacity: 0.5, transition: 'opacity 0.2s' } : undefined}>
+      <p className="label">
+        {hits.length > 6 ? 'Top results' : `${hits.length} ${hits.length === 1 ? 'piece' : 'pieces'}`} for “{q}”
+      </p>
+      <div className="srch-rows">
+        {hits.slice(0, 6).map((p) => (
+          <Row key={p.id} p={p} onGo={onGo} />
+        ))}
+      </div>
+      <button type="button" className="lnk" onClick={onAll}>
+        See all results <Icon name="arrow" />
+      </button>
+    </div>
   );
 }
 
@@ -41,6 +90,12 @@ export default function SearchLayer({ open, onClose }: { open: boolean; onClose:
   }, [open]);
   const s = useSearch(q, 7);
   const hits = q.length >= 2 ? s.data : undefined;
+  // the words the shown results belong to (older ones while a new search loads)
+  const answered = useRef('');
+  useEffect(() => {
+    if (s.data && !s.isPlaceholderData) answered.current = q;
+  }, [s.data, s.isPlaceholderData, q]);
+  const shownQ = s.isPlaceholderData ? answered.current || q : q;
   const all = () => {
     const t = text.trim();
     if (t.length < 2) return;
@@ -75,7 +130,10 @@ export default function SearchLayer({ open, onClose }: { open: boolean; onClose:
             Search
           </Button>
         </form>
-        <div className="srch-body" aria-live="polite">
+        <p className="sr" role="status" aria-live="polite">
+          {q.length >= 2 ? searchStatus(shownQ, hits, !!s.error && !hits) : ''}
+        </p>
+        <div className="srch-body">
           {q.length < 2 ? (
             <div className="srch-idle">
               <div>
@@ -99,27 +157,8 @@ export default function SearchLayer({ open, onClose }: { open: boolean; onClose:
                 </div>
               )}
             </div>
-          ) : !hits ? (
-            <p className="muted">Searching…</p>
-          ) : hits.length ? (
-            <>
-              <p className="label">
-                {hits.length > 6 ? 'Top results' : `${hits.length} ${hits.length === 1 ? 'piece' : 'pieces'}`} for “{q}”
-              </p>
-              <div className="srch-rows">
-                {hits.slice(0, 6).map((p) => (
-                  <Row key={p.id} p={p} onGo={onClose} />
-                ))}
-              </div>
-              <button type="button" className="lnk" onClick={all}>
-                See all results <Icon name="arrow" />
-              </button>
-            </>
           ) : (
-            <div className="srch-none">
-              <p className="d4">Nothing matches “{q}”.</p>
-              <p className="muted">Try a category or a colour, such as “navy” or “quarter-zip”.</p>
-            </div>
+            <SearchResults q={shownQ} hits={hits} loading={s.isFetching} error={s.error} onRetry={() => s.refetch()} onGo={onClose} onAll={all} />
           )}
         </div>
       </div>

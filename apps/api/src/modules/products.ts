@@ -72,7 +72,11 @@ async function uniqueSlug(trx: Tx, wanted: string, exceptId?: number): Promise<s
     const candidate = i === 0 ? base : `${base}-${i + 1}`;
     let q = trx.selectFrom('products').select('id').where('slug', '=', candidate);
     if (exceptId) q = q.where('id', '!=', exceptId);
-    if (!(await q.executeTakeFirst())) return candidate;
+    if (await q.executeTakeFirst()) continue;
+    // an old address of another product still redirects to it, so it cannot be handed out again
+    let h = trx.selectFrom('product_slugs').select('slug').where('slug', '=', candidate);
+    if (exceptId) h = h.where('product_id', '!=', exceptId);
+    if (!(await h.executeTakeFirst())) return candidate;
   }
   return `${base}-${Date.now().toString(36)}`;
 }
@@ -92,16 +96,15 @@ async function ensureStockRows(trx: Tx, productId: number): Promise<void> {
     SELECT c.product_id, c.id, ps.size_id, 0, 0
     FROM colours c JOIN product_sizes ps ON ps.product_id = c.product_id
     WHERE c.product_id = ${productId}`.execute(trx);
-  // NULL values do not conflict in MySQL's unique key, so guard these inserts with NOT EXISTS.
-  // All callers hold the product row lock (or are creating a new product), preventing duplicates.
+  // No-colour rows exist only while the product has no colours (audit P3.3): the first colour added
+  // takes them over (see POST /:id/colours). NULL values do not conflict in MySQL's unique key, so
+  // guard this insert with NOT EXISTS. All callers hold the product row lock (or are creating a new
+  // product), preventing duplicates.
   await sql`INSERT INTO stock (product_id, colour_id, size_id, on_hand, reserved)
     SELECT ps.product_id, NULL, ps.size_id, 0, 0
     FROM product_sizes ps
     WHERE ps.product_id = ${productId}
-      AND (
-        NOT EXISTS (SELECT 1 FROM colours c WHERE c.product_id = ps.product_id)
-        OR EXISTS (SELECT 1 FROM stock s WHERE s.product_id = ps.product_id AND s.colour_id IS NULL)
-      )
+      AND NOT EXISTS (SELECT 1 FROM colours c WHERE c.product_id = ps.product_id)
       AND NOT EXISTS (SELECT 1 FROM stock s WHERE s.product_id = ps.product_id AND s.colour_id IS NULL AND s.size_id = ps.size_id)`
     .execute(trx);
 }
@@ -148,14 +151,18 @@ async function assertSizesInSet(trx: Tx, sizeSetId: number, sizeIds: number[]): 
 export async function loadProduct(id: number) {
   const p = await db.selectFrom('products').selectAll().where('id', '=', id).executeTakeFirst();
   if (!p) throw notFound('Product');
-  const [sizes, colours, photos, stock] = await Promise.all([
+  const [sizes, colours, photos, stock, ordered] = await Promise.all([
     db.selectFrom('product_sizes as ps').innerJoin('sizes as s', 's.id', 'ps.size_id').select(['s.id', 's.label', 's.sort_order']).where('ps.product_id', '=', id).orderBy('s.sort_order').execute(),
     db.selectFrom('colours').select(['id', 'name', 'hex', 'sort_order']).where('product_id', '=', id).orderBy('sort_order').orderBy('id').execute(),
     db.selectFrom('photos').select(['id', 'colour_id', 'kind', 'storage_key', 'width', 'height', 'sort_order', 'is_cover']).where('product_id', '=', id).orderBy('sort_order').orderBy('id').execute(),
     db.selectFrom('stock').select(['id', 'colour_id', 'size_id', 'on_hand', 'reserved', 'available']).where('product_id', '=', id).execute(),
+    db.selectFrom('order_items').select('id').where('product_id', '=', id).limit(1).executeTakeFirst(),
   ]);
+  // why the size set cannot be changed any more (null = it can): see PATCH /:id
+  const sizeSetLock = stock.some((s) => s.on_hand > 0 || s.reserved > 0) ? ('stock' as const) : ordered ? ('orders' as const) : null;
   return {
     ...p,
+    size_set_lock: sizeSetLock,
     is_featured: Boolean(p.is_featured),
     size_guide_on: Boolean(p.size_guide_on),
     sizes,
@@ -349,8 +356,14 @@ productsRouter.patch('/:id', async (req, res) => {
       if (b.sizeSetId !== undefined && b.sizeSetId !== before.size_set_id) {
         const used = await trx.selectFrom('stock').select('id').where('product_id', '=', id).where((eb) => eb.or([eb('on_hand', '>', 0), eb('reserved', '>', 0)])).executeTakeFirst();
         if (used) throw conflict('Set stock to 0 in every size before changing the size set.', 'stock_exists');
+        // past orders point at this product's sizes: a different set would orphan them (audit P3.4)
+        const ordered = await trx.selectFrom('order_items').select('id').where('product_id', '=', id).limit(1).executeTakeFirst();
+        if (ordered) throw conflict('This product has been ordered, so its size set cannot change. Duplicate it and choose the other size set for the copy.', 'size_set_ordered');
         await trx.deleteFrom('stock').where('product_id', '=', id).execute();
         await trx.deleteFrom('product_sizes').where('product_id', '=', id).execute();
+        // like a new product: offer every size of the new set (stock starts at 0)
+        await sql`INSERT INTO product_sizes (product_id, size_id) SELECT ${id}, id FROM sizes WHERE size_set_id = ${b.sizeSetId}`.execute(trx);
+        await ensureStockRows(trx, id);
       }
       const set = productSet(b, before);
       // the web address follows the name (spaces become "-"); an explicit slug still wins
@@ -358,6 +371,11 @@ productsRouter.patch('/:id', async (req, res) => {
       else if (b.title !== undefined && b.title !== before.title) set.slug = await uniqueSlug(trx, b.title, id);
       set.updated_at = new Date();
       await trx.updateTable('products').set(set).where('id', '=', id).execute();
+      // keep the old address: the store answers it with a 301 to the new one (audit P9.2)
+      if (typeof set.slug === 'string' && set.slug !== before.slug) {
+        await trx.deleteFrom('product_slugs').where('slug', '=', set.slug).where('product_id', '=', id).execute();
+        await trx.insertInto('product_slugs').values({ slug: before.slug, product_id: id }).ignore().execute();
+      }
       if (b.categoryId !== undefined) await refreshSearchText(trx, id);
       await logActivity(trx, actorFrom(req), 'product', id, 'update', { price_cents: before.price_cents, status: before.status, title: before.title }, b);
     });
@@ -403,11 +421,20 @@ productsRouter.put('/:id/sizes', async (req, res) => {
 productsRouter.post('/:id/colours', async (req, res) => {
   const id = parse(Id, req.params.id);
   const b = parse(z.object({ name: z.string().trim().min(1).max(60), hex: Hex }), req.body);
+  let movedPieces = 0;
   try {
     await withTx(async (trx) => {
+      movedPieces = 0;
       if (!(await trx.selectFrom('products').select('id').where('id', '=', id).forUpdate().executeTakeFirst())) throw notFound('Product');
-      const max = await trx.selectFrom('colours').select((eb) => eb.fn.max('sort_order').as('m')).where('product_id', '=', id).executeTakeFirst();
-      await trx.insertInto('colours').values({ product_id: id, name: b.name, hex: b.hex, sort_order: Number(max?.m ?? 0) + 1 }).execute();
+      const max = await trx.selectFrom('colours').select((eb) => [eb.fn.max('sort_order').as('m'), eb.fn.countAll<number>().as('n')]).where('product_id', '=', id).executeTakeFirst();
+      const r = await trx.insertInto('colours').values({ product_id: id, name: b.name, hex: b.hex, sort_order: Number(max?.m ?? 0) + 1 }).executeTakeFirstOrThrow();
+      // the first colour of an uncoloured product takes over its no-colour stock (audit P3.3), so the
+      // store never keeps a "No colour" choice next to the real colours
+      if (!Number(max?.n ?? 0)) {
+        const none = await trx.selectFrom('stock').select((eb) => eb.fn.sum<number>('on_hand').as('pieces')).where('product_id', '=', id).where('colour_id', 'is', null).executeTakeFirst();
+        movedPieces = Number(none?.pieces ?? 0);
+        await trx.updateTable('stock').set({ colour_id: Number(r.insertId) }).where('product_id', '=', id).where('colour_id', 'is', null).execute();
+      }
       await ensureStockRows(trx, id);
       await refreshSearchText(trx, id);
       await trx.updateTable('products').set({ updated_at: new Date() }).where('id', '=', id).execute();
@@ -418,7 +445,8 @@ productsRouter.post('/:id/colours', async (req, res) => {
     throw e;
   }
   cache.invalidate(TAGS.catalog);
-  res.status(201).json(await loadProduct(id));
+  // movedStock: how many pieces of no-colour stock moved onto this first colour (0 when none did)
+  res.status(201).json({ ...(await loadProduct(id)), movedStock: { colour: b.name, pieces: movedPieces } });
 });
 
 productsRouter.patch('/:id/colours/:colourId', async (req, res) => {
@@ -458,6 +486,8 @@ productsRouter.delete('/:id/colours/:colourId', async (req, res) => {
     if (held) throw conflict('Open orders are holding this colour. Ship or cancel them first.', 'stock_reserved');
     const r = await trx.deleteFrom('colours').where('id', '=', colourId).where('product_id', '=', id).executeTakeFirst();
     if (!Number(r.numDeletedRows)) throw notFound('Colour');
+    // the last colour gone: the product is uncoloured again and needs its no-colour stock rows (audit P3.5)
+    await ensureStockRows(trx, id);
     await refreshSearchText(trx, id);
     await trx.updateTable('products').set({ updated_at: new Date() }).where('id', '=', id).execute();
     await logActivity(trx, actorFrom(req), 'product', id, 'remove_colour', undefined, { colourId });
@@ -514,22 +544,20 @@ productsRouter.put('/:id/stock', async (req, res) => {
 
 productsRouter.post('/:id/duplicate', async (req, res) => {
   const id = parse(Id, req.params.id);
+  // the copy may use another size set (audit P3.4); without it the copy keeps the original's sizes
+  const { sizeSetId } = parse(z.object({ sizeSetId: z.number().int().positive().optional() }), req.body ?? {});
   const newId = await withSlugRetry(() => withTx(async (trx) => {
     const p = await trx.selectFrom('products').selectAll().where('id', '=', id).executeTakeFirst();
     if (!p) throw notFound('Product');
     const { id: _old, created_at: _c, updated_at: _u, published_at: _p, available: _a, ...rest } = p as typeof p & { available?: number };
     void _old; void _c; void _u; void _p; void _a;
     const title = `${p.title} (copy)`.slice(0, 200);
-    const r = await trx.insertInto('products').values({ ...rest, title, slug: await uniqueSlug(trx, title), status: 'draft', is_featured: 0, published_at: null }).executeTakeFirstOrThrow();
+    const newSet = sizeSetId !== undefined && sizeSetId !== p.size_set_id ? sizeSetId : null;
+    const r = await trx.insertInto('products').values({ ...rest, ...(newSet ? { size_set_id: newSet, size_chart_id: p.size_chart_id } : {}), title, slug: await uniqueSlug(trx, title), status: 'draft', is_featured: 0, published_at: null }).executeTakeFirstOrThrow();
     const nid = Number(r.insertId);
-    await sql`INSERT INTO product_sizes (product_id, size_id) SELECT ${nid}, size_id FROM product_sizes WHERE product_id = ${id}`.execute(trx);
+    if (newSet) await sql`INSERT INTO product_sizes (product_id, size_id) SELECT ${nid}, id FROM sizes WHERE size_set_id = ${newSet}`.execute(trx);
+    else await sql`INSERT INTO product_sizes (product_id, size_id) SELECT ${nid}, size_id FROM product_sizes WHERE product_id = ${id}`.execute(trx);
     await sql`INSERT INTO colours (product_id, name, hex, sort_order) SELECT ${nid}, name, hex, sort_order FROM colours WHERE product_id = ${id}`.execute(trx);
-    await sql`INSERT IGNORE INTO stock (product_id, colour_id, size_id, on_hand, reserved)
-      SELECT ${nid}, NULL, ps.size_id, 0, 0
-      FROM product_sizes ps
-      WHERE ps.product_id = ${nid}
-        AND EXISTS (SELECT 1 FROM stock source WHERE source.product_id = ${id} AND source.colour_id IS NULL)`
-      .execute(trx);
     await ensureStockRows(trx, nid);
     await refreshSearchText(trx, nid);
     await logActivity(trx, actorFrom(req), 'product', nid, 'duplicate', undefined, { from: id });
@@ -608,12 +636,13 @@ productsRouter.post('/:id/photos', upload.array('files', 10), async (req, res) =
   }
   try {
     await withTx(async (trx) => {
-      const max = await trx.selectFrom('photos').select((eb) => [eb.fn.max('sort_order').as('m'), eb.fn.count('id').as('n')]).where('product_id', '=', id).executeTakeFirst();
+      const max = await trx.selectFrom('photos').select((eb) => [eb.fn.max('sort_order').as('m'), eb.fn.sum<number>('is_cover').as('covers')]).where('product_id', '=', id).forUpdate().executeTakeFirst();
       let order = Number(max?.m ?? 0);
-      const hasCover = Number(max?.n ?? 0) > 0;
+      // the cover must be a product shot (audit P3.13): a worn photo never becomes it on upload
+      const hasCover = Number(max?.covers ?? 0) > 0;
       await trx
         .insertInto('photos')
-        .values(stored.map((s, i) => ({ product_id: id, colour_id: colourId, storage_key: s.baseKey, kind, width: s.width, height: s.height, sort_order: ++order, is_cover: !hasCover && i === 0 ? 1 : 0 })))
+        .values(stored.map((s, i) => ({ product_id: id, colour_id: colourId, storage_key: s.baseKey, kind, width: s.width, height: s.height, sort_order: ++order, is_cover: !hasCover && kind === 'product' && i === 0 ? 1 : 0 })))
         .execute();
       await trx.updateTable('products').set({ updated_at: new Date() }).where('id', '=', id).execute();
       await logActivity(trx, actorFrom(req), 'product', id, 'add_photos', undefined, { count: stored.length });
@@ -647,6 +676,8 @@ productsRouter.patch('/:id/photos/:photoId', async (req, res) => {
   await withTx(async (trx) => {
     const ph = await trx.selectFrom('photos').select(['id', 'colour_id', 'is_cover', 'kind']).where('id', '=', photoId).where('product_id', '=', id).forUpdate().executeTakeFirst();
     if (!ph) throw notFound('Photo');
+    const kind = b.kind ?? ph.kind;
+    if (b.isCover && kind === 'lifestyle') throw unprocessable('cover_not_product_shot', 'The cover must be a product shot. Mark this photo as a product shot first, or choose another cover.');
     if (b.isCover) {
       await trx.updateTable('photos').set({ is_cover: 0 }).where('product_id', '=', id).execute();
       await trx.updateTable('photos').set({ is_cover: 1 }).where('id', '=', photoId).execute();
@@ -656,6 +687,12 @@ productsRouter.patch('/:id/photos/:photoId', async (req, res) => {
       await trx.updateTable('photos').set({ colour_id: b.colourId }).where('id', '=', photoId).execute();
     }
     if (b.kind !== undefined) await trx.updateTable('photos').set({ kind: b.kind }).where('id', '=', photoId).execute();
+    // a cover turned into a worn photo hands the cover to the next product shot
+    if (b.kind === 'lifestyle' && ph.is_cover && !b.isCover) {
+      await trx.updateTable('photos').set({ is_cover: 0 }).where('id', '=', photoId).execute();
+      const next = await trx.selectFrom('photos').select('id').where('product_id', '=', id).where('kind', '=', 'product').where('id', '!=', photoId).orderBy('sort_order').orderBy('id').limit(1).executeTakeFirst();
+      if (next) await trx.updateTable('photos').set({ is_cover: 1 }).where('id', '=', next.id).execute();
+    }
     if (b.isCover || b.colourId !== undefined || b.kind !== undefined) await logActivity(trx, actorFrom(req), 'product', id, 'update_photo', { photoId, colourId: ph.colour_id, isCover: Boolean(ph.is_cover), kind: ph.kind }, { photoId, ...b });
   });
   cache.invalidate(TAGS.catalog);
@@ -670,7 +707,7 @@ productsRouter.delete('/:id/photos/:photoId', async (req, res) => {
     if (!ph) throw notFound('Photo');
     await trx.deleteFrom('photos').where('id', '=', photoId).execute();
     if (ph.is_cover) {
-      const next = await trx.selectFrom('photos').select('id').where('product_id', '=', id).orderBy('sort_order').limit(1).executeTakeFirst();
+      const next = await trx.selectFrom('photos').select('id').where('product_id', '=', id).where('kind', '=', 'product').orderBy('sort_order').limit(1).executeTakeFirst();
       if (next) await trx.updateTable('photos').set({ is_cover: 1 }).where('id', '=', next.id).execute();
     }
     await logActivity(trx, actorFrom(req), 'product', id, 'remove_photo', undefined, { photoId });

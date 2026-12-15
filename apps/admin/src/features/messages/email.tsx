@@ -9,6 +9,7 @@ import { qk } from '../../data/keys.ts';
 import { Button } from '../../ui/button.tsx';
 import { Field, Segmented, TextArea, TextField } from '../../ui/fields.tsx';
 import { InlineAlert, Skeleton } from '../../ui/layout.tsx';
+import { errorMessage } from '../../data/api.ts';
 import { Dialog } from '../../ui/overlay.tsx';
 
 /**
@@ -133,7 +134,7 @@ export function EmailDialog({
           <Button
             icon={<Mail className="size-4" />}
             loading={busy}
-            disabled={!on || disabled}
+            disabled={!on || !to.trim() || disabled}
             onClick={async () => {
               setBusy(true);
               try {
@@ -150,10 +151,14 @@ export function EmailDialog({
     >
       <div className="flex flex-col gap-3">
         {!on && <EmailOffNote />}
-        <p className="text-[13px]">
-          <span className="text-ink-3">To </span>
-          <span className="font-medium">{to}</span>
-        </p>
+        {to.trim() ? (
+          <p className="text-[13px]">
+            <span className="text-ink-3">To </span>
+            <span className="font-medium">{to}</span>
+          </p>
+        ) : (
+          <InlineAlert tone="warn">This customer has no email. Add one on their page, or use WhatsApp.</InlineAlert>
+        )}
         {children}
         {note && <p className="text-[12px] text-ink-3">{note}</p>}
       </div>
@@ -162,7 +167,22 @@ export function EmailDialog({
 }
 
 /** The message text as the customer will read it. */
-export function MessagePreview({ text }: { text: string | undefined }) {
+export function MessagePreview({ text, error, onRetry }: { text: string | undefined; error?: unknown; onRetry?: () => void }) {
+  if (text === undefined && error)
+    return (
+      <InlineAlert
+        tone="danger"
+        action={
+          onRetry && (
+            <Button size="sm" variant="outline" onClick={onRetry}>
+              Try again
+            </Button>
+          )
+        }
+      >
+        The message could not be loaded. {errorMessage(error)}
+      </InlineAlert>
+    );
   if (text === undefined) return <Skeleton className="h-20" />;
   return <p className="whitespace-pre-wrap rounded-sm border border-line bg-muted px-3 py-2.5 text-[13px] leading-relaxed">{text}</p>;
 }
@@ -171,6 +191,7 @@ export function MessagePreview({ text }: { text: string | undefined }) {
 export function OrderEmailDialog({ order, open, onOpenChange }: { order: { id: number; number: string; status: string; customer: { email: string | null } | null }; open: boolean; onOpenChange: (v: boolean) => void }) {
   const [template, setTemplate] = useState<'confirmOrder' | 'shipped'>(order.status === 'shipped' ? 'shipped' : 'confirmOrder');
   const send = useAction(emailOrderMessage);
+  const owner = useStaff().role === 'owner';
   // the WhatsApp endpoint gives the same words, and sends nothing
   const preview = useQuery({
     queryKey: ['orders', 'message', order.id, template],
@@ -183,7 +204,13 @@ export function OrderEmailDialog({ order, open, onOpenChange }: { order: { id: n
       onOpenChange={onOpenChange}
       title={`Email ${order.number} to the customer`}
       to={order.customer?.email ?? ''}
-      note="The email also has a button to see the order online. Change the words in Settings → WhatsApp messages."
+      note={
+        <>
+          The email also has a button to see the order online.
+          {/* only owners can open Settings */}
+          {owner && ' Change the words in Settings → Message wording.'}
+        </>
+      }
       onSend={() => send.run({ id: order.id, number: order.number, template })}
     >
       <Field label="Message">
@@ -197,7 +224,7 @@ export function OrderEmailDialog({ order, open, onOpenChange }: { order: { id: n
           ]}
         />
       </Field>
-      <MessagePreview text={preview.data?.message} />
+      <MessagePreview text={preview.data?.message} error={preview.error} onRetry={() => preview.refetch()} />
     </EmailDialog>
   );
 }

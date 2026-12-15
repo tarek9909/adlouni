@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { promoCode, usePromoCode } from '../../data/code.ts';
 import type { Quote } from '../../data/types.ts';
 import { cx, money } from '../../lib/format.ts';
-import { Spinner } from '../../ui/kit.tsx';
+import { Icon, Spinner } from '../../ui/kit.tsx';
+import { codeNote } from './logic.ts';
 
 /** Totals from the server quote (used in the cart and at checkout). */
 export function Totals({ q, loading, showDelivery, deliveryHint = 'By region, at checkout', totalLabel = 'Total' }: { q: Quote | undefined; loading?: boolean; showDelivery: boolean; deliveryHint?: string; totalLabel?: string }) {
@@ -42,29 +43,39 @@ export function Totals({ q, loading, showDelivery, deliveryHint = 'By region, at
   );
 }
 
-/** The promo code box. Not a <form>: at checkout it sits inside the order form. */
-export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolean }) {
+/** "Add $X more for free delivery": the server's number, on the same base as the delivery fee (never worked out here). */
+export function FreeDeliveryHint({ q }: { q: Quote | undefined }) {
+  const left = q?.freeDeliveryRemainingCents;
+  if (!left || left <= 0) return null;
+  return (
+    <p className="co-free">
+      <Icon name="truck" /> Add {money(left)} more for free delivery.
+    </p>
+  );
+}
+
+/**
+ * The promo code box, always visible. Not a <form>: at checkout it sits inside the order form.
+ * `phoneKnown`: the shopper's number is part of the quote (a code tied to a phone can be judged).
+ */
+export function CodeBox({ q, loading, phoneKnown = true }: { q: Quote | undefined; loading?: boolean; phoneKnown?: boolean }) {
   const code = usePromoCode();
   const [text, setText] = useState(code);
-  const [open, setOpen] = useState(!!code);
-  const status = q?.code.status;
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
   const checking = !!code && !!loading;
+  const note = code && !checking ? codeNote(q, phoneKnown) : null;
   const apply = () => {
     if (text.trim()) promoCode.set(text);
   };
-  if (!open)
-    return (
-      <button type="button" className="code-toggle" onClick={() => setOpen(true)}>
-        Have a promo code?
-      </button>
-    );
   return (
-    <div className={cx('code', code && status === 'rejected' && 'is-bad')}>
-      <label className="sr" htmlFor="promo">
+    <div className={cx('code', note?.tone === 'bad' && 'is-bad')}>
+      <label className="sr" htmlFor={id}>
         Promo code
       </label>
       <input
-        id="promo"
+        id={id}
+        ref={input}
         className="input"
         value={text}
         onChange={(e) => setText(e.target.value.toUpperCase())}
@@ -79,6 +90,7 @@ export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolea
         autoCapitalize="characters"
         autoComplete="off"
         maxLength={40}
+        aria-invalid={note?.tone === 'bad' || undefined}
       />
       {code && code === text.trim() ? (
         <button
@@ -87,6 +99,8 @@ export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolea
           onClick={() => {
             promoCode.set('');
             setText('');
+            // the button turns into a disabled Apply: keep focus in the field instead of losing it
+            input.current?.focus();
           }}
         >
           Remove
@@ -98,12 +112,13 @@ export function CodeBox({ q, loading }: { q: Quote | undefined; loading?: boolea
       )}
       <div style={{ gridColumn: '1 / -1' }} aria-live="polite">
         {checking && <p className="hint">Checking code…</p>}
-        {code && !checking && status === 'applied' && <p className="code-ok">Code {code} applied.</p>}
-        {code && !checking && q?.code.status === 'rejected' && (
+        {code && !checking && note?.tone === 'ok' && <p className="code-ok">Code {code} applied.</p>}
+        {note?.tone === 'bad' && (
           <p className="code-msg" role="alert">
-            {q.code.message}
+            {note.text}
           </p>
         )}
+        {note?.tone === 'neutral' && <p className="hint">{note.text}</p>}
       </div>
     </div>
   );

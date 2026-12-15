@@ -68,7 +68,7 @@ const orders = await run(
   'orders racing for 40 units',
   200,
   SHOPPERS,
-  (i) => post('/api/v1/orders', { name: 'Load Shopper', phone: `+9617${String(3000000 + i * 7 + (Date.now() % 1000))}`, areaId: cfg.deliveryAreas[0].id, address: 'Load street 1, building 2', items: [line], startedAt: Date.now() - 30_000 }, { 'Idempotency-Key': randomUUID() }),
+  (i) => post('/api/v1/orders', { name: 'Load Shopper', phone: `+96171${String(300000 + ((i * 7 + (Date.now() % 1000)) % 600000))}`, areaId: cfg.deliveryAreas[0].id, address: 'Load street 1, building 2', items: [line], startedAt: Date.now() - 30_000 }, { 'Idempotency-Key': randomUUID() }),
   null,
 );
 

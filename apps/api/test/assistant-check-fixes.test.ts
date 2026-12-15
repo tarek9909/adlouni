@@ -162,6 +162,6 @@ describe('orders', () => {
     const o = (await owner.get(`/orders/${deliver}`).expect(200)).body;
     await owner.post(`/orders/${deliver}/returns`, { kind: 'return', reason: 'too small', items: [{ orderItemId: o.items[0].id, qty: 1, restock: false }] }).expect(201);
     const after = (await owner.get(`/orders/${deliver}`).expect(200)).body;
-    expect(after.returns[0].items).toEqual([{ order_item_id: o.items[0].id, title: p.title, colour: p.colours[0]!.name, size: p.sizes[0]!.label, qty: 1, restocked: false }]);
+    expect(after.returns[0].items).toEqual([{ order_item_id: o.items[0].id, title: p.title, colour: p.colours[0]!.name, size: p.sizes[0]!.label, qty: 1, restocked: false, backToStock: false, refund_cents: 4000 }]); // backToStock and refund_cents added by audit P4.5 and P1.5
   });
 });

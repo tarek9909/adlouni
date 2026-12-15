@@ -4,6 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { cx } from '../lib/format.ts';
 import { Button, IconButton } from './button.tsx';
 
+/** The longest reason the API accepts (activity log and order notes keep 255 characters). */
+export const REASON_MAX = 255;
+
 /**
  * Dialog: a centred popup on every screen size (the dashboard has no side panels or
  * bottom sheets). Radix handles focus trap, Escape, scroll lock and aria wiring.
@@ -125,7 +128,11 @@ export function ConfirmDialog({
             <label className="mt-1 flex flex-col gap-1.5 text-[13px] font-medium">
               {reason.label}
               {!reason.required && <span className="-mt-1 text-[12px] font-normal text-ink-3">Optional</span>}
-              <textarea className="min-h-20 w-full rounded-sm border border-line-strong p-2 text-sm font-normal focus:border-ink focus:outline-none" value={text} placeholder={reason.placeholder} onChange={(e) => setText(e.target.value)} maxLength={500} autoFocus />
+              <textarea className="min-h-20 w-full rounded-sm border border-line-strong p-2 text-sm font-normal focus:border-ink focus:outline-none" value={text} placeholder={reason.placeholder} onChange={(e) => setText(e.target.value)} maxLength={REASON_MAX} autoFocus />
+              {/* the API keeps 255 characters: show how many are left once the box is getting full */}
+              <span className={cx('-mt-1 self-end text-[12px] font-normal tabular', text.length >= REASON_MAX - 20 ? 'text-warn' : 'text-ink-3')} aria-hidden>
+                {text.length}/{REASON_MAX}
+              </span>
             </label>
           )}
         </>

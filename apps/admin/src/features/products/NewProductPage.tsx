@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { can, useStaff } from '../../auth/session.ts';
 import { useAction } from '../../data/actions.ts';
 import { useSizeSets } from '../../domain/catalog.ts';
@@ -121,6 +121,23 @@ export default function NewProductPage() {
           <DetailsCard v={v} set={form.set} errors={form.errors} />
           <Card title="Sizes and colours">
             <div className="flex flex-col gap-5">
+              {sets.data?.length === 0 && (
+                <InlineAlert
+                  tone="warn"
+                  action={
+                    <Link to="/sizes" className="font-medium underline">
+                      Create a size set
+                    </Link>
+                  }
+                >
+                  There are no size sets yet. A product needs one before it can be created.
+                </InlineAlert>
+              )}
+              {sets.error && (
+                <InlineAlert tone="danger" action={<Button size="sm" variant="outline" onClick={() => sets.refetch()}>Try again</Button>}>
+                  The size sets could not be loaded.
+                </InlineAlert>
+              )}
               <SizeSetSelect
                 value={v.sizeSetId}
                 error={form.errors.sizeSetId}

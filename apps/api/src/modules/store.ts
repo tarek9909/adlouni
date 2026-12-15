@@ -12,7 +12,9 @@ import { imageUrls } from '../lib/images.ts';
 import { getSettings } from '../lib/settings.ts';
 import { decodeCursor, encodeCursor } from '../lib/util.ts';
 import { toCards } from '../services/cards.ts';
+import { linePhotos } from '../services/linePhotos.ts';
 import { loadPromotions } from '../services/promotions-data.ts';
+import { currentSlugFor } from '../services/slugs.ts';
 import { placeOrder, quoteCart, OrderBody, QuoteBody } from '../services/checkout.ts';
 
 export const storeRouter = Router();
@@ -25,7 +27,38 @@ storeRouter.get('/store/config', async (_req, res) => {
   const data = await cache.wrap('store:config', 60_000, [TAGS.settings, TAGS.catalog, TAGS.delivery, TAGS.content], async () => {
     const s = await getSettings();
     const [categories, areas, sizes, colours, pages] = await Promise.all([
-      db.selectFrom('categories').select(['id', 'parent_id', 'name', 'slug', 'blurb', 'image_key']).where('is_visible', '=', 1).orderBy('sort_order').execute(),
+      db
+        .selectFrom('categories as c')
+        .select(['c.id', 'c.parent_id', 'c.name', 'c.slug', 'c.blurb', 'c.image_key'])
+        // a product photo for categories without their own photo (the mega menu and the category rail):
+        // the newest in-stock piece's cover, from the category or one of its sub-categories
+        .select((eb) =>
+          eb
+            .selectFrom('products as p')
+            .innerJoin('photos as ph', 'ph.product_id', 'p.id')
+            .select('ph.storage_key')
+            .where(sql<boolean>`(p.category_id = c.id OR p.category_id IN (SELECT k.id FROM categories k WHERE k.parent_id = c.id))`)
+            .where('p.status', '=', 'published')
+            .where('ph.kind', '=', 'product')
+            .where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`)
+            .orderBy('p.published_at', 'desc')
+            .orderBy('ph.is_cover', 'desc')
+            .orderBy('ph.sort_order')
+            .limit(1)
+            .as('cover_key'),
+        )
+        // published pieces in the category and its sub-categories (the counts in the menus)
+        .select((eb) =>
+          eb
+            .selectFrom('products as p')
+            .select((e) => e.fn.countAll<number>().as('n'))
+            .where(sql<boolean>`(p.category_id = c.id OR p.category_id IN (SELECT k.id FROM categories k WHERE k.parent_id = c.id))`)
+            .where('p.status', '=', 'published')
+            .as('product_count'),
+        )
+        .where('c.is_visible', '=', 1)
+        .orderBy('c.sort_order')
+        .execute(),
       db.selectFrom('delivery_areas').select(['id', 'name', 'fee_cents']).where('is_active', '=', 1).orderBy('sort_order').orderBy('name').execute(),
       // filter facets: sizes and colours that published products actually offer
       db
@@ -44,15 +77,16 @@ storeRouter.get('/store/config', async (_req, res) => {
         .orderBy('n', 'desc')
         .limit(40)
         .execute(),
-      // which info pages exist, so the menu and footer never link to a missing one
-      db.selectFrom('pages').select(['slug', 'title']).orderBy('id').execute(),
+      // which info pages exist, so the menu and footer never link to a missing one; a page that still
+      // holds the "[Write your ...]" placeholder is not offered until the owner has written it
+      db.selectFrom('pages').select(['slug', 'title']).where('body_markdown', 'not like', '%[Write%').orderBy('id').execute(),
     ]);
     return {
       store: { name: s.store.name, whatsappNumber: s.store.whatsappNumber, phone: s.store.phone, currency: s.store.currency, contactEmail: s.store.contactEmail },
       pages,
       topBarText: s.topBarText,
       freeDeliveryThresholdCents: s.freeDeliveryThresholdCents,
-      categories: categories.map(({ image_key, ...c }) => ({ ...c, image: image_key ? imageUrls(image_key) : null })),
+      categories: categories.map(({ image_key, cover_key, product_count, ...c }) => ({ ...c, product_count: Number(product_count), image: image_key ? imageUrls(image_key) : null, cover: cover_key ? imageUrls(cover_key) : null })),
       deliveryAreas: areas,
       sizes,
       colours: colours.map((c) => ({ name: c.name, hex: c.hex })),
@@ -201,7 +235,8 @@ const ListQuery = z.object({
   colours: z.string().max(300).optional(), // comma-separated colour names
   minPrice: z.coerce.number().int().min(0).optional(),
   maxPrice: z.coerce.number().int().min(0).optional(),
-  sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
+  // an old or mistyped sort (?sort=popular, ?sort=) falls back to newest instead of failing the page
+  sort: z.enum(['newest', 'price_asc', 'price_desc']).catch('newest'),
   inStock: z.enum(['1', 'true']).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(48).default(24),
@@ -216,41 +251,75 @@ storeRouter.get('/products', async (req, res) => {
   const data = await cache.wrap(key, ttlUntil(nextChangeAt, 30_000), [TAGS.catalog, TAGS.promotions], async () => {
     const now = new Date();
     const running = promotions.filter((p) => isPromotionRunning(p, now) && p.kind !== 'order_amount');
-    let q = db
-      .selectFrom('products as p')
-      .innerJoin('categories as c', 'c.id', 'p.category_id')
-      .select(['p.id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id', 'p.published_at', 'c.name as category_name'])
-      .where('p.status', '=', 'published');
-
-    if (f.category) {
-      const cat = await db.selectFrom('categories').select('id').where('slug', '=', f.category).where('is_visible', '=', 1).executeTakeFirst();
-      if (!cat) return { items: [], nextCursor: null };
-      const children = await db.selectFrom('categories').select('id').where('parent_id', '=', cat.id).execute();
-      q = q.where('p.category_id', 'in', [cat.id, ...children.map((x) => x.id)]);
-    }
-    if (f.sale) {
-      if (!running.some((p) => p.target === 'store')) {
+    const sizeIds = (f.sizes ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 20);
+    const colourNames = (f.colours ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20);
+    const none = { items: [], nextCursor: null, total: 0, facets: { sizes: [] as number[], colours: [] as string[] } };
+    // the filtered list; `variants` false leaves the size and colour choices out (for the filter options)
+    const build = async (variants: boolean) => {
+      let b = db
+        .selectFrom('products as p')
+        .innerJoin('categories as c', 'c.id', 'p.category_id')
+        .select(['p.id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id', 'p.published_at', 'c.name as category_name'])
+        .where('p.status', '=', 'published');
+      if (f.category) {
+        const cat = await db.selectFrom('categories').select('id').where('slug', '=', f.category).where('is_visible', '=', 1).executeTakeFirst();
+        if (!cat) return null;
+        const children = await db.selectFrom('categories').select('id').where('parent_id', '=', cat.id).execute();
+        b = b.where('p.category_id', 'in', [cat.id, ...children.map((x) => x.id)]);
+      }
+      if (f.sale && !running.some((p) => p.target === 'store')) {
         const prodIds = running.filter((p) => p.target === 'products').flatMap((p) => p.productIds);
         const catIds = running.filter((p) => p.target === 'categories').flatMap((p) => p.categoryIds);
-        if (!prodIds.length && !catIds.length) return { items: [], nextCursor: null };
-        q = q.where((eb) =>
+        if (!prodIds.length && !catIds.length) return null;
+        b = b.where((eb) =>
           eb.or([
             ...(prodIds.length ? [eb('p.id', 'in', prodIds)] : []),
             ...(catIds.length ? [eb('p.category_id', 'in', catIds)] : []),
           ]),
         );
       }
+      if (variants && sizeIds.length) {
+        // index-only semi-join on ix_stock_product_size (backend plan section 8)
+        b = b.where((eb) => eb.exists(eb.selectFrom('stock as s').select('s.id').whereRef('s.product_id', '=', 'p.id').where('s.size_id', 'in', sizeIds).where('s.available', '>', 0)));
+      }
+      if (f.inStock) b = b.where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`);
+      if (variants && colourNames.length) {
+        b = b.where((eb) => eb.exists(eb.selectFrom('colours as co').select('co.id').whereRef('co.product_id', '=', 'p.id').where('co.name', 'in', colourNames)));
+      }
+      return b;
+    };
+    const q0 = await build(true);
+    if (!q0) return none;
+    let q = q0;
+    // the price shoppers see (sale price while a promotion runs), for the price filter
+    const shownOf = (r: { id: number; category_id: number; price_cents: number }) => (running.length ? priceLine({ key: String(r.id), productId: r.id, categoryId: r.category_id, qty: 1, unitPriceCents: r.price_cents }, running).unitCents : r.price_cents);
+    const inPrice = (r: { id: number; category_id: number; price_cents: number }) => {
+      if (f.minPrice === undefined && f.maxPrice === undefined) return true;
+      const shown = shownOf(r);
+      return (f.minPrice === undefined || shown >= f.minPrice) && (f.maxPrice === undefined || shown <= f.maxPrice);
+    };
+    // "Showing N of T" and the filter options: first page only (later pages repeat nothing new).
+    // Options come from the list with every filter except size and colour, so choosing one size
+    // never hides the others; sizes count only when a piece has that size in stock (the filter's rule).
+    let total = 0;
+    let facets = { sizes: [] as number[], colours: [] as string[] };
+    if (!f.cursor) {
+      const matching = async (variants: boolean) => {
+        const b = await build(variants);
+        return b ? (await b.execute()).filter(inPrice).map((r) => r.id) : [];
+      };
+      const listed = await matching(true);
+      total = listed.length;
+      const all = sizeIds.length || colourNames.length ? await matching(false) : listed;
+      if (all.length) {
+        const [sz, co] = await Promise.all([
+          db.selectFrom('stock').select('size_id').distinct().where('product_id', 'in', all).where('available', '>', 0).execute(),
+          db.selectFrom('colours').select('name').distinct().where('product_id', 'in', all).execute(),
+        ]);
+        facets = { sizes: sz.map((r) => r.size_id).sort((a, b) => a - b), colours: co.map((r) => r.name).sort() };
+      }
     }
-    const sizeIds = (f.sizes ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 20);
-    if (sizeIds.length) {
-      // index-only semi-join on ix_stock_product_size (backend plan section 8)
-      q = q.where((eb) => eb.exists(eb.selectFrom('stock as s').select('s.id').whereRef('s.product_id', '=', 'p.id').where('s.size_id', 'in', sizeIds).where('s.available', '>', 0)));
-    }
-    if (f.inStock) q = q.where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`);
-    const colourNames = (f.colours ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20);
-    if (colourNames.length) {
-      q = q.where((eb) => eb.exists(eb.selectFrom('colours as co').select('co.id').whereRef('co.product_id', '=', 'p.id').where('co.name', 'in', colourNames)));
-    }
+    const extra = f.cursor ? {} : { total, facets };
     const cur = decodeCursor<Cursor>(f.cursor);
     // While a promotion runs, shoppers see sale prices, so the price sort and the price filter must
     // use them too (sorting by list price showed $27.34 before a jacket on sale at $23.70). The
@@ -268,7 +337,7 @@ storeRouter.get('/products', async (req, res) => {
       const after = cur ? all.filter((x) => dir * (key(x) - cv) > 0 || (key(x) === cv && dir * (x.r.id - cur.id) > 0)) : all;
       const page = after.slice(0, f.limit);
       const last = page.at(-1);
-      return { items: await toCards(page.map((x) => x.r), running), nextCursor: after.length > f.limit && last ? encodeCursor({ v: f.sort === 'newest' ? last.r.published_at!.toISOString() : key(last), id: last.r.id } satisfies Cursor) : null };
+      return { ...extra, items: await toCards(page.map((x) => x.r), running), nextCursor: after.length > f.limit && last ? encodeCursor({ v: f.sort === 'newest' ? last.r.published_at!.toISOString() : key(last), id: last.r.id } satisfies Cursor) : null };
     }
     if (f.minPrice !== undefined) q = q.where('p.price_cents', '>=', f.minPrice);
     if (f.maxPrice !== undefined) q = q.where('p.price_cents', '<=', f.maxPrice);
@@ -293,7 +362,7 @@ storeRouter.get('/products', async (req, res) => {
     const last = page[page.length - 1];
     const nextCursor =
       more && last ? encodeCursor({ v: f.sort === 'newest' ? last.published_at!.toISOString() : last.price_cents, id: last.id } satisfies Cursor) : null;
-    return { items: await toCards(page, running), nextCursor };
+    return { ...extra, items: await toCards(page, running), nextCursor };
   });
   res.json(data);
 });
@@ -305,11 +374,19 @@ async function storeProduct(slug: string, promotions: Awaited<ReturnType<typeof 
   const p = await db
     .selectFrom('products as p')
     .innerJoin('categories as c', 'c.id', 'p.category_id')
-    .select(['p.id', 'p.title', 'p.slug', 'p.description', 'p.fabric_care', 'p.price_cents', 'p.category_id', 'p.size_guide_on', 'p.size_chart_id', 'c.name as category_name', 'c.slug as category_slug'])
+    .select(['p.id', 'p.title', 'p.slug', 'p.description', 'p.fabric_care', 'p.price_cents', 'p.category_id', 'p.size_guide_on', 'p.size_chart_id', 'c.name as category_name', 'c.slug as category_slug', 'c.parent_id as category_parent', 'c.is_visible as category_visible'])
     .where('p.slug', '=', slug)
     .where('p.status', '=', 'published')
     .executeTakeFirst();
   if (!p) return null;
+  // breadcrumbs and "View all" go to the nearest category the store shows: a hidden one is a 404 page
+  let crumb: { name: string; slug: string } | null = p.category_visible ? { name: p.category_name, slug: p.category_slug } : null;
+  for (let up = p.category_parent, hops = 0; !crumb && up && hops < 3; hops++) {
+    const parent = await db.selectFrom('categories').select(['name', 'slug', 'parent_id', 'is_visible']).where('id', '=', up).executeTakeFirst();
+    if (!parent) break;
+    if (parent.is_visible) crumb = { name: parent.name, slug: parent.slug };
+    up = parent.parent_id;
+  }
   const settings = await getSettings();
   const [sizes, colours, photos, stock, chart, relatedRows] = await Promise.all([
     db.selectFrom('product_sizes as ps').innerJoin('sizes as s', 's.id', 'ps.size_id').select(['s.id', 's.label']).where('ps.product_id', '=', p.id).orderBy('s.sort_order').execute(),
@@ -347,7 +424,7 @@ async function storeProduct(slug: string, promotions: Awaited<ReturnType<typeof 
     slug: p.slug,
     description: p.description,
     fabricCare: p.fabric_care,
-    category: { name: p.category_name, slug: p.category_slug },
+    category: crumb,
     priceCents: card.priceCents,
     originalPriceCents: card.originalPriceCents,
     badge: card.badge,
@@ -370,7 +447,14 @@ async function storeProduct(slug: string, promotions: Awaited<ReturnType<typeof 
 storeRouter.get('/products/:slug', async (req, res) => {
   const slug = parse(z.string().min(1).max(220), req.params.slug);
   const { promotions, nextChangeAt } = await loadPromotions();
-  const data = await cache.wrap(`store:product:${slug}`, ttlUntil(nextChangeAt, 30_000), [TAGS.catalog, TAGS.promotions], () => storeProduct(slug, promotions));
+  const load = (s: string) => cache.wrap(`store:product:${s}`, ttlUntil(nextChangeAt, 30_000), [TAGS.catalog, TAGS.promotions], () => storeProduct(s, promotions));
+  let data = await load(slug);
+  if (!data) {
+    // a renamed product still answers its old address with the product itself; its `slug` field is
+    // the current one, so the store app can put the right address in the browser (audit P9.2)
+    const current = await currentSlugFor(slug);
+    data = current ? await load(current) : null;
+  }
   if (!data) throw notFound('Product');
   res.json(data);
 });
@@ -439,7 +523,9 @@ storeRouter.post('/orders', checkoutLimiter, async (req, res) => {
 });
 
 storeRouter.get('/orders/track/:token', async (req, res) => {
-  const token = parse(z.string().regex(/^[A-Za-z0-9]{24}$/), req.params.token);
+  // a mistyped or cut-off link is simply an order we cannot find, not a validation problem
+  const token = req.params.token ?? '';
+  if (!/^[A-Za-z0-9]{24}$/.test(token)) throw notFound('Order');
   const o = await db
     .selectFrom('orders as o')
     .innerJoin('delivery_areas as a', 'a.id', 'o.area_id')
@@ -448,11 +534,17 @@ storeRouter.get('/orders/track/:token', async (req, res) => {
     .executeTakeFirst();
   if (!o) throw notFound('Order');
   const [items, history] = await Promise.all([
-    db.selectFrom('order_items').select(['title_snapshot as title', 'colour_snapshot as colour', 'size_snapshot as size', 'qty', 'unit_price_cents', 'line_total_cents']).where('order_id', '=', o.id).execute(),
+    db.selectFrom('order_items').select(['product_id', 'colour_id', 'title_snapshot as title', 'colour_snapshot as colour', 'size_snapshot as size', 'qty', 'unit_price_cents', 'line_total_cents']).where('order_id', '=', o.id).execute(),
     db.selectFrom('order_status_history').select(['to_status as status', 'created_at as at']).where('order_id', '=', o.id).orderBy('id').execute(),
   ]);
   // Only the first name and the area: never the full address or phone (TRD section 10)
   const { id: _id, name, ...rest } = o;
   void _id;
-  res.set('Cache-Control', 'no-store').json({ ...rest, firstName: name.split(' ')[0], items, history });
+  const photoOf = await linePhotos(items);
+  res.set('Cache-Control', 'no-store').json({
+    ...rest,
+    firstName: name.split(' ')[0],
+    items: items.map(({ product_id: _p, colour_id: _c, ...it }, i) => ({ ...it, image: photoOf(items[i]!) })),
+    history,
+  });
 });

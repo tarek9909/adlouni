@@ -9,26 +9,72 @@ import { Button, IconButton } from '../../ui/button.tsx';
 import { Checkbox, Field, NumberInput, TextInput } from '../../ui/fields.tsx';
 import { Card, InlineAlert } from '../../ui/layout.tsx';
 import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
-import { addColour, deleteColour, saveStock, setProductSizes, storeProduct, updateColour, type StockChange } from './actions.ts';
+import { addColour, deleteColour, saveStock, setProductSizes, storeProduct, updateColour } from './actions.ts';
+import { cellKey as key, emptyCells, pruneEdits, stockItems, type Edits } from './stockEdits.ts';
 import type { ProductDetail } from './types.ts';
 
-const key = (c: number | null, s: number) => `${c ?? 'none'}:${s}`;
+/**
+ * The typed stock numbers of one product, kept by the product page so that its single save bar can
+ * save them together with the main form (audit P3.8), and so that leaving the page asks first.
+ */
+export function useStockEditor(product: ProductDetail) {
+  const qc = useQueryClient();
+  const stock = useAction(saveStock);
+  const [edits, setEdits] = useState<Edits>({});
+  const [flash, setFlash] = useState<Set<string>>(new Set());
+  // a size that is unticked or a colour that is removed takes its typed numbers with it (P3.6)
+  useEffect(() => {
+    setEdits((e) => pruneEdits(e, product));
+  }, [product]);
+  const invalid = emptyCells(edits);
+
+  async function save(): Promise<boolean> {
+    const { items, keys } = stockItems(edits, product);
+    if (!items.length) {
+      // nothing differs from what is saved: the typed numbers equal it, so just forget them (cleared cells stay marked)
+      setEdits((e) => Object.fromEntries(Object.entries(e).filter(([, v]) => v === null)));
+      return invalid.length === 0;
+    }
+    const r = await stock.run({ id: product.id, items }, { onSuccess: (d) => storeProduct(qc, d) });
+    if (!r) return false;
+    setFlash(new Set(keys));
+    // saved cells are done; cleared ones stay, marked "Enter a number"
+    setEdits((e) => Object.fromEntries(Object.entries(e).filter(([, v]) => v === null)));
+    return invalid.length === 0;
+  }
+
+  return {
+    edits,
+    setEdits,
+    flash,
+    setFlash,
+    save,
+    discard: () => setEdits({}),
+    saving: stock.pending,
+    dirty: Object.keys(edits).length > 0,
+    count: Object.keys(edits).length,
+    invalid,
+  };
+}
+export type StockEditor = ReturnType<typeof useStockEditor>;
 
 /** Sizes offered, colours, and the stock grid (colour variants × sizes) with low and zero cells highlighted. */
-export function StockSection({ product, canEdit, lowStock }: { product: ProductDetail; canEdit: boolean; lowStock: number }) {
+export function StockSection({ product, canEdit, lowStock, editor: shared }: { product: ProductDetail; canEdit: boolean; lowStock: number; editor?: StockEditor }) {
+  // on the product page the page's save bar saves the stock; on the Stock page the section brings its own bar
+  const own = useStockEditor(product);
+  const editor = shared ?? own;
   const qc = useQueryClient();
   const sets = useSizeSets();
   const sizesAction = useAction(setProductSizes);
-  const stock = useAction(saveStock);
   const add = useAction(addColour);
   const upd = useAction(updateColour);
   const del = useAction(deleteColour);
-  const [edits, setEdits] = useState<Record<string, number | null>>({});
+  const { edits, setEdits, flash, setFlash, invalid } = editor;
   const [bulkValue, setBulkValue] = useState<number | null>(null);
   const [newColour, setNewColour] = useState({ name: '', hex: '#111111' });
   const [editColour, setEditColour] = useState<{ id: number; name: string; hex: string } | null>(null);
   const [removeColour, setRemoveColour] = useState<{ id: number; name: string } | null>(null);
-  const [flash, setFlash] = useState<Set<string>>(new Set());
+  const [firstColour, setFirstColour] = useState<{ name: string; hex: string } | null>(null);
   const set = sets.data?.find((s) => s.id === product.size_set_id);
   const offered = new Set(product.sizes.map((s) => s.id));
   const sizes = product.sizes;
@@ -37,7 +83,7 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
     ...product.colours,
     ...(product.stock.some((s) => s.colour_id === null) ? [{ id: null, name: 'No colour', hex: '#E9E5E1', sort_order: 0 }] : []),
   ];
-  const dirty = Object.keys(edits).length > 0;
+  const noColourPieces = product.stock.filter((s) => s.colour_id === null).reduce((n, s) => n + s.on_hand, 0);
   const cellValue = (c: number | null, s: number) => { const k = key(c, s); return (k in edits ? edits[k] : byKey.get(k)?.on_hand) ?? 0; };
 
   useEffect(() => {
@@ -53,21 +99,10 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
     await sizesAction.run({ id: product.id, sizeIds: ids }, { onSuccess: done });
   }
 
-  async function save() {
-    const items: StockChange[] = [];
-    for (const [k, v] of Object.entries(edits)) {
-      if (v === null) continue;
-      const [rawColour, rawSize] = k.split(':');
-      const colourId = rawColour === 'none' ? null : Number(rawColour);
-      const sizeId = Number(rawSize);
-      if (byKey.get(k)?.on_hand !== v) items.push({ colourId, sizeId, set: v });
-    }
-    if (!items.length) return setEdits({});
-    const r = await stock.run({ id: product.id, items }, { onSuccess: done });
-    if (r) {
-      setFlash(new Set(Object.keys(edits)));
-      setEdits({});
-    }
+  async function addNewColour(c: { name: string; hex: string }) {
+    const r = await add.run({ id: product.id, name: c.name, hex: c.hex }, { onSuccess: done });
+    if (r) setNewColour((x) => ({ ...x, name: '' }));
+    return r;
   }
 
   function applyAll(mode: 'set' | 'add') {
@@ -106,7 +141,7 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
                     <IconButton size="sm" className="size-7" label={`Edit ${c.name}`} onClick={() => setEditColour({ id: c.id, name: c.name, hex: c.hex })}>
                       <Pencil className="size-3.5" />
                     </IconButton>
-                    <IconButton size="sm" className="size-7" label={`Remove ${c.name}`} onClick={() => setRemoveColour({ id: c.id, name: c.name })} disabled={product.colours.length <= 1}>
+                    <IconButton size="sm" className="size-7" label={`Remove ${c.name}`} onClick={() => setRemoveColour({ id: c.id, name: c.name })}>
                       <Trash2 className="size-3.5" />
                     </IconButton>
                   </>
@@ -121,8 +156,10 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
                 e.preventDefault();
                 const name = newColour.name.trim();
                 if (!name) return;
-                const r = await add.run({ id: product.id, name, hex: newColour.hex.toUpperCase() }, { onSuccess: done });
-                if (r) setNewColour((c) => ({ ...c, name: '' }));
+                const c = { name, hex: newColour.hex.toUpperCase() };
+                // the first colour of a product that has stock takes that stock over: say so before it happens
+                if (!product.colours.length && noColourPieces > 0) return setFirstColour(c);
+                await addNewColour(c);
               }}
             >
               <input type="color" aria-label="New colour swatch" value={newColour.hex} onChange={(e) => setNewColour((c) => ({ ...c, hex: e.target.value }))} className="h-10 w-12 shrink-0 cursor-pointer rounded-sm border border-line-strong bg-card p-1" />
@@ -187,6 +224,7 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
                           const k = key(c.id, s.id);
                           const row = byKey.get(k);
                           const edited = k in edits;
+                          const empty = edits[k] === null;
                           const val = edited ? edits[k] : (row?.on_hand ?? 0);
                           const held = row?.reserved ?? 0;
                           const avail = (val ?? 0) - held;
@@ -197,6 +235,7 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
                               <input
                                 inputMode="numeric"
                                 aria-label={`${c.name} ${s.label} on hand`}
+                                aria-invalid={empty || undefined}
                                 disabled={!canEdit}
                                 value={val ?? ''}
                                 onChange={(e) => {
@@ -206,7 +245,9 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
                                 onFocus={(e) => e.target.select()}
                                 className={cx(
                                   'h-10 w-[68px] rounded-sm border text-center text-[15px] font-medium tabular transition-colors focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none disabled:cursor-default',
-                                  edited
+                                  empty
+                                    ? 'border-danger bg-danger-soft/60 ring-1 ring-danger'
+                                    : edited
                                     ? 'border-ink bg-[#fffbe6] ring-1 ring-ink'
                                     : avail <= 0
                                       ? 'border-danger/30 bg-danger-soft/60 text-danger'
@@ -215,7 +256,7 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
                                         : 'border-line-strong bg-card hover:border-ink-3',
                                 )}
                               />
-                              <div className="mt-1 h-3.5 text-[10px] leading-none text-ink-3">{held > 0 ? `${held} held` : ''}</div>
+                              <div className={cx('mt-1 h-3.5 text-[10px] leading-none', empty ? 'text-danger' : 'text-ink-3')}>{empty ? 'Enter a number' : held > 0 ? `${held} held` : ''}</div>
                             </td>
                           );
                         })}
@@ -258,21 +299,22 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
               </span>
               <span>“held” = reserved by open orders</span>
             </div>
-            {dirty && canEdit && (
+            {!shared && editor.dirty && canEdit && (
               <div className="sticky bottom-3 z-20 mt-4 flex animate-pop-in flex-col gap-2 rounded-md bg-ink p-3 pl-4 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-[13px] font-medium">
-                  Unsaved stock changes · {Object.keys(edits).length} {Object.keys(edits).length === 1 ? 'cell' : 'cells'}
+                  Unsaved stock changes · {editor.count} {editor.count === 1 ? 'cell' : 'cells'}
                 </span>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setEdits({})} className="h-8 rounded-sm px-3 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white">
+                  <button type="button" onClick={editor.discard} className="h-8 rounded-sm px-3 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white">
                     Discard
                   </button>
-                  <Button size="sm" variant="outline" className="border-transparent" loading={stock.pending} onClick={save}>
+                  <Button size="sm" variant="outline" className="border-transparent" loading={editor.saving} onClick={() => void editor.save()}>
                     Save stock
                   </Button>
                 </div>
               </div>
             )}
+            {invalid.length > 0 && <p className="mt-2 text-[12px] text-danger">{invalid.length === 1 ? 'One box is empty.' : `${invalid.length} boxes are empty.`} Enter a number in each, or discard; the other numbers can still be saved.</p>}
           </div>
         ) : (
           <InlineAlert tone="warn">Tick at least one size to enter stock.</InlineAlert>
@@ -314,10 +356,25 @@ export function StockSection({ product, canEdit, lowStock }: { product: ProductD
         )}
       </Dialog>
       <ConfirmDialog
+        open={!!firstColour}
+        onOpenChange={(v) => !v && setFirstColour(null)}
+        title={`Add ${firstColour?.name} as the first colour?`}
+        description={`The ${noColourPieces} ${noColourPieces === 1 ? 'piece' : 'pieces'} in stock will become ${firstColour?.name}. Colours you add after that start at 0.`}
+        confirmLabel="Add colour"
+        onConfirm={async () => {
+          const r = await addNewColour(firstColour!);
+          return Boolean(r);
+        }}
+      />
+      <ConfirmDialog
         open={!!removeColour}
         onOpenChange={(v) => !v && setRemoveColour(null)}
         title={`Remove ${removeColour?.name}?`}
-        description="Its stock rows are deleted and its photos are shown for every colour. Past orders keep their details."
+        description={
+          product.colours.length === 1
+            ? `This is the only colour. The product goes back to having no colour, and the ${product.stock.filter((x) => x.colour_id === removeColour?.id).reduce((n, x) => n + x.on_hand, 0)} pieces counted for ${removeColour?.name} are removed (stock starts again at 0). Photos are shown for every colour. Past orders keep their details.`
+            : 'Its stock rows are deleted and its photos are shown for every colour. Past orders keep their details.'
+        }
         confirmLabel="Remove colour"
         danger
         onConfirm={() => del.run({ id: product.id, colourId: removeColour!.id, name: removeColour!.name }, { onSuccess: done }).then(Boolean)}
