@@ -299,12 +299,13 @@ All phases are built on branch `fix/audit` (cut from the restyle, with the home-
 |---|---|
 | API (vitest, full run, route coverage and contract) | 25 files, 353 tests pass; 130/130 endpoints exercised; contract re-recorded for 113 endpoints |
 | Pricing package | 56 tests pass |
-| Dashboard unit | all pass (34+ files) |
-| Store unit | all pass (22+ files) |
-| Dashboard browser (desktop, phone, tablet) | all pass |
-| Store browser (desktop, phone, tablet, iPhone Safari) | all pass |
+| Dashboard unit | 34 files, 199 tests pass |
+| Store unit | 22 files, 166 tests pass |
+| Dashboard browser (desktop, phone, tablet) | 53 passed, 0 failed |
+| Store browser (desktop, phone, tablet, iPhone Safari) | 52 passed, 2 skipped, 0 failed |
 | Type checks | clean in api, admin, store, pricing |
-| Store bundle | first load 131.3 KB gzip |
+| Store bundle | first load 131.3 KB gzip (budget 132 KB) |
+| Phone speed (`tests/lighthouse.mjs`, throttled phone) | passes: main content under 2.5 s, layout shift under 0.1 on every page |
 
 ### Decisions taken (D1–D13)
 All recommended answers were applied. D7: the assistant stays owner-only and Settings says so.
