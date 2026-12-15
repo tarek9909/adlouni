@@ -205,6 +205,8 @@ export interface HomeSlides {
   link_url: string | null;
   placement: Generated<"banner" | "carousel">;
   promotion_id: number | null;
+  second_button_text: string | null;
+  second_button_url: string | null;
   sort_order: Generated<number>;
   starts_at: Date | null;
   text: string | null;

@@ -1,4 +1,4 @@
-import { forwardRef, useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, Fragment, useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import type { Images } from '../data/types.ts';
 import { cx, money } from '../lib/format.ts';
@@ -74,6 +74,9 @@ const ICONS = {
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
   whatsapp: 'M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1Zm5-11c0 4 2 6 6 6l1-1.5-2-1-1 1c-1 0-2.5-1.5-2.5-2.5l1-1-1-2L9 9Z',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2',
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13m0-13c-1-3-5-3-5-1s3 1 5 1Zm0 0c1-3 5-3 5-1s-3 1-5 1Z',
+  shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z',
+  star: 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z',
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -148,6 +151,30 @@ export function lastItalic(title: string): ReactNode {
     </>
   );
 }
+
+/**
+ * A title written in the dashboard, as lines for <Lines>: *stars* mark the italic words and a new
+ * line starts a new line. Without stars the last word is italic (lastItalic).
+ */
+export function titleLines(title: string): ReactNode[] {
+  const lines = title
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const starred = /\*[^*\n]+\*/.test(title);
+  return lines.map((l, i) =>
+    starred ? (
+      <Fragment key={i}>{l.split(/(\*[^*]+\*)/).map((part, j) => (/^\*[^*]+\*$/.test(part) ? <em key={j}>{part.slice(1, -1)}</em> : part))}</Fragment>
+    ) : i === lines.length - 1 ? (
+      <Fragment key={i}>{lastItalic(l)}</Fragment>
+    ) : (
+      l
+    ),
+  );
+}
+
+/** A dashboard title as plain text (no stars, one line), for labels and descriptions. */
+export const plainTitle = (title: string) => title.replace(/\*/g, '').replace(/\s*\n\s*/g, ' ').trim();
 
 export function Eyebrow({ children, className, rv = true }: { children: ReactNode; className?: string; rv?: boolean }) {
   return (

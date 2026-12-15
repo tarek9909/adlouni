@@ -37,6 +37,8 @@ export interface StoreConfig {
   /** info pages that exist (missing from an older server) */
   pages?: { slug: string; title: string }[];
   topBarText: string;
+  /** the scrolling line above the header, set in the dashboard (missing from an older server) */
+  band?: { messages: string[]; saleNote: boolean };
   freeDeliveryThresholdCents: number | null;
   categories: { id: number; parent_id: number | null; name: string; slug: string; blurb?: string | null; image: Images | null; /** a piece's photo, for categories without their own (missing from an older server) */ cover?: Images | null; /** published pieces, sub-categories included (missing from an older server) */ product_count?: number }[];
   /** the shop's branches (missing from an older server) */
@@ -48,18 +50,34 @@ export interface StoreConfig {
   colours: { name: string; hex: string }[];
 }
 
+export type SectionId = 'sale' | 'categories' | 'featured' | 'banners' | 'week' | 'spotlight' | 'story' | 'lookbook' | 'services' | 'statement';
+export type Pic = { img: Images; alt: string };
+export type HomeLink = { label: string; url: string };
+
+/** The home page, all of it set in the dashboard (docs/home-dynamic-plan.md). */
 export interface Home {
-  slides: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; countdown_to: string | null; image: Images }[];
-  /** full-width lifestyle photos between the sections (missing from an older server) */
-  banners?: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; image: Images }[];
+  /** the sections that show, in order (the banner is always first) */
+  sections: SectionId[];
+  hero: { video: { url: string; type: string } | null; poster: Images | null; eyebrow: string; showSeal: boolean };
+  slides: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; more: { label: string; to: string } | null; countdown_to: string | null; image: Images }[];
+  /** full-width lifestyle photos between the sections */
+  banners: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; image: Images }[];
   featured: Card[];
   promotions: { id: number; kind: 'percent' | 'fixed' | 'order_amount'; value: number; minOrderCents: number | null; target: string; endsAt: string | null }[];
   categories: { id: number; parent_id?: number | null; name: string; slug: string; blurb?: string | null; product_count: number; image: Images | null; cover?: Images | null }[];
-  /** the sections below are missing from an older server */
-  heroVideo?: boolean;
-  pieceOfWeek?: { product: Product; colourId: number | null } | null;
-  spotlight?: { category: Home['categories'][number]; items: Card[] } | null;
-  lookbook?: { id: number; image: Images; product: { title: string; slug: string; priceCents: number } }[];
+  pieceOfWeek: { product: Product; colourId: number | null; eyebrow: string; title: string | null; text: string | null; photo: Pic | null } | null;
+  spotlight: { category: Home['categories'][number]; items: Card[]; photo: Pic | null; eyebrow: string; button: string } | null;
+  lookbook: { id: number; image: Images; product: { title: string; slug: string; priceCents: number } }[];
+  copy: {
+    sale: { button: string };
+    categories: { eyebrow: string; title: string; linkLabel: string };
+    featured: { eyebrow: string; title: string };
+    lookbook: { eyebrow: string; title: string; hint: string };
+    story: { eyebrow: string; title: string; text: string; photo1: Pic | null; photo2: Pic | null; figures: { label: string; value: string }[]; button: (HomeLink & { icon: 'play' | 'arrow' }) | null };
+    services: { icon: string; title: string; text: string }[];
+    statement: { eyebrow: string; sentence: string; pill1: Images | null; pill2: Images | null; link: HomeLink | null; signature: string };
+  };
+  seo: { title: string; description: string };
 }
 
 export interface Product {

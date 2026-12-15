@@ -11,13 +11,13 @@ import { panels, usePanel } from './ui-state.ts';
 const loadMega = () => import('./Mega.tsx');
 const Mega = lazy(loadMega);
 
-/** The running announcement band: the store's top-bar text, then the house promises. */
+/** The running announcement band: the store's top-bar text, then the messages set in the dashboard. */
 export function Band() {
   const cfg = useConfig();
   const [paused, togglePause] = useMarqueePause();
-  const notes = [cfg.data?.topBarText, 'Cash on delivery on every order', 'No account needed', 'Easy exchanges', 'Delivery across Lebanon', ...(cfg.data?.saleOn ? ['Sale & deals on now'] : [])].filter(
-    (t): t is string => !!t,
-  );
+  const band = cfg.data?.band;
+  const notes = [...(band ? band.messages : [cfg.data?.topBarText]), ...(cfg.data?.saleOn && (band?.saleNote ?? true) ? ['Sale & deals on now'] : [])].filter((t): t is string => !!t);
+  if (cfg.data && !notes.length) return null;
   const row = notes.map((t, i) => (
     <span key={i} style={{ display: 'contents' }}>
       <span>{t}</span>
@@ -68,7 +68,12 @@ export function Header() {
     if (count > prev.current) setBump((n) => n + 1);
     prev.current = count;
   }, [count]);
-  useEffect(() => setMega(false), [loc.pathname, loc.search]);
+  // a new page closes the menu, and cancels a hover that was about to open it again: moving onto
+  // the menu and clicking a category within 90 ms used to reopen it over the new page
+  useEffect(() => {
+    clearTimeout(timer.current);
+    setMega(false);
+  }, [loc.pathname, loc.search]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // clear over the home banner until scrolled; slips away while scrolling down, back on the way up

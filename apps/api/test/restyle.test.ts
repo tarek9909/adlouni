@@ -127,9 +127,8 @@ describe('home page sections', () => {
     await db.updateTable('categories').set({ image_key: 'categories/x' }).where('id', '=', feat.categoryId).execute();
     cache.clear();
 
-    // automatic: the featured piece with a lifestyle photo, shown in that photo's colour
+    // automatic: the piece worn by a model and in stock in two sizes, shown in that photo's colour
     let h = await home();
-    expect(h.heroVideo).toBe(true);
     expect(h.pieceOfWeek.product.slug).toBe(feat.slug);
     expect(h.pieceOfWeek.colourId).toBe(feat.colours[1]!.id);
     expect(h.pieceOfWeek.product.sizes.length).toBeGreaterThan(0);
@@ -137,29 +136,30 @@ describe('home page sections', () => {
     expect(h.spotlight.items.length).toBe(2);
 
     // chosen in the dashboard
-    let r = await owner.patch('/home-sections', { pieceOfWeek: { productId: other.productId, colourId: null } });
+    const week = (await owner.get('/home-sections')).body.pieceOfWeek;
+    let r = await owner.patch('/home-sections', { pieceOfWeek: { ...week, mode: 'chosen', productId: other.productId, colourId: null } });
     expect(r.status).toBe(200);
     expect(r.body.pieceOfWeek.product).toMatchObject({ id: other.productId, title: 'Wool Coat', status: 'published' });
     r = await owner.patch('/home-sections', { spotlight: { categoryId: feat.categoryId, productIds: [other.productId] } });
     // saving the spotlight alone leaves the piece of the week as it was
     expect(r.body.pieceOfWeek.product.id).toBe(other.productId);
     r = await owner.patch('/home-sections', { heroVideo: false });
-    expect(r.body).toMatchObject({ heroVideo: false, pieceOfWeek: { product: { id: other.productId } }, spotlight: { categoryId: feat.categoryId } });
+    expect(r.body).toMatchObject({ heroVideo: false, pieceOfWeek: { mode: 'chosen', product: { id: other.productId } }, spotlight: { categoryId: feat.categoryId } });
     h = await home();
     expect(h.heroVideo).toBe(false);
     expect(h.pieceOfWeek.product.slug).toBe('wool-coat');
     // chosen pieces come first, the rest are filled from the category
     expect(h.spotlight.items.map((c: { slug: string }) => c.slug)).toEqual(['wool-coat', feat.slug]);
     // back to automatic
-    await owner.patch('/home-sections', { pieceOfWeek: null, spotlight: null }).expect(200);
+    await owner.patch('/home-sections', { pieceOfWeek: { mode: 'auto' }, spotlight: { categoryId: null } }).expect(200);
     expect((await home()).pieceOfWeek.product.slug).toBe(feat.slug);
   });
 
   it('refuses a colour of another product and unknown products or categories', async () => {
     const a = await makeProduct();
     const b = await makeProduct();
-    expect((await owner.patch('/home-sections', { pieceOfWeek: { productId: a.productId, colourId: b.colours[0]!.id } })).status).toBe(422);
-    expect((await owner.patch('/home-sections', { pieceOfWeek: { productId: 999999, colourId: null } })).status).toBe(404);
+    expect((await owner.patch('/home-sections', { pieceOfWeek: { mode: 'chosen', productId: a.productId, colourId: b.colours[0]!.id } })).status).toBe(422);
+    expect((await owner.patch('/home-sections', { pieceOfWeek: { mode: 'chosen', productId: 999999, colourId: null } })).status).toBe(404);
     expect((await owner.patch('/home-sections', { spotlight: { categoryId: 999999, productIds: [] } })).status).toBe(404);
     expect((await owner.patch('/home-sections', { spotlight: { categoryId: a.categoryId, productIds: [1, 2, 3, 4, 5] } })).status).toBe(400);
   });

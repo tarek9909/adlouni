@@ -1,6 +1,6 @@
 # Home page from the dashboard: implementation plan
 
-Status: proposal, not started. Branch: `design/restyle-mockup`.
+Status: implemented on branch `design/restyle-mockup`, with the defaults for all four questions in §10 (seal text fixed with a show/hide switch, automatic pick by sales, About page and footer not included, 40 MB video limit). See §11.
 
 ## 1. Goal
 
@@ -185,3 +185,12 @@ It is safe to run twice: it skips any slot that already has a file. It runs on t
 | Q2 | Automatic Piece of the week: rank by **sales in the last 28 days** (plan) or by **newest featured piece**? | Sales, with featured as tie-break. |
 | Q3 | Should the About page (film, story, photos) and the footer get the same treatment? | Not in this plan; a follow-up. |
 | Q4 | Video size cap: 40 MB upload limit, recommended under 8 MB. Is that acceptable for your hosting? | Yes. |
+
+## 11. What was built
+
+- **API**: `apps/api/src/lib/home-settings.ts` (schema, defaults, conversion of older saves, field-by-field reading), `apps/api/src/services/home.ts` (weekly automatic Piece of the week, lookbook), `/home-sections` GET/PATCH, `/home-sections/media/:slot` PUT/DELETE, `/home-sections/lookbook-photos`, `/store/home` and `/store/config` (band), the home page's head and banner preload (`seo.ts`), `media-src` in the security policy, migration `0012_home_dynamic.sql`, and `npm run db:seed:home-media`.
+- **Store**: `HomePage.tsx` renders the sections in the dashboard's order from data only; `Hero.tsx` reads the video, still image, small line and seal setting; the top band reads its messages; `titleLines()` reads `*stars*` and new lines.
+- **Dashboard**: `features/content/HomeEditor.tsx` (section list with drag, eye and pencil; one editor per section; photo and video slots); slides have a second button.
+- **Fixed on the way**: the product edit page had lost its Visibility card (Published / Draft / Hidden and the Featured switch), so the Featured section could not be chosen; the New product page ran off the side of a phone.
+- **Moved**: the home page's photos and video now live in the photo storage; `apps/store/public/brand/{founder,youngest}.jpg` and `public/video/hero*` were removed (their copies are in `apps/api/seed/home/`). `family.jpg` and `shopfront.jpg` stay for the About page.
+- **Tests**: `apps/api/test/home-dynamic.test.ts`, `apps/admin/e2e/home-editor.spec.ts`, `apps/store/e2e/home-dynamic.spec.ts`, `apps/store/src/ui/title.test.tsx`; the API response contract was re-recorded.
