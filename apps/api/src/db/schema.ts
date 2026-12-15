@@ -202,6 +202,7 @@ export interface HomeSlides {
   id: Generated<number>;
   image_key: string;
   is_active: Generated<number>;
+  keep_after_sale: Generated<number>;
   link_url: string | null;
   placement: Generated<"banner" | "carousel">;
   promotion_id: number | null;

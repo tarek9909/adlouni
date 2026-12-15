@@ -1,30 +1,37 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Home } from '../../data/types.ts';
+import { MAX_HERO_SLIDES, type Home } from '../../data/types.ts';
 import { cx, timeLeft } from '../../lib/format.ts';
+import { DEFAULT_STORE_NAME } from '../../lib/seo.ts';
 import { reduced } from '../../motion/motion.ts';
 import { Icon, Img, Lines, plainTitle, Seal, titleLines } from '../../ui/kit.tsx';
 import { isFirstPageShown } from '../../ui/first-page.ts';
 
-type Slide = { key: string; h: ReactNode[]; short: string; text: string | null; button: string | null; to: string | null; more?: { label: string; to: string }; countdown?: string | null; image?: Home['slides'][number]['image'] };
+/** The title's size class by its length, so a long title shrinks instead of overflowing the banner (P7.18). */
+export const titleSize = (plain: string) => (plain.length > 90 ? 'd3' : plain.length > 40 ? 'd2' : 'd1');
+
+type Slide = { key: string; h: ReactNode[]; short: string; text: string | null; button: string | null; to: string | null; more?: { label: string; to: string }; countdown?: string | null; startsAt?: string | null; image?: Home['slides'][number]['image'] };
 
 /** Countdown that ticks every minute. */
-function Countdown({ to }: { to: string }) {
+function Countdown({ to, from }: { to: string; from?: string | null }) {
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 60_000);
     return () => clearInterval(t);
   }, []);
-  const left = timeLeft(to);
+  // a sale that has not started yet counts down to its start (the API sends the end only while it runs)
+  const starts = from ? timeLeft(from) : null;
+  const left = starts ?? timeLeft(to);
   return left ? (
     <span className="cd" suppressHydrationWarning>
-      <Icon name="clock" /> Ends in {left}
+      <Icon name="clock" /> {starts ? 'Starts in' : 'Ends in'} {left}
     </span>
   ) : null;
 }
 
 function Go({ to, className, tabIndex, children }: { to: string; className: string; tabIndex: number; children: ReactNode }) {
-  return /^https?:/.test(to) ? (
+  // anything that is not a store path (https, wa.me, tel:, mailto:) leaves the router
+  return !to.startsWith('/') ? (
     <a href={to} className={className} tabIndex={tabIndex}>
       {children}
     </a>
@@ -40,10 +47,10 @@ function Go({ to, className, tabIndex, children }: { to: string; className: stri
  * headlines one after another. The page then rises over it like a sheet (styles/pages.css .hero).
  * Everything in it is set in the dashboard (docs/home-dynamic-plan.md).
  */
-export function Hero({ slides: apiSlides, hero: h }: { slides: Home['slides']; hero: Home['hero'] }) {
+export function Hero({ slides: apiSlides, hero: h, title }: { slides: Home['slides']; hero: Home['hero']; title?: string }) {
   const slides: Slide[] = apiSlides
-    .map((s) => ({ key: String(s.id), h: titleLines(s.title), short: plainTitle(s.title), text: s.text, button: s.button_text, to: s.link_url, more: s.more ?? undefined, countdown: s.countdown_to, image: s.image }))
-    .slice(0, 5);
+    .map((s) => ({ key: String(s.id), h: titleLines(s.title), short: plainTitle(s.title), text: s.text, button: s.button_text, to: s.link_url, more: s.more ?? undefined, countdown: s.countdown_to ?? s.countdown_from, startsAt: s.countdown_to ? null : s.countdown_from, image: s.image }))
+    .slice(0, MAX_HERO_SLIDES);
   const video = h.video;
   // the still shown before (and instead of) the video: its own, else the first slide's photo
   const poster = h.poster ?? slides[0]?.image ?? null;
@@ -56,6 +63,8 @@ export function Hero({ slides: apiSlides, hero: h }: { slides: Home['slides']; h
   const hero = useRef<HTMLElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
   const still = useRef(false);
+  // keyboard focus anywhere in the banner holds the rotation, so the slide a visitor is on never leaves them
+  const focused = useRef(false);
 
   // the slide on screen, readable from timers (a tab chosen early wins over the first-slide timer)
   const curRef = useRef(cur);
@@ -134,7 +143,16 @@ export function Hero({ slides: apiSlides, hero: h }: { slides: Home['slides']; h
 
   const shownImage = slides[Math.max(0, cur)]?.image ?? slides.find((s) => s.image)?.image;
   return (
-    <section ref={hero} className={cx('hero', held && 'is-held', !(video ? poster : shownImage) && 'hero-plain')} aria-roledescription="carousel" aria-label="Highlights">
+    <section
+      ref={hero}
+      className={cx('hero', held && 'is-held', !(video ? poster : shownImage) && 'hero-plain')}
+      aria-roledescription="carousel"
+      aria-label="Highlights"
+      onFocus={() => (focused.current = true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focused.current = false;
+      }}
+    >
       <div className="hero-media">
         {video ? (
           <>
@@ -149,17 +167,18 @@ export function Hero({ slides: apiSlides, hero: h }: { slides: Home['slides']; h
       <div className="hero-shade" />
       <div className="hero-in wrap">
         <div className="hero-copy">
+          {/* the page's one heading level 1 does not rotate with the slides, whose titles are level 2 */}
+          <h1 className="sr">{title || DEFAULT_STORE_NAME}</h1>
           {h.eyebrow && <p className="eyebrow hero-eye">{h.eyebrow}</p>}
           <div className="hero-slides">
             {slides.map((s, i) => {
               const on = i === cur;
-              const H = i ? 'h2' : 'h1';
               return (
                 <div key={s.key} className={cx('hs', on && 'on')} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${n}`} aria-hidden={!on}>
-                  {s.countdown && <Countdown to={s.countdown} />}
-                  <H className="d1">
+                  {s.countdown && <Countdown to={s.countdown} from={s.startsAt} />}
+                  <h2 className={titleSize(s.short)}>
                     <Lines lines={s.h} />
-                  </H>
+                  </h2>
                   {s.text && <p className="hero-t">{s.text}</p>}
                   <div className="hero-cta">
                     {s.button && s.to && (
@@ -194,7 +213,7 @@ export function Hero({ slides: apiSlides, hero: h }: { slides: Home['slides']; h
                 <span className="ht-n num">0{i + 1}</span>
                 <span className="ht-t">{s.short}</span>
                 <i className="ht-bar">
-                  <b key={i === cur ? round : 'idle'} onAnimationEnd={() => !still.current && i === cur && show((i + 1) % n)} />
+                  <b key={i === cur ? round : 'idle'} onAnimationEnd={() => !still.current && !focused.current && i === cur && show((i + 1) % n)} />
                 </i>
               </button>
             ))}

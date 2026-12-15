@@ -6,12 +6,14 @@
  */
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { Router, type Request } from 'express';
 import { isPromotionRunning, priceLine } from '@adlouni/pricing';
 import { config } from '../config.ts';
 import { db } from '../db/index.ts';
 import { cache, TAGS } from '../lib/cache.ts';
+import { homeSeo } from '../lib/home-settings.ts';
 import { imageUrls } from '../lib/images.ts';
 import { getSettings } from '../lib/settings.ts';
 import { loadPromotions } from '../services/promotions-data.ts';
@@ -152,9 +154,9 @@ async function metaFor(req: Request): Promise<Meta> {
   if (path === '/about')
     return { title: `About us · ${store}`, description: `A family menswear house in Saida since 1977, dressing every generation: children, youth and men.`, path, image: '/brand/family.jpg' };
   if (path === '/') {
-    // the home page's title and description are set in the dashboard ({store} is the store's name)
-    const fillStore = (t: string) => t.replace(/\{store\}/g, store);
-    return { title: fillStore(s.home.seo.title), description: fillStore(s.home.seo.description), path: '/', ...(s.home.hero.poster ? { image: imageUrls(s.home.hero.poster.key).large } : {}) };
+    // the home page's title and description are set in the dashboard ({store} is the store's name). The store app
+    // sets the same ones from /store/home (the same function), so the tab never changes after the page loads.
+    return { ...homeSeo(s.home, store), path: '/', ...(s.home.hero.poster ? { image: imageUrls(s.home.hero.poster.key).large } : {}) };
   }
   // the pages the store's router knows; anything else is a real 404 (not a 200 with the home page's tags)
   if (!isKnownPath(path)) return { title: `Page not found · ${store}`, description: 'This page does not exist.', path, status: 404 };
@@ -271,7 +273,10 @@ seoRouter.get(/^\/(?!api\/|media\/).*/, async (req, res) => {
       // tells early.js the data and photo are already in the page
       .replace(/<html([^>]*)>/, (_all, attrs: string) => `<html${attrs} data-ssr>`);
   }
-  res.status(m.status ?? 200).type('html').set('Cache-Control', 'public, max-age=60').set('Vary', 'Accept-Encoding');
+  // always asked again, but answered with a 304 when nothing changed: a sale starting or ending shows at once, and the
+  // drawing itself is kept by the server until the next promotion change (services/store-ssr.ts)
+  const etag = `W/"${createHash('sha1').update(page).digest('base64url').slice(0, 27)}"`;
+  res.status(m.status ?? 200).type('html').set('Cache-Control', 'public, max-age=0, must-revalidate').set('ETag', etag).set('Vary', 'Accept-Encoding');
   // drawn pages are 30-50 KB of HTML: compressed they are a fifth of that on a slow connection
   if (/\bgzip\b/.test(req.get('Accept-Encoding') ?? '')) res.set('Content-Encoding', 'gzip').send(gzipSync(page, { level: 6 }));
   else res.send(page);

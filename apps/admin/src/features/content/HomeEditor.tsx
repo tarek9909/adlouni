@@ -4,13 +4,13 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { defineAction, useAction } from '../../data/actions.ts';
 import { api } from '../../data/api.ts';
-import { useCategories } from '../../domain/catalog.ts';
-import { Thumb, useProductSearch, type PickerRow } from '../../domain/ProductPicker.tsx';
+import { Thumb, type PickerRow } from '../../domain/ProductPicker.tsx';
 import { SortableList } from '../../domain/Sortable.tsx';
 import { money } from '../../lib/format.ts';
 import { Button, IconButton } from '../../ui/button.tsx';
 import { Field, NumberInput, SearchInput, Segmented, Select, Switch, TextArea, TextField } from '../../ui/fields.tsx';
 import { Badge, Card, EmptyState, ErrorState, InlineAlert, Skeleton } from '../../ui/layout.tsx';
+import { describeLink, normalizeLink } from './links.ts';
 import { ConfirmDialog, Dialog } from '../../ui/overlay.tsx';
 
 /**
@@ -61,7 +61,16 @@ interface HomeData {
     colours: { id: number; name: string; hex: string }[];
     current: { productId: number; title: string; colour: string | null; source: 'chosen' | 'auto' | 'fallback' } | null;
   };
-  spotlight: { categoryId: number | null; productIds: number[]; photo: ImageView | null; eyebrow: string; button: string; products: ProductView[] };
+  spotlight: {
+    categoryId: number | null;
+    productIds: number[];
+    photo: ImageView | null;
+    eyebrow: string;
+    button: string;
+    products: ProductView[];
+    /** what the store shows now (null: the section is hidden) */
+    current: { categoryId: number; name: string; count: number; source: 'chosen' | 'auto' | 'fallback' } | null;
+  };
   story: { photo1: ImageView | null; photo2: ImageView | null; eyebrow: string; title: string; text: string; figures: { label: string; value: string }[]; button: (LinkV & { icon: 'play' | 'arrow' }) | null };
   lookbook: { mode: 'auto' | 'chosen'; photoIds: number[]; eyebrow: string; title: string; hint: string; photos: LookPhoto[] };
   services: { icon: string; title: string; text: string }[];
@@ -78,7 +87,42 @@ interface LookPhoto {
   status: string;
 }
 
-const KEY = ['home-sections'];
+export const KEY = ['home-sections'];
+export type HomeView = HomeData;
+/** The home page's settings as the dashboard edits them (shared by the sections list and the slides screen). */
+export const useHomeData = () => useQuery({ queryKey: KEY, queryFn: ({ signal }) => api.get<HomeData>('/home-sections', { signal }), staleTime: 30_000 });
+
+/* Short lists for the pickers. They come from the home page's own endpoints, so an editor with content access
+   only (no Categories, Products or Promotions screens) can use them (audit P6.3). */
+export interface CategoryBrief {
+  id: number;
+  parentId: number | null;
+  name: string;
+  isVisible: boolean;
+  hasPhoto: boolean;
+  /** published pieces, sub-categories included */
+  published: number;
+  /** ... of which in stock */
+  inStock: number | null;
+}
+export const useCategoriesBrief = (enabled = true) =>
+  useQuery({ queryKey: [...KEY, 'categories'], queryFn: ({ signal }) => api.get<{ items: CategoryBrief[] }>('/home-sections/categories-brief', { signal }).then((r) => r.items), staleTime: 60_000, enabled });
+export interface PromotionBrief {
+  id: number;
+  name: string;
+  status: 'running' | 'scheduled' | 'paused' | 'ended';
+}
+export const usePromotionsBrief = (enabled = true) =>
+  useQuery({ queryKey: [...KEY, 'promotions'], queryFn: ({ signal }) => api.get<{ items: PromotionBrief[] }>('/home-sections/promotions-brief', { signal }).then((r) => r.items), staleTime: 60_000, enabled });
+/** Published pieces matching the words typed, limited to a category and its sub-categories when one is given. */
+export const useProductsBrief = (q: string, categoryId: number | null, enabled: boolean) =>
+  useQuery({
+    queryKey: [...KEY, 'products', q, categoryId],
+    queryFn: ({ signal }) => api.get<{ items: PickerRow[] }>('/home-sections/products-search', { query: { q: q || undefined, categoryId: categoryId ?? undefined, limit: 20 }, signal }),
+    staleTime: 30_000,
+    enabled,
+    placeholderData: (p) => p,
+  });
 const saveHome = defineAction({
   id: 'content.homeSave',
   area: 'content',
@@ -288,42 +332,47 @@ function MediaSlotField({
   );
 }
 
-/** Search published products and pick one. */
-function ProductChooser({ open, onOpenChange, onPick, title }: { open: boolean; onOpenChange: (v: boolean) => void; onPick: (p: PickerRow) => void; title: string }) {
+/** Search published products and pick one; with a category, only that category's pieces (sub-categories included). */
+export function ProductChooser({ open, onOpenChange, onPick, title, categoryId = null }: { open: boolean; onOpenChange: (v: boolean) => void; onPick: (p: PickerRow) => void; title: string; categoryId?: number | null }) {
   const [q, setQ] = useState('');
-  const search = useProductSearch(q, { status: 'published', enabled: open });
+  const search = useProductsBrief(q, categoryId, open);
   useEffect(() => {
     if (!open) setQ('');
   }, [open]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title} size="md">
       <div className="flex flex-col gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Search published products" />
-        <ul className="max-h-[50dvh] divide-y divide-line overflow-y-auto">
-          {search.isLoading && Array.from({ length: 4 }, (_, i) => <li key={i} className="py-2"><Skeleton className="h-10" /></li>)}
-          {search.data?.items.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 rounded-sm px-1 py-2 text-left hover:bg-muted"
-                onClick={() => {
-                  onPick(p);
-                  onOpenChange(false);
-                }}
-              >
-                <Thumb src={p.cover} alt="" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{p.title}</span>
-                  <span className="text-[12px] text-ink-3">
-                    {p.category} · {p.stock_available > 0 ? `${p.stock_available} in stock` : 'Sold out'}
+        <SearchInput value={q} onChange={setQ} placeholder={categoryId ? 'Search this category’s published products' : 'Search published products'} />
+        {search.error && !search.data ? (
+          <ErrorState error={search.error} onRetry={() => search.refetch()} />
+        ) : search.data && !search.data.items.length ? (
+          <EmptyState title="No published products match" description={categoryId ? 'Only products in this category and its sub-categories can be chosen.' : undefined} />
+        ) : (
+          <ul className="max-h-[50dvh] divide-y divide-line overflow-y-auto">
+            {search.isLoading && Array.from({ length: 4 }, (_, i) => <li key={i} className="py-2"><Skeleton className="h-10" /></li>)}
+            {search.data?.items.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 rounded-sm px-1 py-2 text-left hover:bg-muted"
+                  onClick={() => {
+                    onPick(p);
+                    onOpenChange(false);
+                  }}
+                >
+                  <Thumb src={p.cover} alt="" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{p.title}</span>
+                    <span className="text-[12px] text-ink-3">
+                      {p.category} · {p.stock_available > 0 ? `${p.stock_available} in stock` : 'Sold out'}
+                    </span>
                   </span>
-                </span>
-                <span className="text-sm tabular">{money(p.price_cents)}</span>
-              </button>
-            </li>
-          ))}
-          {search.data && !search.data.items.length && <EmptyState title="No published products match" />}
-        </ul>
+                  <span className="text-sm tabular">{money(p.price_cents)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </Dialog>
   );
@@ -471,10 +520,19 @@ function LookPhotoPicker({ open, onOpenChange, chosen, onDone }: { open: boolean
 
 const linkHint = 'A store path such as /c/jackets or /about, or a full https:// address.';
 
+/** Under a link field: where the link goes (a store page, or outside the store), or why it cannot work. */
+export function LinkNote({ value }: { value: string }) {
+  const n = describeLink(value);
+  if (!n) return <>{linkHint}</>;
+  return <span className={n.tone === 'danger' ? 'text-danger' : undefined}>{n.text}</span>;
+}
+
 /** The editor dialog for one section. */
 function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: HomeData; canEdit: boolean; onClose: () => void }) {
   const save = useAction(saveHome);
-  const cats = useCategories();
+  const cats = useCategoriesBrief(id === 'spotlight');
+  // the category the owner is switching to while chosen pieces would be cleared (asks first)
+  const [pendingCat, setPendingCat] = useState<number | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [choose, setChoose] = useState<'week' | 'spot' | null>(null);
   const [looks, setLooks] = useState(false);
@@ -585,12 +643,22 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
   async function submit() {
     setError(null);
     if (id === 'week' && v.mode === 'chosen' && !v.productId) return setError('Choose the product for the Piece of the week, or switch to Automatic.');
+    if (id === 'story' && v.hasButton && normalizeLink(v.button.url) === null) return setError('The button link cannot be opened. ' + linkHint);
+    if (id === 'statement' && v.hasLink && normalizeLink(v.link.url) === null) return setError('The link cannot be opened. ' + linkHint);
     const ok = await save.run(payload(), { onFieldErrors: (i) => setError(i.map((x) => (x.path ? `${x.path}: ${x.message}` : x.message)).join(' ')) });
     if (ok) onClose();
   }
 
   const title = id === 'band' ? 'Top band' : id === 'hero' ? 'Banner: video and still image' : id === 'seo' ? 'Search and browser tab' : NAMES[id];
-  const top = (cats.data ?? []).filter((c) => !c.parent_id && c.is_visible);
+  // the Spotlight offers top-level categories that have published pieces, and keeps the one already chosen listed even if it has become hidden or empty
+  const offered = (cats.data ?? []).filter((c) => !c.parentId && (c.published > 0 || c.id === v.categoryId));
+  const chosenCat = v.categoryId === null ? undefined : (cats.data ?? []).find((c) => c.id === v.categoryId);
+  const catProblem = chosenCat ? (!chosenCat.isVisible ? 'is hidden' : (chosenCat.inStock ?? 0) < 4 ? `has only ${chosenCat.inStock ?? 0} ${chosenCat.inStock === 1 ? 'piece' : 'pieces'} in stock (the section needs 4)` : null) : null;
+  const changeCategory = (next: number | null) => {
+    if (next === v.categoryId) return;
+    if ((v.productIds as number[]).length) setPendingCat(next);
+    else set({ categoryId: next, productIds: [], products: [] });
+  };
   const textOf = (k: string, label: string, max: number, opts: { optional?: boolean; hint?: ReactNode; placeholder?: string } = {}) => (
     <TextField label={label} optional={opts.optional} hint={opts.hint} placeholder={opts.placeholder} value={v[k] ?? ''} maxLength={max} disabled={!canEdit} onChange={(e) => set({ [k]: e.target.value })} />
   );
@@ -701,7 +769,7 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
           />
           {cur && (
             <InlineAlert tone={cur.source === 'fallback' ? 'warn' : 'info'}>
-              {cur.source === 'fallback' ? 'Your piece is sold out or hidden, so the automatic pick is showing instead: ' : 'Showing this week: '}
+              {cur.source === 'fallback' ? 'Your piece is not available, the automatic pick is showing instead: ' : 'Showing this week: '}
               <strong>
                 {cur.title}
                 {cur.colour ? `, ${cur.colour}` : ''}
@@ -711,7 +779,7 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
           {v.mode === 'auto' ? (
             <p className="flex gap-1.5 text-[13px] text-ink-2">
               <Sparkles className="mt-0.5 size-4 shrink-0" />
-              Every Monday the store picks the best seller of the last 4 weeks that has a “worn by a model” photo and is in stock in at least two sizes, and keeps it all week. It never picks the same piece two weeks running.
+              Every Monday the store picks the best seller of the last 28 days among the published pieces that have a “worn by a model” photo and are in stock in at least two sizes (a tie goes to a featured piece, then the newest). It keeps it all week and never picks last week’s piece again. If no piece qualifies it uses a featured piece in stock, then the newest piece in stock.
             </p>
           ) : (
             <>
@@ -722,7 +790,9 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
                   ) : (
                     <p className="text-[13px] text-ink-3">No product chosen yet.</p>
                   )}
-                  {weekPicked && !weekPicked.inStock && <InlineAlert tone="warn">This piece is sold out. Until it is back in stock, the store shows the automatic pick instead.</InlineAlert>}
+                  {weekPicked && (weekPicked.status !== 'published' || !weekPicked.inStock) && (
+                    <InlineAlert tone="danger">Your piece is not available ({weekPicked.status !== 'published' ? 'not published' : 'sold out'}), the automatic pick is showing instead.</InlineAlert>
+                  )}
                   {canEdit && (
                     <div>
                       <Button size="sm" variant="outline" onClick={() => setChoose('week')}>
@@ -767,18 +837,36 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
     case 'spotlight':
       body = (
         <>
-          <Field label="Category" hint="Automatic: the first category with a photo.">
-            <Select value={v.categoryId ?? ''} disabled={!canEdit || !cats.data} onChange={(e) => set({ categoryId: e.target.value ? Number(e.target.value) : null, productIds: [], products: [] })}>
-              <option value="">Automatic</option>
-              {top.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+          {data.spotlight.current ? (
+            <InlineAlert tone={data.spotlight.current.source === 'fallback' ? 'warn' : 'info'}>
+              {data.spotlight.current.source === 'fallback' ? 'Your category cannot show right now, so the store shows another: ' : 'Showing now: '}
+              <strong>{data.spotlight.current.name}</strong> ({data.spotlight.current.count} in stock)
+            </InlineAlert>
+          ) : (
+            <InlineAlert tone="warn">The Spotlight is hidden: no category has 4 pieces in stock yet.</InlineAlert>
+          )}
+          <Field label="Category" hint="Automatic: the first category with a photo that has at least 4 pieces in stock. Pieces in its sub-categories count.">
+            {cats.error && !cats.data ? (
+              <div className="flex items-center gap-2">
+                <p className="text-[13px] text-danger">The categories could not be loaded.</p>
+                <Button size="sm" variant="outline" onClick={() => cats.refetch()}>
+                  Try again
+                </Button>
+              </div>
+            ) : (
+              <Select value={v.categoryId ?? ''} disabled={!canEdit || !cats.data} onChange={(e) => changeCategory(e.target.value ? Number(e.target.value) : null)}>
+                <option value="">Automatic</option>
+                {offered.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {c.inStock ?? 0} in stock{!c.isVisible ? ' · hidden' : ''}
+                  </option>
+                ))}
+              </Select>
+            )}
           </Field>
+          {catProblem && <InlineAlert tone="warn">“{chosenCat!.name}” {catProblem}, so the store shows another category instead.</InlineAlert>}
           {v.categoryId !== null && (
-            <Field label="Pieces" hint="Up to 4. The rest are filled from the category, in stock first.">
+            <Field label="Pieces" hint="Up to 4, from this category or its sub-categories. The rest are filled with pieces in stock, featured first, then newest. With fewer than 4 pieces in stock the section is hidden.">
               <div className="flex flex-col gap-2">
                 {(v.productIds as number[]).map((pid) => {
                   const p = (v.products as ProductView[]).find((x) => x.id === pid) ?? { id: pid, title: '…', status: 'published', inStock: true, cover: null };
@@ -795,7 +883,7 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
             </Field>
           )}
           <MediaSlotField label="Own photo" slot="spotPhoto" media={data.spotlight.photo} canEdit={canEdit} alt={v.photoAlt} onAlt={(photoAlt) => set({ photoAlt })} hint="Optional. Without it the category’s photo shows." />
-          {textOf('eyebrow', 'Small label', 60, { optional: true, hint: '{count} is the number of pieces, {category} the category’s name.' })}
+          {textOf('eyebrow', 'Small label', 60, { optional: true, hint: '{count} is the number of pieces in stock, {category} the category’s name.' })}
           {textOf('button', 'Button text', 60, { optional: true, hint: '{category} is the category’s name.' })}
         </>
       );
@@ -833,7 +921,7 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
           {v.hasButton && (
             <div className="grid gap-3 sm:grid-cols-3">
               <TextField label="Button text" value={v.button.label} maxLength={60} disabled={!canEdit} onChange={(e) => set({ button: { ...v.button, label: e.target.value } })} />
-              <TextField label="Link" hint={linkHint} value={v.button.url} maxLength={400} disabled={!canEdit} onChange={(e) => set({ button: { ...v.button, url: e.target.value } })} />
+              <TextField label="Link" hint={<LinkNote value={v.button.url} />} value={v.button.url} maxLength={400} disabled={!canEdit} onChange={(e) => set({ button: { ...v.button, url: e.target.value } })} />
               <Field label="Icon">
                 <Select value={v.button.icon} disabled={!canEdit} onChange={(e) => set({ button: { ...v.button, icon: e.target.value } })}>
                   <option value="play">Play (for a film)</option>
@@ -949,7 +1037,7 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
           {v.hasLink && (
             <div className="grid gap-3 sm:grid-cols-2">
               <TextField label="Link text" value={v.link.label} maxLength={60} disabled={!canEdit} onChange={(e) => set({ link: { ...v.link, label: e.target.value } })} />
-              <TextField label="Link" hint={linkHint} value={v.link.url} maxLength={400} disabled={!canEdit} onChange={(e) => set({ link: { ...v.link, url: e.target.value } })} />
+              <TextField label="Link" hint={<LinkNote value={v.link.url} />} value={v.link.url} maxLength={400} disabled={!canEdit} onChange={(e) => set({ link: { ...v.link, url: e.target.value } })} />
             </div>
           )}
           {textOf('signature', 'Signature', 80, { optional: true })}
@@ -1008,10 +1096,24 @@ function SectionDialog({ id, data, canEdit, onClose }: { id: EditorId; data: Hom
           {body}
         </div>
       </Dialog>
+      <ConfirmDialog
+        open={pendingCat !== undefined}
+        onOpenChange={(o) => !o && setPendingCat(undefined)}
+        title="Change category?"
+        description={`The ${((v.productIds ?? []) as number[]).length} chosen ${((v.productIds ?? []) as number[]).length === 1 ? 'piece' : 'pieces'} will be cleared.`}
+        confirmLabel="Change category"
+        danger
+        onConfirm={async () => {
+          set({ categoryId: pendingCat ?? null, productIds: [], products: [] });
+          setPendingCat(undefined);
+          return true;
+        }}
+      />
       <ProductChooser
         open={choose !== null}
         onOpenChange={(o) => !o && setChoose(null)}
         title={choose === 'week' ? 'Piece of the week' : 'Add a piece to the spotlight'}
+        categoryId={choose === 'spot' ? (v.categoryId as number | null) : null}
         onPick={(p) => {
           if (choose === 'week') set({ productId: p.id, colourId: null, productTitle: p.title, productCover: p.cover, productInStock: p.stock_available > 0 });
           else if (!(v.productIds as number[]).includes(p.id))
@@ -1058,7 +1160,7 @@ function summary(id: EditorId, d: HomeData): string {
 }
 
 export function HomeEditor({ canEdit }: { canEdit: boolean }) {
-  const q = useQuery({ queryKey: KEY, queryFn: ({ signal }) => api.get<HomeData>('/home-sections', { signal }), staleTime: 30_000 });
+  const q = useHomeData();
   const save = useAction(saveHome);
   const [open, setOpen] = useState<EditorId | null>(null);
   const d = q.data;

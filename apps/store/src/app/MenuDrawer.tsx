@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useConfig } from '../data/queries.ts';
+import { DEFAULT_STORE_NAME } from '../lib/seo.ts';
 import { Icon, Lockup } from '../ui/kit.tsx';
 import { Layer } from '../ui/Layer.tsx';
 import { helpPages } from './links.ts';
@@ -18,7 +19,7 @@ export default function MenuDrawer({ open, onClose }: { open: boolean; onClose: 
     <Layer open={open} onClose={onClose} side="left" label="Menu">
       <div className="drw">
         <div className="drw-top">
-          <Lockup name={cfg.data?.store.name ?? 'Adlouni'} small />
+          <Lockup name={cfg.data?.store.name ?? DEFAULT_STORE_NAME} small />
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close menu" data-autofocus>
             <Icon name="close" />
           </button>

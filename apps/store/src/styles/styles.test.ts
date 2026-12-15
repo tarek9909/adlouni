@@ -33,6 +33,25 @@ describe('stylesheet rules', () => {
     expect(base).toMatch(/\.mq:has\(:focus-visible:not\(\.mq-pause\)\) \.mq-track/);
     expect(base).toMatch(/\.mq\.is-paused \.mq-track/);
   });
+  it('the header is clear only over a drawn banner, so the home error state keeps a normal header (P7.1)', () => {
+    const shell = css('shell.css');
+    expect(shell).toMatch(/\[data-page='home'\]:has\(\.hero\) \.hdr:not\(\.is-scrolled\)/);
+    expect(shell).not.toMatch(/^\[data-page='home'\] \.hdr/m);
+  });
+  it('the banner stops rotating while focus is anywhere in it (P7.2) and its tabs fit any number of slides (P6.4)', () => {
+    const pages = css('pages.css');
+    expect(pages).toMatch(/\.hero:focus-within \.ht\.on \.ht-bar b/);
+    expect(pages).not.toMatch(/\.hero-copy:focus-within ~/);
+    expect(pages).toMatch(/\.hero-tabs \{[^}]*grid-auto-flow: column/);
+  });
+  it('long slide titles break inside words and have smaller sizes (P7.18); the wide banner ratio exists (P7.8)', () => {
+    expect(css('pages.css')).toMatch(/\.hs \.d1, \.hs \.d2, \.hs \.d3 \{ overflow-wrap: anywhere/);
+    expect(css('base.css')).toMatch(/\.r-21 \{ aspect-ratio: 21 \/ 9/);
+  });
+  it('the lookbook band can be paused with its own button (P7.6)', () => {
+    expect(css('pages.css')).toMatch(/\.looks-mq \{[^}]*position: relative/);
+    expect(css('pages.css')).toMatch(/\.looks-mq \.mq-pause/);
+  });
   it('the 2 / 3 / 4 choice is not overridden between 861 and 1100 px, but phones keep their fixed columns (P8.1)', () => {
     const shell = css('shell.css');
     expect(media(shell, '(max-width: 1100px)')).toMatch(/\.pgrid:not\(\.pgrid-n\)\s*\{\s*--cols:\s*3 !important/);

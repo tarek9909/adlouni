@@ -17,6 +17,19 @@ import { ConfirmDialog } from '../../ui/overlay.tsx';
 export const hasPlaceholder = (text: string) => text.includes('[Write');
 export const PLACEHOLDER_WARNING = 'Placeholder text: edit before customers see it';
 
+/** Where the store links each page (apps/store/src/app/links.ts). Any other page opens only from its own address. */
+export const LINKED_PAGES: Record<string, string> = {
+  delivery: 'menu and footer',
+  returns: 'menu and footer',
+  'size-guide': 'menu, footer and product pages',
+  contact: 'menu, footer and the About page',
+  faqs: 'menu and footer',
+  privacy: 'footer',
+  terms: 'footer and checkout',
+};
+/** One line saying whether and where the store links a page (audit P6.15). */
+export const linkNote = (slug: string) => (slug === 'about-us' ? 'Not used: About us is its own page now' : LINKED_PAGES[slug] ? `Linked from the ${LINKED_PAGES[slug]}` : 'Not linked: reached only by its address');
+
 interface PageRow {
   id: number;
   slug: string;
@@ -66,7 +79,7 @@ export default function InfoPagesPage() {
     <>
       <PageHeader
         title="Info pages"
-        description="About us, delivery, returns, size help, contact and other pages linked from the store menu and footer. A link shows only while its page exists."
+        description="Delivery, returns, size guide, contact, FAQs, privacy and terms are linked from the store (the note under each page says where). A link shows only while its page exists and has no placeholder text. Any other page opens only from its own address. About us is its own page in the store and is not edited here."
         actions={
           canEdit && (
             <Button icon={<Plus className="size-4" />} onClick={() => setF({ id: 'new' })}>
@@ -90,6 +103,7 @@ export default function InfoPagesPage() {
                     <span className="text-[12px] text-ink-3">
                       /{p.slug} · {relative(p.updated_at)}
                     </span>
+                    <span className="mt-0.5 block text-[12px] text-ink-3">{linkNote(p.slug)}</span>
                     {p.has_placeholder && <span className="mt-0.5 block text-[12px] font-medium text-danger">{PLACEHOLDER_WARNING}</span>}
                   </button>
                 </li>

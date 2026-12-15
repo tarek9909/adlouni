@@ -95,3 +95,11 @@ export const TAGS = {
   settings: 'settings',
   delivery: 'delivery',
 } as const;
+
+/**
+ * How long a value that depends on the running promotions may be kept: until the next promotion
+ * starts or ends (`nextChangeAt`, from loadPromotions), and at most `max`. A promotion ending is
+ * not an edit, so nothing else would drop it. The cache is per process (one server process keeps
+ * its own copy), which is why it also has a ceiling.
+ */
+export const ttlUntil = (nextChangeAt: number, max = 60_000, now = Date.now()) => Math.max(0, Math.min(max, nextChangeAt - now));

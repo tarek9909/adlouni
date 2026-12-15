@@ -6,14 +6,14 @@ import { db, isDuplicateKey, withTx } from '../db/index.ts';
 import { actorFrom, logActivity } from '../lib/audit.ts';
 import { cache, TAGS } from '../lib/cache.ts';
 import { badRequest, conflict, notFound, parse, patchOf, unprocessable } from '../lib/errors.ts';
-import { HomeObject, MEDIA_SLOTS, type Home, type ImageRef, type MediaSlot, type VideoRef } from '../lib/home-settings.ts';
+import { HomeObject, LINK_HELP, MEDIA_SLOTS, normalizeLink, type Home, type ImageRef, type MediaSlot, type VideoRef } from '../lib/home-settings.ts';
 import { imageKeys, imageUrls } from '../lib/images.ts';
 import { processPhoto } from '../lib/image-queue.ts';
 import { checkFullList, positions } from '../lib/sort-order.ts';
 import { saveSettings, getSettings, SettingsSchema } from '../lib/settings.ts';
 import { storage } from '../lib/storage.ts';
 import { decodeCursor, encodeCursor, randomString } from '../lib/util.ts';
-import { resolvePieceOfWeek } from '../services/home.ts';
+import { categoryFamily, lockHome, resolvePieceOfWeek, resolveSpotlight, slideSale, slideState, spotCategories } from '../services/home.ts';
 import { requireArea, requirePermission } from '../middleware/core.ts';
 
 const Id = z.coerce.number().int().positive();
@@ -21,27 +21,60 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 
 
 /* ------------------------------ home slides ----------------------------- */
 
+/** A slide's button link: a store path, https://, wa.me, tel: or mailto: (cleaned like the home page's links; audit P6.11). */
+const slideLink = z
+  .string()
+  .trim()
+  .max(400)
+  .nullable()
+  .optional()
+  .transform((v, ctx) => {
+    if (v === undefined) return undefined;
+    if (v === null || v === '') return null;
+    const n = normalizeLink(v);
+    if (n === null) ctx.addIssue({ code: 'custom', message: LINK_HELP });
+    return n ?? v;
+  });
+const bool = z.union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')]);
+
 const SlideBody = z.object({
   /** carousel: the slides at the top of the home page; banner: a full-width lifestyle photo between sections */
   placement: z.enum(['carousel', 'banner']).optional(),
   title: z.string().trim().min(1).max(160),
   text: z.string().trim().max(400).nullable().optional(),
   buttonText: z.string().trim().max(60).nullable().optional(),
-  linkUrl: z.string().trim().max(400).nullable().optional(),
+  linkUrl: slideLink,
   /** a second, outlined button (for example "Our story") */
   secondButtonText: z.string().trim().max(60).nullable().optional(),
-  secondButtonUrl: z.string().trim().max(400).nullable().optional(),
+  secondButtonUrl: slideLink,
   promotionId: z.coerce.number().int().positive().nullable().optional(),
   startsAt: z.coerce.date().nullable().optional(),
   endsAt: z.coerce.date().nullable().optional(),
-  isActive: z.union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')]).optional(),
+  isActive: bool.optional(),
+  /** keep showing the slide after its linked promotion has ended (otherwise it hides itself) */
+  keepAfterSale: bool.optional(),
 });
 
 export const contentRouter = Router();
 
+const slideOut = <T extends { is_active: number | boolean; keep_after_sale?: number | boolean }>(r: T): Omit<T, 'is_active' | 'keep_after_sale'> & { is_active: boolean; keep_after_sale: boolean } => ({ ...r, is_active: Boolean(r.is_active), keep_after_sale: Boolean(r.keep_after_sale) });
+
 contentRouter.get('/home-slides', requireArea('content'), async (_req, res) => {
-  const rows = await db.selectFrom('home_slides').selectAll().orderBy('sort_order').execute();
-  res.json({ items: rows.map((r) => ({ ...r, is_active: Boolean(r.is_active), image: imageUrls(r.image_key) })) });
+  const rows = await db
+    .selectFrom('home_slides as h')
+    .leftJoin('promotions as p', 'p.id', 'h.promotion_id')
+    .selectAll('h')
+    .select(['p.starts_at as promo_starts_at', 'p.ends_at as promo_ends_at', 'p.is_paused as promo_paused', 'p.name as promotion_name'])
+    .orderBy('h.sort_order')
+    .execute();
+  const now = new Date();
+  // `state` is what the store does with the slide right now, worked out by the same rule the store uses
+  res.json({
+    items: rows.map(({ promo_starts_at, promo_ends_at, promo_paused, ...r }) => {
+      const sale = { promotion_id: r.promotion_id, promo_starts_at, promo_ends_at, promo_paused };
+      return { ...slideOut(r), state: slideState({ ...r, ...sale }, now), sale_state: slideSale(sale, now), image: imageUrls(r.image_key) };
+    }),
+  });
 });
 
 contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.single('image'), async (req, res) => {
@@ -64,6 +97,7 @@ contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.
           second_button_text: b.secondButtonText || null,
           second_button_url: b.secondButtonUrl || null,
           promotion_id: b.promotionId ?? null,
+          keep_after_sale: b.keepAfterSale ? 1 : 0,
           starts_at: b.startsAt ?? null,
           ends_at: b.endsAt ?? null,
           is_active: b.isActive === false ? 0 : 1,
@@ -75,7 +109,7 @@ contentRouter.post('/home-slides', requirePermission('content', 'edit'), upload.
     });
     cache.invalidate(TAGS.content);
     const slide = await db.selectFrom('home_slides').selectAll().where('id', '=', r).executeTakeFirstOrThrow();
-    res.status(201).json({ ...slide, is_active: Boolean(slide.is_active) });
+    res.status(201).json(slideOut(slide));
   } catch (e) {
     await storage.remove(imageKeys(img.baseKey));
     throw e;
@@ -99,6 +133,7 @@ contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), up
   if (b.secondButtonText !== undefined) set.second_button_text = b.secondButtonText || null;
   if (b.secondButtonUrl !== undefined) set.second_button_url = b.secondButtonUrl || null;
   if (b.promotionId !== undefined) set.promotion_id = b.promotionId;
+  if (b.keepAfterSale !== undefined) set.keep_after_sale = b.keepAfterSale ? 1 : 0;
   if (b.startsAt !== undefined) set.starts_at = b.startsAt;
   if (b.endsAt !== undefined) set.ends_at = b.endsAt;
   if (b.isActive !== undefined) set.is_active = b.isActive ? 1 : 0;
@@ -109,7 +144,7 @@ contentRouter.patch('/home-slides/:id', requirePermission('content', 'edit'), up
   // deleted by someone else in the meantime: a 404, not a crash (found by the speed benchmark)
   const slide = await db.selectFrom('home_slides').selectAll().where('id', '=', id).executeTakeFirst();
   if (!slide) throw notFound('Slide');
-  res.json({ ...slide, is_active: Boolean(slide.is_active) });
+  res.json(slideOut(slide));
 });
 
 contentRouter.delete('/home-slides/:id', requirePermission('content', 'edit'), async (req, res) => {
@@ -235,8 +270,14 @@ async function homeView() {
   const s = await getSettings();
   const home = s.home;
   const w = home.pieceOfWeek;
-  const view = await productView([...(w.productId ? [w.productId] : []), ...home.spotlight.productIds]);
-  const colours = w.productId ? await db.selectFrom('colours').select(['id', 'name', 'hex']).where('product_id', '=', w.productId).orderBy('sort_order').execute() : [];
+  const spot = home.spotlight;
+  // references to things deleted since (a colour, a category, a worn photo) are read as "none" (audit P6.2)
+  const [colours, catRow] = await Promise.all([
+    w.productId ? db.selectFrom('colours').select(['id', 'name', 'hex']).where('product_id', '=', w.productId).orderBy('sort_order').execute() : Promise.resolve([]),
+    spot.categoryId !== null ? db.selectFrom('categories').select(['id', 'is_visible']).where('id', '=', spot.categoryId).executeTakeFirst() : Promise.resolve(undefined),
+  ]);
+  const view = await productView([...(w.productId ? [w.productId] : []), ...spot.productIds]);
+  const colourId = w.colourId && colours.some((c) => c.id === w.colourId) ? w.colourId : null;
   // what the store shows this week, whichever mode is on
   const pick = await resolvePieceOfWeek();
   const pickRow = pick
@@ -256,22 +297,33 @@ async function homeView() {
         .where('ph.kind', '=', 'lifestyle')
         .execute()
     : [];
+  const spotNow = await resolveSpotlight(home);
   return {
     ...home,
     hero: { ...home.hero, video: home.hero.video ? { ...home.hero.video, url: storage.url(home.hero.video.key) } : null, poster: imageView(home.hero.poster) },
     band: { ...home.band, lead: s.topBarText },
     pieceOfWeek: {
       ...w,
+      colourId,
       photo: imageView(w.photo),
       product: w.productId ? view(w.productId) : null,
       colours,
       current: pick && pickRow ? { productId: pickRow.id, title: pickRow.title, colour: pickRow.colour ?? null, source: pick.source } : null,
     },
-    spotlight: { ...home.spotlight, photo: imageView(home.spotlight.photo), products: home.spotlight.productIds.map(view) },
+    spotlight: {
+      ...spot,
+      categoryId: catRow ? spot.categoryId : null,
+      photo: imageView(spot.photo),
+      products: spot.productIds.map(view),
+      // what the store shows now: the category, how many pieces it has, and whether it is the owner's choice
+      current: spotNow ? { categoryId: spotNow.categoryId, name: spotNow.name, count: spotNow.count, source: spotNow.source } : null,
+    },
     story: { ...home.story, photo1: imageView(home.story.photo1), photo2: imageView(home.story.photo2) },
     statement: { ...home.statement, pill1: imageView(home.statement.pill1), pill2: imageView(home.statement.pill2) },
     lookbook: {
       ...home.lookbook,
+      // a photo that was deleted, or is no longer marked worn, is left out
+      photoIds: home.lookbook.photoIds.filter((id) => looks.some((x) => x.id === id)),
       photos: home.lookbook.photoIds.flatMap((id) => {
         const l = looks.find((x) => x.id === id);
         return l ? [{ id: l.id, url: imageUrls(l.storage_key).small, title: l.title, status: l.status }] : [];
@@ -301,6 +353,67 @@ contentRouter.get('/home-sections/lookbook-photos', requireArea('content'), asyn
   res.json({ items: rows.map((r) => ({ id: r.id, url: imageUrls(r.storage_key).small, productId: r.product_id, title: r.title, status: r.status })) });
 });
 
+/*
+ * Short read-only lists for the pickers on the Home page screen, open to anyone with content access,
+ * so an editor who cannot open Categories, Products or Promotions can still use them (audit P6.3).
+ */
+contentRouter.get('/home-sections/categories-brief', requireArea('content'), async (_req, res) => {
+  const rows = await db
+    .selectFrom('categories as c')
+    .select(['c.id', 'c.parent_id', 'c.name', 'c.is_visible', 'c.image_key'])
+    .select(
+      sql<number>`(SELECT COUNT(*) FROM products p WHERE p.status = 'published'
+        AND (p.category_id = c.id OR p.category_id IN (SELECT k.id FROM categories k WHERE k.parent_id = c.id)))`.as('published'),
+    )
+    .orderBy('c.sort_order')
+    .orderBy('c.id')
+    .execute();
+  const inStock = new Map((await spotCategories()).map((c) => [c.id, c.inStock]));
+  res.json({
+    items: rows.map((r) => ({ id: r.id, parentId: r.parent_id, name: r.name, isVisible: Boolean(r.is_visible), hasPhoto: !!r.image_key, published: Number(r.published), inStock: inStock.get(r.id) ?? null })),
+  });
+});
+
+const BriefQuery = z.object({ q: z.string().trim().max(100).optional(), categoryId: z.coerce.number().int().positive().optional(), limit: z.coerce.number().int().min(1).max(50).default(20) });
+
+/** Published products to choose from, newest first; `categoryId` limits them to that category and its sub-categories. */
+contentRouter.get('/home-sections/products-search', requireArea('content'), async (req, res) => {
+  const f = parse(BriefQuery, req.query);
+  let q = db
+    .selectFrom('products as p')
+    .innerJoin('categories as c', 'c.id', 'p.category_id')
+    .select(['p.id', 'p.title', 'p.price_cents', 'p.status', 'p.category_id', 'c.name as category'])
+    .select((eb) => [
+      eb.selectFrom('stock as s').select((e) => e.fn.coalesce(e.fn.sum<number>('s.available'), e.lit(0)).as('t')).whereRef('s.product_id', '=', 'p.id').as('stock_available'),
+      eb.selectFrom('photos as ph').select('ph.storage_key').whereRef('ph.product_id', '=', 'p.id').orderBy('ph.is_cover', 'desc').orderBy('ph.sort_order').limit(1).as('cover_key'),
+    ])
+    .where('p.status', '=', 'published')
+    .orderBy('p.id', 'desc')
+    .limit(f.limit);
+  if (f.q) q = q.where((eb) => eb.or([eb('p.title', 'like', `%${f.q}%`), eb('p.slug', 'like', `%${f.q}%`)]));
+  if (f.categoryId) q = q.where('p.category_id', 'in', await categoryFamily(f.categoryId));
+  const rows = await q.execute();
+  res.json({ items: rows.map(({ cover_key, ...r }) => ({ ...r, stock_available: Number(r.stock_available ?? 0), cover: cover_key ? imageUrls(cover_key).small : null })) });
+});
+
+/** Promotions that are running, scheduled or paused (and ended ones, marked) for the slide countdown picker. */
+contentRouter.get('/home-sections/promotions-brief', requireArea('content'), async (_req, res) => {
+  const rows = await db
+    .selectFrom('promotions')
+    .select(['id', 'name', 'starts_at', 'ends_at'])
+    .select(
+      sql<'paused' | 'scheduled' | 'ended' | 'running'>`CASE
+        WHEN promotions.is_paused = 1 THEN 'paused'
+        WHEN promotions.starts_at > NOW(3) THEN 'scheduled'
+        WHEN promotions.ends_at IS NOT NULL AND promotions.ends_at <= NOW(3) THEN 'ended'
+        ELSE 'running' END`.as('status'),
+    )
+    .orderBy('starts_at', 'desc')
+    .limit(100)
+    .execute();
+  res.json({ items: rows });
+});
+
 const HomePatch = patchOf(HomeObject);
 
 contentRouter.patch('/home-sections', requirePermission('content', 'edit'), async (req, res) => {
@@ -324,44 +437,49 @@ contentRouter.patch('/home-sections', requirePermission('content', 'edit'), asyn
     body.band = rest;
   }
   const b = parse(HomePatch, body);
-  const s = await getSettings(db, true);
-  const home = s.home;
-  const next: Home = { ...home, ...b };
-  for (const [slot, [sec, field]] of Object.entries(MEDIA_SLOTS) as [MediaSlot, readonly [keyof Home, string]][]) {
-    const was = (home[sec] as Record<string, unknown>)[field] as ImageRef | VideoRef | null;
-    const keep = was && alts[slot] !== undefined && 'alt' in was ? { ...was, alt: alts[slot] } : was;
-    next[sec] = { ...(next[sec] as object), [field]: keep } as never;
-  }
-
-  if (b.pieceOfWeek) {
-    const w = next.pieceOfWeek;
-    if (w.mode === 'chosen' && !w.productId) throw unprocessable('choose_product', 'Choose the product for the Piece of the week.');
-    if (w.productId) {
-      if (!(await db.selectFrom('products').select('id').where('id', '=', w.productId).executeTakeFirst())) throw notFound('Product');
-      if (w.colourId && !(await db.selectFrom('colours').select('id').where('id', '=', w.colourId).where('product_id', '=', w.productId).executeTakeFirst()))
-        throw unprocessable('bad_colour', 'That colour is not one of the product’s colours.');
-    } else next.pieceOfWeek = { ...w, colourId: null };
-  }
-  if (b.spotlight) {
-    const sp = next.spotlight;
-    if (sp.categoryId !== null && !(await db.selectFrom('categories').select('id').where('id', '=', sp.categoryId).executeTakeFirst())) throw notFound('Category');
-    const ids = sp.categoryId === null ? [] : [...new Set(sp.productIds)];
-    if (ids.length) {
-      const found = await db.selectFrom('products').select('id').where('id', 'in', ids).execute();
-      if (found.length !== ids.length) throw notFound('Product');
-    }
-    next.spotlight = { ...sp, productIds: ids };
-  }
-  if (b.lookbook) {
-    const ids = [...new Set(next.lookbook.photoIds)];
-    if (ids.length) {
-      const found = await db.selectFrom('photos').select('id').where('id', 'in', ids).where('kind', '=', 'lifestyle').execute();
-      if (found.length !== ids.length) throw unprocessable('bad_photo', 'Only photos marked “worn by a model” can be in the lookbook.');
-    }
-    next.lookbook = { ...next.lookbook, photoIds: ids };
-  }
-
+  // read, merge and write under a lock on the home row, so two editors saving at once both keep their changes (audit P6.12)
   await withTx(async (trx) => {
+    const s = await lockHome(trx);
+    const home = s.home;
+    const next: Home = { ...home, ...b };
+    for (const [slot, [sec, field]] of Object.entries(MEDIA_SLOTS) as [MediaSlot, readonly [keyof Home, string]][]) {
+      const was = (home[sec] as Record<string, unknown>)[field] as ImageRef | VideoRef | null;
+      const keep = was && alts[slot] !== undefined && 'alt' in was ? { ...was, alt: alts[slot] } : was;
+      next[sec] = { ...(next[sec] as object), [field]: keep } as never;
+    }
+
+    // only the fields sent are checked: a colour or category deleted since does not block saving something else (audit P6.2)
+    if (b.pieceOfWeek) {
+      const w = next.pieceOfWeek;
+      if (w.mode === 'chosen' && !w.productId) throw unprocessable('choose_product', 'Choose the product for the Piece of the week.');
+      if (w.productId) {
+        if (!(await trx.selectFrom('products').select('id').where('id', '=', w.productId).executeTakeFirst())) throw notFound('Product');
+        if (w.colourId && !(await trx.selectFrom('colours').select('id').where('id', '=', w.colourId).where('product_id', '=', w.productId).executeTakeFirst()))
+          throw unprocessable('bad_colour', 'That colour is not one of the product’s colours.');
+      } else next.pieceOfWeek = { ...w, colourId: null };
+    }
+    if (b.spotlight) {
+      const sp = next.spotlight;
+      if (sp.categoryId !== null && !(await trx.selectFrom('categories').select('id').where('id', '=', sp.categoryId).executeTakeFirst())) throw notFound('Category');
+      const ids = sp.categoryId === null ? [] : [...new Set(sp.productIds)];
+      if (ids.length) {
+        // the pieces must be products of the category or one of its sub-categories (audit P6.6)
+        const family = await categoryFamily(sp.categoryId!, trx);
+        const found = await trx.selectFrom('products').select(['id', 'category_id']).where('id', 'in', ids).execute();
+        if (found.length !== ids.length) throw notFound('Product');
+        if (found.some((p) => !family.includes(p.category_id))) throw unprocessable('piece_outside_category', 'Only pieces of the chosen category (or its sub-categories) can be in the Spotlight.');
+      }
+      next.spotlight = { ...sp, productIds: ids };
+    }
+    if (b.lookbook) {
+      const ids = [...new Set(next.lookbook.photoIds)];
+      if (ids.length) {
+        const found = await trx.selectFrom('photos').select('id').where('id', 'in', ids).where('kind', '=', 'lifestyle').execute();
+        if (found.length !== ids.length) throw unprocessable('bad_photo', 'Only photos marked “worn by a model” can be in the lookbook.');
+      }
+      next.lookbook = { ...next.lookbook, photoIds: ids };
+    }
+
     await saveSettings(trx, { home: next, ...(lead !== undefined ? { topBarText: lead } : {}) }, req.staff!.id);
     await logActivity(trx, actorFrom(req), 'settings', null, 'home_sections', { home }, { home: next, ...(lead !== undefined ? { topBarText: lead } : {}) });
   });
@@ -390,7 +508,7 @@ async function setSlot(req: Request, slot: MediaSlot, value: ImageRef | VideoRef
   let old: ImageRef | VideoRef | null = null;
   try {
     await withTx(async (trx) => {
-      const { home } = await getSettings(trx);
+      const { home } = await lockHome(trx);
       old = ((home[sec] as Record<string, unknown>)[field] as ImageRef | VideoRef | null) ?? null;
       const next = { ...home, [sec]: { ...(home[sec] as object), [field]: value } };
       await saveSettings(trx, { home: next as Home }, req.staff!.id);
@@ -440,6 +558,8 @@ contentRouter.get('/settings', requirePermission('owner'), async (_req, res) => 
 });
 
 contentRouter.patch('/settings', requirePermission('owner'), async (req, res) => {
+  // the home page is changed only through the Home page endpoints, which check each field (audit P6.13)
+  if (req.body && typeof req.body === 'object' && ('home' in req.body || 'homeAuto' in req.body)) throw unprocessable('use_home_page', 'The home page is changed from Content → Home page, not from Settings.');
   const patch = parse(patchOf(SettingsSchema), req.body);
   await withTx(async (trx) => {
     await saveSettings(trx, patch, req.staff!.id);

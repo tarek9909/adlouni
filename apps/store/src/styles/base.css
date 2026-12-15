@@ -189,7 +189,7 @@ main { display: block; position: relative; z-index: 1; background: var(--cream);
 .ph > img, .ph > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ph-tile { background: var(--paper); }
 .ph-tile > img.pack { object-fit: contain; padding: 9%; }
-.r-45 { aspect-ratio: 4 / 5; } .r-34 { aspect-ratio: 3 / 4; } .r-32 { aspect-ratio: 3 / 2; }
+.r-45 { aspect-ratio: 4 / 5; } .r-34 { aspect-ratio: 3 / 4; } .r-32 { aspect-ratio: 3 / 2; } .r-21 { aspect-ratio: 21 / 9; }
 .zoom > img { transition: transform 1.2s var(--ease); }
 .zoom:hover > img, a:hover > .zoom > img, .zoom-host:hover .zoom > img { transform: scale(1.045); }
 

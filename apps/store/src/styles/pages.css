@@ -26,6 +26,10 @@
 .hero-in { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; opacity: calc(1 - var(--hp, 0) * 1.7); transform: translateY(calc(var(--hp, 0) * -70px)); }
 .hero-copy { display: flex; flex-direction: column; gap: 20px; max-width: 900px; min-width: 0; }
 .hero-slides { display: grid; }
+/* long titles take a smaller size and break inside long words, so a 160-character title stays in the banner (Hero.tsx titleSize) */
+.hs .d1, .hs .d2, .hs .d3 { overflow-wrap: anywhere; }
+.hs .d2 { font-size: clamp(30px, 5.2vw, 76px); }
+.hs .d3 { font-size: clamp(22px, 3.1vw, 44px); }
 .hs { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; visibility: hidden; pointer-events: none; transition: visibility 0s 0.6s; }
 .hs.on { visibility: visible; pointer-events: auto; transition: visibility 0s; }
 .hs .ln > span { transform: translateY(110%); transition: transform 0.55s var(--ease-io); }
@@ -37,14 +41,14 @@
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .hero-seal { flex: none; margin-bottom: 8px; }
 .hero-foot { position: relative; display: flex; align-items: flex-end; gap: 22px; padding-block: 34px 26px; opacity: calc(1 - var(--hp, 0) * 1.7); }
-.hero-tabs { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.hero-tabs { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
 .ht { position: relative; display: flex; flex-direction: column; gap: 4px; padding-top: 14px; text-align: left; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(245 239 227 / 0.62); transition: color 0.3s; }
 .ht.on, .ht:hover { color: var(--cream); }
 .ht-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ht-bar { position: absolute; inset: 0 0 auto; height: 2px; background: rgb(245 239 227 / 0.28); overflow: hidden; }
 .ht-bar b { position: absolute; inset: 0; background: var(--cream); transform: scaleX(0); transform-origin: left; }
 .ht.on .ht-bar b { animation: prog 7s linear forwards; }
-.hero-tabs:hover .ht.on .ht-bar b, .hero-copy:focus-within ~ * .ht.on .ht-bar b { animation-play-state: paused; }
+.hero-tabs:hover .ht.on .ht-bar b, .hero:focus-within .ht.on .ht-bar b { animation-play-state: paused; }
 @keyframes prog { to { transform: scaleX(1); } }
 .hero-pause { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgb(245 239 227 / 0.5); flex: none; transition: background var(--t-2), color var(--t-2); }
 .hero-pause:hover { background: var(--cream); color: var(--ink); }
@@ -123,7 +127,9 @@
 .her-in.no-media { grid-template-columns: minmax(0, 1fr); }
 
 /* lookbook band */
-.looks-mq { --mq-t: 90s; }
+.looks-mq { --mq-t: 90s; position: relative; }
+/* the visitor's Pause button sits at the end of the row, over the photos' corner (WCAG 2.2.2) */
+.looks-mq .mq-pause { top: auto; bottom: 46px; translate: none; right: clamp(12px, 1.6vw, 24px); color: var(--cream); box-shadow: 0 0 0 4px var(--cream); }
 .looks-mq .mq-track { justify-content: flex-start; align-items: flex-start; gap: clamp(12px, 1.6vw, 24px); padding-right: clamp(12px, 1.6vw, 24px); }
 .look { width: clamp(200px, 21vw, 310px); flex: none; display: flex; flex-direction: column; gap: 10px; }
 .look .ph > img { transition: transform 1.2s var(--ease); }
@@ -274,6 +280,7 @@
   .hero { min-height: 560px; }
   .hero-in { padding-bottom: 0; }
   .ht-t { display: none; }
+  .r-21 { aspect-ratio: 4 / 5; }
   .hero-foot { padding-block: 26px 22px; }
   .hero-cta .btn { min-height: 52px; padding-inline: 22px; }
   .duo, .potw-in, .spot-in, .her-in, .lhead-in, .pp-in, .co-in, .od-in, .ab-hero-in, .ab-film-in, .ch, .info-in, .pp-life-in { grid-template-columns: minmax(0, 1fr); }

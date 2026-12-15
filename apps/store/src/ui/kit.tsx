@@ -227,7 +227,7 @@ export function Photo({
   img: Images | null | undefined;
   alt: string;
   sizes: string;
-  ratio?: 'r-45' | 'r-34' | 'r-32' | '';
+  ratio?: 'r-45' | 'r-34' | 'r-32' | 'r-21' | '';
   pack?: boolean;
   tile?: boolean;
   priority?: boolean;

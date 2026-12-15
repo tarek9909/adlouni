@@ -124,6 +124,9 @@ describe('home page sections', () => {
     await db.updateTable('products').set({ is_featured: 1 }).where('id', '=', feat.productId).execute();
     await addPhotos(feat.productId, { kind: 'lifestyle', colourId: feat.colours[1]!.id });
     const other = await makeProduct({ category: 'Jackets', title: 'Wool Coat' });
+    // the Spotlight needs four pieces in stock to show (audit P6.7)
+    await makeProduct({ category: 'Jackets', title: 'Bomber' });
+    await makeProduct({ category: 'Jackets', title: 'Parka' });
     await db.updateTable('categories').set({ image_key: 'categories/x' }).where('id', '=', feat.categoryId).execute();
     cache.clear();
 
@@ -133,7 +136,7 @@ describe('home page sections', () => {
     expect(h.pieceOfWeek.colourId).toBe(feat.colours[1]!.id);
     expect(h.pieceOfWeek.product.sizes.length).toBeGreaterThan(0);
     expect(h.spotlight.category.slug).toBe('jackets');
-    expect(h.spotlight.items.length).toBe(2);
+    expect(h.spotlight.items.length).toBe(4);
 
     // chosen in the dashboard
     const week = (await owner.get('/home-sections')).body.pieceOfWeek;
@@ -149,7 +152,8 @@ describe('home page sections', () => {
     expect(h.heroVideo).toBe(false);
     expect(h.pieceOfWeek.product.slug).toBe('wool-coat');
     // chosen pieces come first, the rest are filled from the category
-    expect(h.spotlight.items.map((c: { slug: string }) => c.slug)).toEqual(['wool-coat', feat.slug]);
+    expect(h.spotlight.items.map((c: { slug: string }) => c.slug).slice(0, 2)).toEqual(['wool-coat', feat.slug]);
+    expect(h.spotlight.items).toHaveLength(4);
     // back to automatic
     await owner.patch('/home-sections', { pieceOfWeek: { mode: 'auto' }, spotlight: { categoryId: null } }).expect(200);
     expect((await home()).pieceOfWeek.product.slug).toBe(feat.slug);

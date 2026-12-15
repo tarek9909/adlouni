@@ -298,10 +298,12 @@ describe('Piece of the week', () => {
 describe('spotlight and lookbook', () => {
   it('the spotlight fills {count} and {category} and may use its own photo', async () => {
     const p = await makeProduct({ category: 'Jackets' });
+    for (const n of [2, 3, 4]) await makeProduct({ category: 'Jackets', title: `Jacket ${n}` });
     await put(owner, 'spotPhoto', await pngBuffer(), 's.png', 'Coats').expect(200);
     await owner.patch('/home-sections', { spotlight: { categoryId: p.categoryId, productIds: [], eyebrow: '{count} coats', button: 'See all {category}' } }).expect(200);
+    cache.clear();
     const s = (await home()).spotlight;
-    expect(s).toMatchObject({ eyebrow: '1 coats', button: 'See all jackets', photo: { alt: 'Coats' } });
+    expect(s).toMatchObject({ eyebrow: '4 coats', button: 'See all jackets', photo: { alt: 'Coats' } });
   });
 
   it('chosen lookbook photos keep their order, are topped up to 4, and only worn photos are allowed', async () => {

@@ -106,7 +106,10 @@
     if (path === '/') {
       code('home');
       get('/store/home').then(function (h) {
-        if (h && h.slides && h.slides[0]) preload(h.slides[0].image, '100vw');
+        if (!h) return;
+        // with the banner film on, its still is the first thing on screen (Hero.tsx), else the first slide's photo
+        var still = h.hero && h.hero.video ? h.hero.poster || (h.slides && h.slides[0] && h.slides[0].image) : h.slides && h.slides[0] && h.slides[0].image;
+        preload(still, '100vw');
       });
     } else if ((m = /^\/products\/([^/]+)$/.exec(path))) {
       code('product');

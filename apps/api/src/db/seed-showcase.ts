@@ -39,7 +39,7 @@ export async function seedShowcase(): Promise<void> {
       continue;
     }
     const colour = await db.selectFrom('colours').select('id').where('product_id', '=', p.id).where('name', '=', l.colour).executeTakeFirst();
-    const has = await db.selectFrom('photos').select('id').where('product_id', '=', p.id).where('kind', '=', 'lifestyle').where('colour_id', '=', colour?.id ?? null).executeTakeFirst();
+    const has = await db.selectFrom('photos').select('id').where('product_id', '=', p.id).where('kind', '=', 'lifestyle').where('colour_id', colour ? '=' : 'is', colour?.id ?? null).executeTakeFirst();
     if (has) continue;
     const max = await db.selectFrom('photos').select((eb) => eb.fn.max('sort_order').as('m')).where('product_id', '=', p.id).executeTakeFirst();
     let order = Number(max?.m ?? 0);

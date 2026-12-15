@@ -7,9 +7,10 @@ import type { Product } from '../../data/types.ts';
 import { timeLeft } from '../../lib/format.ts';
 import { useSeo } from '../../lib/seo.ts';
 import { ButtonLink, Crumbs, ErrorBox, Eyebrow, Icon, Img, Lines, Price, SectionHead, Skeleton } from '../../ui/kit.tsx';
-import { DrawerFrame, Layer } from '../../ui/Layer.tsx';
+import { Layer } from '../../ui/Layer.tsx';
 import { ProductGrid } from '../../ui/ProductCard.tsx';
 import { BuyBox, colourOptions, startColour, type BuyBoxHandle } from './BuyBox.tsx';
+import { SizeGuide } from './SizeGuide.tsx';
 import '../../styles/routes/product.css';
 
 export default function ProductPage() {
@@ -170,50 +171,6 @@ function Gallery({ p, colourId, onColour }: { p: Product; colourId: number | nul
         {zoom !== null && <Zoom shots={own} start={zoom} title={p.title} onClose={() => setZoom(null)} />}
       </Layer>
     </div>
-  );
-}
-
-function SizeGuide({ p, open, onClose }: { p: Product; open: boolean; onClose: () => void }) {
-  const g = p.sizeGuide;
-  if (!g) return null;
-  return (
-    <Layer open={open} onClose={onClose} side="right" label="Size guide">
-      <DrawerFrame title="Size guide" onClose={onClose} closeLabel="Close size guide" bodyClass="sg">
-        <p className="muted">
-          {p.title} · {g.name}
-        </p>
-        <div className="sg-scroll">
-          <table className="sg-t">
-            <thead>
-              <tr>
-                <th>Size</th>
-                {g.table.columns.map((c) => (
-                  <th key={c}>{c}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {g.table.rows.map((r) => (
-                <tr key={r.size}>
-                  <th>{r.size}</th>
-                  {r.values.map((v, i) => (
-                    <td key={i} className="num">
-                      {v || '—'}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {g.notes && (
-          <p className="sg-n">
-            <Icon name="ruler" />
-            <span>{g.notes}</span>
-          </p>
-        )}
-      </DrawerFrame>
-    </Layer>
   );
 }
 

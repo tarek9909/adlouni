@@ -54,12 +54,18 @@ export type SectionId = 'sale' | 'categories' | 'featured' | 'banners' | 'week' 
 export type Pic = { img: Images; alt: string };
 export type HomeLink = { label: string; url: string };
 
+/**
+ * The most slides the home banner shows, in the owner's order (the dashboard says the same). A live slide
+ * past this one is left out, so the dashboard counts the rest as "Not shown".
+ */
+export const MAX_HERO_SLIDES = 8;
+
 /** The home page, all of it set in the dashboard (docs/home-dynamic-plan.md). */
 export interface Home {
   /** the sections that show, in order (the banner is always first) */
   sections: SectionId[];
   hero: { video: { url: string; type: string } | null; poster: Images | null; eyebrow: string; showSeal: boolean };
-  slides: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; more: { label: string; to: string } | null; countdown_to: string | null; image: Images }[];
+  slides: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; more: { label: string; to: string } | null; countdown_to: string | null; countdown_from?: string | null; image: Images }[];
   /** full-width lifestyle photos between the sections */
   banners: { id: number; title: string; text: string | null; button_text: string | null; link_url: string | null; image: Images }[];
   featured: Card[];

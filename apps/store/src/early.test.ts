@@ -99,4 +99,28 @@ describe('early.js asks for exactly what the app will', () => {
     await new Promise((done) => setTimeout(done, 0));
     expect(r2.links.find((l) => l.as === 'image')?.imagesrcset).toContain('only-worn-400.jpg');
   });
+
+  describe('the home page preload (P6.17)', () => {
+    const urls = (n: string) => ({ small: `/${n}-400.jpg`, medium: `/${n}-800.jpg`, large: `/${n}-1600.jpg` });
+    const slides = [{ image: urls('slide1') }, { image: urls('slide2') }];
+    const photo = async (answer: unknown) => {
+      const r = earlyRequests('/', false, { '/store/home': answer });
+      await new Promise((done) => setTimeout(done, 0));
+      return r.links.filter((l) => l.as === 'image');
+    };
+    it('with the film on, preloads the film poster and not slide 1', async () => {
+      const found = await photo({ hero: { video: { url: '/v.mp4' }, poster: urls('poster') }, slides });
+      expect(found).toHaveLength(1);
+      expect(found[0]!.imagesrcset).toContain('poster-400.jpg');
+    });
+    it('with the film on but no poster of its own, preloads the first slide (what the banner shows)', async () => {
+      const found = await photo({ hero: { video: { url: '/v.mp4' }, poster: null }, slides });
+      expect(found[0]!.imagesrcset).toContain('slide1-400.jpg');
+    });
+    it('with no film, preloads the first slide photo and not the poster', async () => {
+      const found = await photo({ hero: { video: null, poster: urls('poster') }, slides });
+      expect(found).toHaveLength(1);
+      expect(found[0]!.imagesrcset).toContain('slide1-400.jpg');
+    });
+  });
 });

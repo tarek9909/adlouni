@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { StoreConfig } from '../data/types.ts';
+import { DEFAULT_STORE_NAME } from '../lib/seo.ts';
+import { Footer } from './Footer.tsx';
 import { Band, Header } from './Header.tsx';
 import { PageLink } from './PageLink.tsx';
 import Mega from './Mega.tsx';
@@ -201,5 +203,47 @@ describe('links to info pages (P8.7)', () => {
     );
     expect(screen.getByRole('link', { name: 'Delivery' }).getAttribute('href')).toBe('/pages/delivery');
     expect(screen.queryByRole('link', { name: 'Returns' })).toBeNull();
+  });
+});
+
+describe('the footer and the store name (P6.21, P6.19)', () => {
+  const withConfig = (c: Partial<StoreConfig>) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    qc.setQueryData(['config'], { ...config, ...c });
+    return render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <Footer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+  const branch = (id: number) => ({ id, name: 'B', address: '', hours: '', mapUrl: '' });
+  it('says "N branches" with no town, and "1 branch" for one', () => {
+    withConfig({ branches: [branch(1), branch(2), branch(3)] });
+    expect(screen.getByRole('link', { name: '3 branches' })).toBeTruthy();
+    expect(document.querySelector('.ftr-i.ul[href="/about#branches"]')?.textContent).not.toMatch(/Saida/);
+    cleanup();
+    withConfig({ branches: [branch(1)] });
+    expect(screen.getByRole('link', { name: '1 branch' })).toBeTruthy();
+  });
+  it('keeps the giant wordmark', () => {
+    withConfig({ branches: [] });
+    expect(document.querySelector('.ftr-word')?.textContent).toBe('Adlouni');
+  });
+  it('uses one name until the settings arrive, in the footer and the header', () => {
+    expect(DEFAULT_STORE_NAME).toBe('Adlouni');
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <Header />
+          <Footer />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(document.querySelector('.ftr-base')?.textContent).toContain(`${DEFAULT_STORE_NAME}`);
+    expect(document.querySelector('.ftr-base')?.textContent).not.toContain('Stores');
+    expect(document.querySelector('.hdr-lock')?.textContent).toContain(DEFAULT_STORE_NAME);
   });
 });

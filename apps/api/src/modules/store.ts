@@ -6,23 +6,21 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { config } from '../config.ts';
 import { db } from '../db/index.ts';
-import { cache, TAGS } from '../lib/cache.ts';
+import { cache, TAGS, ttlUntil } from '../lib/cache.ts';
 import { notFound, parse } from '../lib/errors.ts';
 import { imageUrls } from '../lib/images.ts';
-import type { ImageRef, SectionId } from '../lib/home-settings.ts';
+import { homeSeo, type ImageRef, type SectionId } from '../lib/home-settings.ts';
 import { getSettings } from '../lib/settings.ts';
 import { storage } from '../lib/storage.ts';
 import { decodeCursor, encodeCursor } from '../lib/util.ts';
 import { toCards } from '../services/cards.ts';
 import { linePhotos } from '../services/linePhotos.ts';
-import { lookbookRows, resolvePieceOfWeek } from '../services/home.ts';
+import { lookbookRows, resolvePieceOfWeek, resolveSpotlight, slideSale } from '../services/home.ts';
 import { loadPromotions } from '../services/promotions-data.ts';
 import { currentSlugFor } from '../services/slugs.ts';
 import { placeOrder, quoteCart, OrderBody, QuoteBody } from '../services/checkout.ts';
 
 export const storeRouter = Router();
-
-const ttlUntil = (nextChangeAt: number, max = 60_000) => Math.max(0, Math.min(max, nextChangeAt - Date.now()));
 
 /* --------------------------- config and home ---------------------------- */
 
@@ -120,7 +118,8 @@ storeRouter.get('/store/home', async (_req, res) => {
       db
         .selectFrom('home_slides as h')
         .leftJoin('promotions as p', 'p.id', 'h.promotion_id')
-        .select(['h.id', 'h.placement', 'h.image_key', 'h.title', 'h.text', 'h.button_text', 'h.link_url', 'h.second_button_text', 'h.second_button_url', 'p.ends_at as countdown_to'])
+        .select(['h.id', 'h.placement', 'h.image_key', 'h.title', 'h.text', 'h.button_text', 'h.link_url', 'h.second_button_text', 'h.second_button_url', 'h.keep_after_sale', 'h.promotion_id'])
+        .select(['p.starts_at as promo_starts_at', 'p.ends_at as promo_ends_at', 'p.is_paused as promo_paused'])
         .where('h.is_active', '=', 1)
         .where((eb) => eb.or([eb('h.starts_at', 'is', null), eb('h.starts_at', '<=', now)]))
         .where((eb) => eb.or([eb('h.ends_at', 'is', null), eb('h.ends_at', '>', now)]))
@@ -141,7 +140,13 @@ storeRouter.get('/store/home', async (_req, res) => {
         .selectFrom('categories as c')
         .select(['c.id', 'c.parent_id', 'c.name', 'c.slug', 'c.blurb', 'c.image_key'])
         .select((eb) =>
-          eb.selectFrom('products as p').select((e) => e.fn.countAll<number>().as('n')).whereRef('p.category_id', '=', 'c.id').where('p.status', '=', 'published').as('product_count'),
+          // published pieces in the category and its sub-categories (a parent whose pieces are all in sub-categories still counts)
+          eb
+            .selectFrom('products as p')
+            .select((e) => e.fn.countAll<number>().as('n'))
+            .where(sql<boolean>`(p.category_id = c.id OR p.category_id IN (SELECT k.id FROM categories k WHERE k.parent_id = c.id))`)
+            .where('p.status', '=', 'published')
+            .as('product_count'),
         )
         // a product photo for categories without their own photo: the newest in-stock piece's cover
         .select((eb) =>
@@ -149,7 +154,7 @@ storeRouter.get('/store/home', async (_req, res) => {
             .selectFrom('products as p')
             .innerJoin('photos as ph', 'ph.product_id', 'p.id')
             .select('ph.storage_key')
-            .whereRef('p.category_id', '=', 'c.id')
+            .where(sql<boolean>`(p.category_id = c.id OR p.category_id IN (SELECT k.id FROM categories k WHERE k.parent_id = c.id))`)
             .where('p.status', '=', 'published')
             .where('ph.kind', '=', 'product')
             .where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`)
@@ -170,7 +175,6 @@ storeRouter.get('/store/home', async (_req, res) => {
       image: image_key ? imageUrls(image_key) : null,
       cover: cover_key ? imageUrls(cover_key) : null,
     }));
-    const top = cats.filter((c) => !c.parent_id && c.product_count > 0);
 
     // piece of the week: the owner's piece, or this week's automatic pick (services/home.ts)
     const week = on('week') ? await resolvePieceOfWeek(now) : null;
@@ -178,29 +182,19 @@ storeRouter.get('/store/home', async (_req, res) => {
     const weekProduct = weekSlug ? await storeProduct(weekSlug, promotions) : null;
     const chosenWeek = week?.source === 'chosen';
 
-    // spotlight: a category with its photo and four of its pieces
+    // spotlight: a category with its photo and four of its pieces (services/home.ts decides which)
     const chosen = home.spotlight;
-    const spotCat = on('spotlight') ? (chosen.categoryId !== null && top.find((c) => c.id === chosen.categoryId)) || top.find((c) => c.image) || top[0] : undefined;
+    const spot = on('spotlight') ? await resolveSpotlight(home) : null;
+    const spotCat = spot ? cats.find((c) => c.id === spot.categoryId) : undefined;
     let spotRows: Array<{ id: number; title: string; slug: string; price_cents: number; category_id: number; category_name: string }> = [];
-    if (spotCat) {
-      const base = db
+    if (spot && spotCat) {
+      const found = await db
         .selectFrom('products as p')
         .innerJoin('categories as c', 'c.id', 'p.category_id')
         .select(['p.id', 'p.title', 'p.slug', 'p.price_cents', 'p.category_id', 'c.name as category_name'])
-        .where('p.status', '=', 'published');
-      const mine = chosen.categoryId === spotCat.id ? chosen.productIds : [];
-      const picked = mine.length ? await base.where('p.id', 'in', mine).execute() : [];
-      spotRows = mine.map((id) => picked.find((r) => r.id === id)).filter((r) => !!r);
-      if (spotRows.length < 4) {
-        const more = await base
-          .where('p.category_id', '=', spotCat.id)
-          .where(sql<boolean>`EXISTS (SELECT 1 FROM stock s WHERE s.product_id = p.id AND s.available > 0)`)
-          .orderBy('p.is_featured', 'desc')
-          .orderBy('p.published_at', 'desc')
-          .limit(8)
-          .execute();
-        for (const r of more) if (spotRows.length < 4 && !spotRows.some((x) => x.id === r.id)) spotRows.push(r);
-      }
+        .where('p.id', 'in', spot.pieceIds)
+        .execute();
+      spotRows = spot.pieceIds.map((id) => found.find((r) => r.id === id)).filter((r): r is (typeof found)[number] => !!r);
     }
 
     const img = (ref: ImageRef | null) => (ref ? { img: imageUrls(ref.key), alt: ref.alt } : null);
@@ -213,20 +207,26 @@ storeRouter.get('/store/home', async (_req, res) => {
       heroVideo: !!video,
       // the carousel at the top; banners are the full-width lifestyle photos between sections
       slides: slides
-        .filter((s) => s.placement === 'carousel')
-        .map(({ placement: _p, second_button_text, second_button_url, ...s }) => ({
-          ...s,
-          more: second_button_text && second_button_url ? { label: second_button_text, to: second_button_url } : null,
-          image: imageUrls(s.image_key),
-        })),
+        .filter((s) => s.placement === 'carousel' && !(slideSale(s, now) === 'ended' && !s.keep_after_sale))
+        .map(({ placement: _p, second_button_text, second_button_url, keep_after_sale: _k, promotion_id: _i, promo_starts_at, promo_ends_at, promo_paused: _s, ...s }) => {
+          const state = slideSale({ promotion_id: _i, promo_starts_at, promo_ends_at, promo_paused: _s }, now);
+          return {
+            ...s,
+            // the countdown runs only while the sale does; before it starts the slide says when it will
+            countdown_to: state === 'running' ? promo_ends_at : null,
+            countdown_from: state === 'scheduled' ? promo_starts_at : null,
+            more: second_button_text && second_button_url ? { label: second_button_text, to: second_button_url } : null,
+            image: imageUrls(s.image_key),
+          };
+        }),
       banners: on('banners')
         ? slides
             .filter((s) => s.placement === 'banner')
-            .map(({ placement: _p, countdown_to: _c, second_button_text: _t, second_button_url: _u, ...s }) => ({ ...s, image: imageUrls(s.image_key) }))
+            .map(({ placement: _p, second_button_text: _t, second_button_url: _u, keep_after_sale: _k, promotion_id: _i, promo_starts_at: _a, promo_ends_at: _b, promo_paused: _c, ...s }) => ({ ...s, image: imageUrls(s.image_key) }))
         : [],
       featured: await toCards(featuredRows, running),
       promotions: running
-        .filter((p) => p.kind !== 'order_amount' || p.minOrderCents !== null)
+        .filter((p) => (p.kind === 'order_amount' ? p.minOrderCents !== null : p.target === 'store' || p.productIds.length > 0 || p.categoryIds.length > 0))
         .map((p) => ({ id: p.id, kind: p.kind, value: p.value, minOrderCents: p.minOrderCents, target: p.target, endsAt: p.endsAt })),
       categories: cats,
       pieceOfWeek: weekProduct
@@ -246,8 +246,8 @@ storeRouter.get('/store/home', async (_req, res) => {
               category: spotCat,
               items: await toCards(spotRows, running),
               photo: img(chosen.photo),
-              eyebrow: fill(chosen.eyebrow, { count: String(spotCat.product_count), category: spotCat.name.toLowerCase() }),
-              button: fill(chosen.button, { count: String(spotCat.product_count), category: spotCat.name.toLowerCase() }),
+              eyebrow: fill(chosen.eyebrow, { count: String(spot!.count), category: spotCat.name.toLowerCase() }),
+              button: fill(chosen.button, { count: String(spot!.count), category: spotCat.name.toLowerCase() }),
             }
           : null,
       lookbook: lookRows.map((l) => {
@@ -276,7 +276,8 @@ storeRouter.get('/store/home', async (_req, res) => {
         services: home.services,
         statement: { ...home.statement, pill1: home.statement.pill1 ? imageUrls(home.statement.pill1.key) : null, pill2: home.statement.pill2 ? imageUrls(home.statement.pill2.key) : null },
       },
-      seo: { title: fill(home.seo.title, { store: settings.store.name }), description: fill(home.seo.description, { store: settings.store.name }) },
+      // the same title and description the server writes into the page's head (modules/seo.ts), so the tab never changes after loading
+      seo: homeSeo(home, settings.store.name),
     };
   });
   res.json(data);

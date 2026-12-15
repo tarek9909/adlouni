@@ -1,12 +1,13 @@
 import { Link } from 'react-router';
 import { useConfig } from '../data/queries.ts';
+import { DEFAULT_STORE_NAME } from '../lib/seo.ts';
 import { Icon, Seal } from '../ui/kit.tsx';
 import { helpPages } from './links.ts';
 
 /** Dark footer uncovered like a curtain as the page ends (styles/shell.css .ftr). */
 export function Footer() {
   const cfg = useConfig();
-  const name = cfg.data?.store.name ?? 'Adlouni Stores';
+  const name = cfg.data?.store.name ?? DEFAULT_STORE_NAME;
   const waShown = cfg.data?.store.whatsappNumber?.trim();
   const wa = waShown?.replace(/\D/g, '');
   const phone = cfg.data?.store.phone?.trim();
@@ -80,7 +81,7 @@ export function Footer() {
           {branches.length > 0 && (
             <Link className="ftr-i ul" to="/about#branches">
               <Icon name="pin" />
-              {branches.length === 1 ? 'Our shop in Saida' : `${branches.length} branches in Saida`}
+              {branches.length} {branches.length === 1 ? 'branch' : 'branches'}
             </Link>
           )}
         </div>

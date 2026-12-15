@@ -75,3 +75,6 @@ export function markdownToHtml(md: string): string {
   close();
   return out.join('\n');
 }
+
+/** "1 piece", "12 pieces". */
+export const pieces = (n: number) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;

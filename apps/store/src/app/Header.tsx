@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { cartCount, useCart } from '../data/cart.ts';
 import { useConfig } from '../data/queries.ts';
 import { cx } from '../lib/format.ts';
+import { DEFAULT_STORE_NAME } from '../lib/seo.ts';
 import { Icon, Lockup } from '../ui/kit.tsx';
 import { MarqueePause, useMarqueePause } from '../ui/MarqueePause.tsx';
 import { panels, usePanel } from './ui-state.ts';
@@ -125,7 +126,7 @@ export function Header() {
     timer.current = setTimeout(() => setMega(open), open ? 90 : 220);
   };
   const hover = (fn: () => void) => (e: React.PointerEvent) => e.pointerType === 'mouse' && fn();
-  const name = cfg.data?.store.name ?? 'Adlouni';
+  const name = cfg.data?.store.name ?? DEFAULT_STORE_NAME;
   const shopOn = loc.pathname.startsWith('/c/') || loc.pathname.startsWith('/products/');
 
   return (

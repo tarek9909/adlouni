@@ -3,14 +3,17 @@ import { Link } from 'react-router';
 import { errorText } from '../../data/api.ts';
 import { useHome } from '../../data/queries.ts';
 import type { Home, Images, SectionId } from '../../data/types.ts';
-import { money } from '../../lib/format.ts';
+import { money, pieces } from '../../lib/format.ts';
 import { reduced } from '../../motion/motion.ts';
 import { useSeo } from '../../lib/seo.ts';
 import { ErrorBox, Eyebrow, Icon, Img, Lines, Photo, Seal, SectionHead, Skeleton, titleLines, type IconName } from '../../ui/kit.tsx';
 import { ProductCard, ProductGrid } from '../../ui/ProductCard.tsx';
+import { MarqueePause, useMarqueePause } from '../../ui/MarqueePause.tsx';
 import { useRail } from '../../ui/Rail.tsx';
 import { BuyBox, startColour } from '../product/BuyBox.tsx';
+import { SizeGuide } from '../product/SizeGuide.tsx';
 import { Hero } from './Hero.tsx';
+import { bestOffers } from './offers.ts';
 
 /**
  * The home page. Every text, photo and video in it, and which sections show in what order, is
@@ -38,11 +41,17 @@ function InkIn({ sentence, pills }: { sentence: string; pills: Array<Images | nu
         const pill = /^\[([12])\]$/.exec(part);
         if (pill) {
           const img = pills[Number(pill[1]) - 1];
-          return img ? (
-            <span key={i} className="pill w">
-              <img src={img.small} alt="" loading="lazy" />
-            </span>
-          ) : null;
+          // a space either side, whatever the owner typed around [1] / [2]
+          return (
+            <Fragment key={i}>
+              {' '}
+              {img && (
+                <span className="pill w">
+                  <img src={img.small} alt="" loading="lazy" />
+                </span>
+              )}{' '}
+            </Fragment>
+          );
         }
         return part.split(/(\s+)/).map((w, k) => (w.trim() ? <span key={`${i}-${k}`} className="w">{w}</span> : w));
       })}
@@ -51,8 +60,7 @@ function InkIn({ sentence, pills }: { sentence: string; pills: Array<Images | nu
 }
 
 function SaleStrip({ promos, button }: { promos: Home['promotions']; button: string }) {
-  const item = promos.filter((p) => p.kind !== 'order_amount').sort((a, b) => b.value - a.value)[0];
-  const offer = promos.find((p) => p.kind === 'order_amount');
+  const { item, offer } = bestOffers(promos);
   if (!item && !offer) return null;
   return (
     <Link className="strip" to="/sale">
@@ -112,17 +120,17 @@ function Featured({ items, copy }: { items: Home['featured']; copy: Home['copy']
   return (
     <section className="sec feat">
       <div className="wrap">
-        <SectionHead eyebrow={copy.eyebrow} lines={titleLines(copy.title)} right={<span className="muted num">{items.length} pieces</span>} />
+        <SectionHead eyebrow={copy.eyebrow} lines={titleLines(copy.title)} right={<span className="muted num">{pieces(items.length)}</span>} />
         <ProductGrid items={items} />
       </div>
     </section>
   );
 }
 
-function Banner({ b, delay }: { b: Home['banners'][number]; delay: number }) {
+function Banner({ b, delay, wide }: { b: Home['banners'][number]; delay: number; wide?: boolean }) {
   const body = (
     <>
-      <Photo img={b.image} alt="" sizes="(min-width: 860px) 50vw, 100vw" ratio="r-45" rv="mask" className="zoom" style={{ '--d': `${delay}ms` } as CSSProperties} />
+      <Photo img={b.image} alt="" sizes={wide ? '100vw' : '(min-width: 860px) 50vw, 100vw'} ratio={wide ? 'r-21' : 'r-45'} rv="mask" className="zoom" style={{ '--d': `${delay}ms` } as CSSProperties} />
       <div className="ban-c" data-rv="" style={{ '--d': `${delay + 250}ms` } as CSSProperties}>
         {b.text && <p className="eyebrow">{b.text}</p>}
         <h3 className="d3">{titleLines(b.title)}</h3>
@@ -150,7 +158,7 @@ function Banners({ items }: { items: Home['banners'] }) {
       <div className="wrap duo">
         {items.map((b, i) => (
           <div key={b.id} style={items.length % 2 && i === items.length - 1 ? { gridColumn: '1 / -1' } : undefined}>
-            <Banner b={b} delay={(i % 2) * 120} />
+            <Banner b={b} delay={(i % 2) * 120} wide={items.length % 2 === 1 && i === items.length - 1} />
           </div>
         ))}
       </div>
@@ -162,6 +170,7 @@ function Banners({ items }: { items: Home['banners'] }) {
 function PieceOfWeek({ week }: { week: NonNullable<Home['pieceOfWeek']> }) {
   const p = week.product;
   const [colourId, setColourId] = useState<number | null>(() => startColour(p, week.colourId));
+  const [guide, setGuide] = useState(false);
   const photoFor = (id: number | null) => p.photos.find((ph) => ph.colourId === id && ph.kind === 'lifestyle') ?? p.photos.find((ph) => ph.colourId === id) ?? p.photos[0];
   const colours = p.colours.length ? p.colours : [{ id: null as number | null, name: '', hex: '' }];
   // the owner's title for their chosen piece, else the product's name with its last word in italics
@@ -196,13 +205,14 @@ function PieceOfWeek({ week }: { week: NonNullable<Home['pieceOfWeek']> }) {
             </p>
           )}
           <div data-rv="" data-bb="">
-            <BuyBox p={p} colourId={colourId} onColour={setColourId} dark />
+            <BuyBox p={p} colourId={colourId} onColour={setColourId} dark onGuide={p.sizeGuide ? () => setGuide(true) : undefined} />
           </div>
           <Link className="lnk" data-rv="" to={`/products/${p.slug}`}>
             View full details <Icon name="arrow" />
           </Link>
         </div>
       </div>
+      <SizeGuide p={p} open={guide} onClose={() => setGuide(false)} />
     </section>
   );
 }
@@ -217,7 +227,7 @@ function Spotlight({ s }: { s: NonNullable<Home['spotlight']> }) {
         <Link className="spot-hero zoom-host" to={`/c/${c.slug}`}>
           <Photo img={img} alt={s.photo?.alt ?? ''} sizes="(min-width: 860px) 50vw, 100vw" ratio="" rv="mask" pack={!s.photo && !c.image} tile={false} className="zoom" />
           <div className="spot-c">
-            {s.eyebrow && <p className="eyebrow">{s.eyebrow}</p>}
+            {s.eyebrow && <p className="eyebrow">{s.eyebrow.replace(/\b1 pieces\b/g, '1 piece')}</p>}
             <h2 className="d2">{titleLines(c.name)}</h2>
             {c.blurb && <p>{c.blurb}</p>}
             {s.button && (
@@ -335,28 +345,41 @@ function Story({ copy }: { copy: Home['copy']['story'] }) {
   );
 }
 
+/** The photos one track repeats so it is wider than any screen (a look is about 23vw with its gap): the same on the server and the browser. */
+export const lookRepeats = (count: number) => Math.max(1, Math.ceil(110 / (Math.max(1, count) * 23)));
+
 function Lookbook({ items, copy }: { items: Home['lookbook']; copy: Home['copy']['lookbook'] }) {
+  const [paused, togglePause] = useMarqueePause();
   if (items.length < 4) return null;
+  const reps = lookRepeats(items.length);
+  // the first set is the real links; every repeat and the whole second track are for the eye only
   const row = (copied: boolean): ReactNode =>
-    items.map((l) => (
-      <Link key={`${copied}${l.id}`} className="look" to={`/products/${l.product.slug}`} tabIndex={copied ? -1 : undefined}>
-        <Photo img={l.image} alt={copied ? '' : `${l.product.title}, worn`} sizes="(min-width: 860px) 21vw, 60vw" ratio="r-34" />
-        <span className="look-l">
-          <span>{l.product.title}</span>
-          <span className="num">{money(l.product.priceCents)}</span>
-        </span>
-      </Link>
-    ));
+    Array.from({ length: reps }, (_, rep) =>
+      items.map((l) => {
+        const extra = copied || rep > 0;
+        return (
+          <Link key={`${rep}-${l.id}`} className="look" to={`/products/${l.product.slug}`} tabIndex={extra ? -1 : undefined} aria-hidden={extra || undefined}>
+            {/* the visible label names the link, so the photo says nothing more */}
+            <Photo img={l.image} alt="" sizes="(min-width: 860px) 21vw, 60vw" ratio="r-34" />
+            <span className="look-l">
+              <span>{l.product.title}</span>
+              <span className="num">{money(l.product.priceCents)}</span>
+            </span>
+          </Link>
+        );
+      }),
+    );
   return (
     <section className="sec looks">
       <div className="wrap">
         <SectionHead eyebrow={copy.eyebrow} lines={titleLines(copy.title)} right={copy.hint ? <span className="muted">{copy.hint}</span> : undefined} />
       </div>
-      <div className="mq looks-mq" data-rv="fade">
+      <div className={`mq looks-mq${paused ? ' is-paused' : ''}`} data-rv="fade">
         <div className="mq-track">{row(false)}</div>
         <div className="mq-track" aria-hidden>
           {row(true)}
         </div>
+        <MarqueePause paused={paused} onToggle={togglePause} label="the lookbook" />
       </div>
     </section>
   );
@@ -433,7 +456,7 @@ export default function HomePage() {
   };
   return (
     <>
-      <Hero slides={h.slides} hero={h.hero} />
+      <Hero slides={h.slides} hero={h.hero} title={h.seo.title} />
       <div className="sheet">
         {h.sections.map((id) => (
           <Fragment key={id}>{sections[id]?.()}</Fragment>

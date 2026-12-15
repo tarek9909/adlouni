@@ -11,6 +11,9 @@
  *   promotions, content or settings change (never served stale). Visitors arriving together
  *   share one drawing, and recently visited pages are drawn again in the background soon after
  *   they are dropped, so most visitors never wait for a drawing.
+ * - The cache is per process: with more than one server process each keeps its own drawings, so the
+ *   lifetime is also capped at a minute. A drawing is dropped by an edit in its own process at once and
+ *   by a promotion starting or ending in every process (ttlUntil).
  */
 import { statSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -18,8 +21,9 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { config } from '../config.ts';
-import { cache, TAGS } from '../lib/cache.ts';
+import { cache, TAGS, ttlUntil } from '../lib/cache.ts';
 import { logger } from '../lib/logger.ts';
+import { loadPromotions } from './promotions-data.ts';
 
 type Seed = { key: readonly unknown[]; path: string; shape?: string };
 interface StoreSsr {
@@ -114,7 +118,9 @@ export async function firstView(url: string, visit = true): Promise<{ html: stri
     recent.set(url, Date.now());
     if (recent.size > WARM_KEEP) recent.delete(recent.keys().next().value!);
   }
-  const work = cache.wrap(`ssr:${b.mtime}:${url}`, 60_000, [TAGS.catalog, TAGS.promotions, TAGS.content, TAGS.settings], async () => {
+  // kept until the next promotion starts or ends (that is not an edit, so nothing else would drop it), at most a minute
+  const { nextChangeAt } = await loadPromotions();
+  const work = cache.wrap(`ssr:${b.mtime}:${url}`, ttlUntil(nextChangeAt), [TAGS.catalog, TAGS.promotions, TAGS.content, TAGS.settings], async () => {
     const answers = await Promise.all(
       plan.map(async (seed) => {
         const r = await fetch(`http://127.0.0.1:${config.PORT}/api/v1${seed.path}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(LIMIT_MS) });

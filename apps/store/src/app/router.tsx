@@ -1,4 +1,5 @@
 import { isRouteErrorResponse, Navigate, useRouteError, type RouteObject } from 'react-router';
+import { DEFAULT_STORE_NAME } from '../lib/seo.ts';
 import { ButtonLink } from '../ui/kit.tsx';
 import { Layout } from './Layout.tsx';
 
@@ -9,7 +10,7 @@ function RouteError() {
   const chunk = e instanceof Error && /dynamically imported module|Importing a module script failed|Failed to fetch/.test(e.message);
   return (
     <div className="wrap empty empty-page">
-      <p className="eyebrow">{isRouteErrorResponse(e) && e.status === 404 ? 'Page not found' : 'Adlouni Stores'}</p>
+      <p className="eyebrow">{isRouteErrorResponse(e) && e.status === 404 ? 'Page not found' : DEFAULT_STORE_NAME}</p>
       <p className="d2">{isRouteErrorResponse(e) && e.status === 404 ? 'Page not found' : chunk ? 'The store was just updated' : 'Something went wrong'}</p>
       <p className="muted">{chunk ? 'Reload to continue shopping.' : 'Please reload the page.'}</p>
       <button type="button" className="btn" onClick={() => window.location.reload()}>

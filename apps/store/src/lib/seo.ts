@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 
+/** The store's name until the settings arrive: the one fallback every page and the footer use. */
+export const DEFAULT_STORE_NAME = 'Adlouni';
+
 /** Keeps the tab title and description right as shoppers move between pages (the server sets them on first load). */
-export function useSeo(title: string | undefined, description?: string | null, store = 'Adlouni Stores') {
+export function useSeo(title: string | undefined, description?: string | null, store = DEFAULT_STORE_NAME) {
   useEffect(() => {
     if (!title) return;
     document.title = title === store ? store : `${title} · ${store}`;

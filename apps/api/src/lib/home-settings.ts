@@ -16,13 +16,42 @@ export const VideoRef = z.object({ key: z.string().regex(/^home\/[\w-]+\.(mp4|we
 export type ImageRef = z.infer<typeof ImageRef>;
 export type VideoRef = z.infer<typeof VideoRef>;
 
-/** A store path (/c/jackets) or a full web address. */
-const Url = z
+/**
+ * Cleans a link typed in the dashboard (audit P6.11). Returns the link to save, or null when it is
+ * not one the store can open. Accepted: a store path (/c/jackets), a web address (https://, http://),
+ * wa.me, tel: and mailto:. "www.x.com" and "wa.me/961…" get https://; "c/jackets" becomes /c/jackets.
+ */
+export function normalizeLink(input: string): string | null {
+  const v = input.trim();
+  if (!v || /\s/.test(v) || v.length > 400) return null;
+  if (/^\/(?!\/)/.test(v)) return v;
+  if (/^https?:\/\//i.test(v)) return URL.canParse(v) ? v : null;
+  if (/^(www\.|wa\.me\/)/i.test(v)) {
+    const full = `https://${v}`;
+    return URL.canParse(full) ? full : null;
+  }
+  if (/^tel:\+?[\d()-]{3,30}$/i.test(v)) return v;
+  if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(v)) return v;
+  // a store path typed without its first slash (c/jackets, products/relaxed-hoodie); anything that looks
+  // like another site (a dot in the first part) or has a scheme is refused
+  if (/^[\w-]+(\/[\w%.~-]*)*(\?\S*)?(#\S*)?$/.test(v) && !/^[\w-]*\./.test(v.split('/')[0]!)) return `/${v}`;
+  return null;
+}
+/** Whether a saved link leaves the store (the store opens it outside its router). */
+export const isExternalLink = (url: string) => !url.startsWith('/');
+export const LINK_HELP = 'Use a store path such as /c/jackets, or a full https:// address (wa.me, tel: and mailto: work too).';
+
+/** A store path (/c/jackets) or a full web address, cleaned by normalizeLink. */
+export const Url = z
   .string()
   .trim()
   .min(1)
   .max(400)
-  .regex(/^(\/(?!\/)|https?:\/\/)\S*$/, 'Use a store path such as /c/jackets or a full https:// address.');
+  .transform((v, ctx) => {
+    const n = normalizeLink(v);
+    if (n === null) ctx.addIssue({ code: 'custom', message: LINK_HELP });
+    return n ?? v;
+  });
 const LinkRef = z.object({ label: z.string().trim().min(1).max(60), url: Url });
 
 export const SECTION_IDS = ['sale', 'categories', 'featured', 'banners', 'week', 'spotlight', 'story', 'lookbook', 'services', 'statement'] as const;
@@ -192,3 +221,9 @@ export function readHome(raw: unknown): Home {
 }
 
 export const HomeSchema = z.preprocess(legacyHome, HomeObject);
+
+/** {store} is the store's name. The one home title and description: the server's tags and the browser's (audit P6.19). */
+export function homeSeo(home: Pick<Home, 'seo'>, storeName: string): { title: string; description: string } {
+  const fill = (t: string) => t.replace(/\{store\}/g, storeName);
+  return { title: fill(home.seo.title), description: fill(home.seo.description) };
+}

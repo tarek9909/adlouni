@@ -26,6 +26,9 @@ const webLink = z
   .max(400)
   .refine((v) => v === '' || (/^https?:\/\//i.test(v) && URL.canParse(v)), 'Enter a full link starting with https://');
 
+/** The store's name until the owner sets one: the only copy of it in the API (audit P6.19). The store reads the name from /store/config. */
+export const DEFAULT_STORE_NAME = 'Adlouni';
+
 /** Every setting, its validation and its default. Stored one row per key in `settings`. */
 export const SettingsSchema = z.object({
   store: z
@@ -40,7 +43,7 @@ export const SettingsSchema = z.object({
       timeZone: z.string().min(1).max(60).refine(isTimeZone, 'Use a time zone name such as Asia/Beirut.'),
       defaultCountryCode: z.string().regex(/^[1-9][0-9]{0,3}$/),
     })
-    .default({ name: 'Adlouni', contactEmail: '', whatsappNumber: '', phone: '', currency: 'USD', timeZone: 'Asia/Beirut', defaultCountryCode: '961' }),
+    .default({ name: DEFAULT_STORE_NAME, contactEmail: '', whatsappNumber: '', phone: '', currency: 'USD', timeZone: 'Asia/Beirut', defaultCountryCode: '961' }),
   topBarText: z.string().max(160).default('Lebanese menswear since 1977'),
   /**
    * Everything on the store's home page (docs/home-dynamic-plan.md): texts, photos, the banner
