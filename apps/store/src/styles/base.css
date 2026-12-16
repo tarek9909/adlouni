@@ -18,8 +18,8 @@
   --danger-soft: #f8e9e4;
   --ok: #1f6b3a;
   --ok-soft: #e2f2e7;
-  --display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --sans: 'Jost', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'DM Sans',ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --gut: clamp(16px, 4vw, 56px);
   --max: 1480px;
   --hdr: 76px;

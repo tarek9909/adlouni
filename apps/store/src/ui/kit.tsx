@@ -44,7 +44,7 @@ export const Spinner = () => <span className="spin" aria-hidden />;
 /* -------------------------------- icons --------------------------------- */
 
 const ICONS = {
-  bag: 'M6 7h12l-1 13H7L6 7Zm3 0V6a3 3 0 0 1 6 0v1',
+  cart: 'M3 4h2.4l2.3 10.5h9.8L19.6 8H5.9M9.5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm7 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
   search: 'm21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z',
   menu: 'M3 8h18M3 16h18',
   close: 'M6 6l12 12M18 6 6 18',
@@ -102,7 +102,7 @@ export function Seal({ size = 132 }: { size?: number }) {
         </defs>
         {/* stretched to the circle's length (2π × 42), so the words never run past the end and overlap
             the start (the mockup's ring read "DRESSED BADLOUNI") */}
-        <text fontFamily="Jost, sans-serif" fontSize="7.6" fontWeight="500" fill="currentColor">
+        <text fontFamily="'DM Sans', sans-serif" fontSize="7.6" fontWeight="500" fill="currentColor">
           <textPath href={`#seal${id}`} textLength="262" lengthAdjust="spacing">
             {'DRESSED BY ADLOUNI · SAIDA · SINCE 1977 ·\u00a0'}
           </textPath>

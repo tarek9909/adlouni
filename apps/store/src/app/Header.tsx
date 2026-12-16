@@ -187,7 +187,7 @@ export function Header() {
             <Icon name="search" />
           </button>
           <button type="button" className="icon-btn bag" onClick={() => panels.set('cart')} aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
-            <Icon name="bag" />
+            <Icon name="cart" />
             <span key={bump} className={cx('bag-n', bump > 0 && 'bump')} hidden={!count}>
               {count > 99 ? '99+' : count}
             </span>

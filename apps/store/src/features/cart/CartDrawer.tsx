@@ -44,7 +44,7 @@ export default function CartDrawer({ open, onClose }: { open: boolean; onClose: 
             <CartLines lines={lines} q={q.data} onNavigate={onClose} />
           ) : (
             <div className="drw-empty">
-              <Icon name="bag" />
+              <Icon name="cart" />
               <p className="d4">Your cart is empty</p>
               <p className="muted">Find something you love, then come back here.</p>
               <Button variant="outline" onClick={() => go('/')}>
